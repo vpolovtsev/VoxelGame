@@ -21,6 +21,7 @@ SurfaceResponse samplePlane(uint slice,float2 uv,float2 dx,float2 dy,float3 u,fl
     s.bump=(u*xy.x+v*xy.y)/z;s.rough=pack.b;s.ao=pack.a;s.metal=0;return s;
 }
 #include "ground_skin.hlsli"
+#include "specular_transport.hlsli"
 SurfaceResponse photograph(uint slice,float3 p,float3 n,Footprint f,float macro,float var,bool organic,bool crushed){
     // The photographs give physical metres per tile; one world unit is about
     // 3.25 metres, not one metre. All poses of one stamped facade share a frame.
@@ -133,7 +134,7 @@ void facadeFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,f
 void glassBacking(inout SurfaceResponse s,float3 p,float3 n,Footprint f,float macro){
     // Look through the pane to a shaded backing plane. The view-dependent
     // offset is bounded at glancing angles; mullions and actual open bays
-    // remain geometry. The glazing independently reflects the local sky probe.
+    // remain geometry. Local incident specular light is resolved separately.
     float3 u=facadeTangent(f,n),eye=cameraBack.xyz;
     float2 at=3.25*float2(dot(p,u),p.y)-float2(dot(eye,u),eye.y)*(.65/max(.27,dot(eye,n)));
     float shade=noise2(at*float2(.42,.27));
@@ -206,19 +207,9 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
     }
 }
 SurfaceResponse fabric(uint m,float3 p,float3 n,Footprint f,float macro,float var,bool roof,bool bark,float3 stemAxis){
-    static const uint slices[28]={3,3,3,1,12,2,1,4,6,5,7,12,9,9,2,10,8,3,7,9,9,9,9,0,16,17,11,3};
-    uint slice=roof && m==8?11:(roof && m==12?17:(m==18?14:(m==10 && bark?8:slices[m])));
+    uint slice=surfaceStock(m,roof,bark,f.land,f.exposed,f.wheelway);
     uint region=(uint)bounds.z;
     bool asphaltSection=f.land && f.exposed && m==7;
-    if(asphaltSection)slice=3;
-    if(f.land && !f.exposed){
-        if(region==1 && (m==3 || m==6))slice=15;                 // sand lenses in alluvial gravel
-        if(region==2 && m==3 && !f.wheelway)slice=13;             // leaf duff over humus off the track
-        if(region==2 && m==4)slice=0;                            // moss hummocks and loose litter
-        if(region==3 && (m==3 || m==5 || m==6))slice=15;        // glacial gravel
-        if(region==4 && m==5)slice=f.wheelway?2u:14u;              // exposed sand on cartways, cut straw on fields
-        if(m==27)slice=15;                                       // laid stone, not broken tar
-    }
     bool organic=slice<=3 || slice==8 || slice==10 || (slice>=12 && slice<=15);
     SurfaceResponse s=(SurfaceResponse)0;
     if(m==11){
@@ -303,8 +294,7 @@ SurfaceResponse fabric(uint m,float3 p,float3 n,Footprint f,float macro,float va
         s.rough=.57+.38*s.rough;s.metal=0;
     }
     if(m>=19 && m<=22){
-        static const float3 paint[4]={float3(.086,.238,.323),float3(.35,.086,.058),float3(.46,.32,.091),float3(.105,.235,.136)};
-        s.base=paint[min(m-19,3u)]*(.78+.48*saturate(value));s.rough=max(.54,s.rough);s.metal=.08;
+        s.base=enamelStock(m)*(.78+.48*saturate(value));s.rough=max(.54,s.rough);s.metal=.08;
     }
     if(m==23){
         // Sage, glaucous cuticle; gentle ribs wrap the local stem, including
@@ -342,8 +332,46 @@ float staticSnow(uint m) {
     // both views use the initial survey deposit or observed weather instead.
     return m==15?.095:m==1 || m==2?.19:m==7 || m==9 || m==27?.20:.64;
 }
-struct Condition {float film,emissive;};
-Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float var,Skin s,bool isGround,inout SurfaceResponse r){
+// Compare the measured pavement elevation to a broader continuous support
+// plane. A hollow fills before the crown: a constant slope alone has zero
+// residual. Fine relief comes from the local stock and a world-locked pore
+// field; neither a camera-space mask nor the outline of the deposit tile.
+float pavementPool(float3 p,float3 n,float wet,float macro,float var,float ao,float track,bool surveyed){
+    float2 q=(p.xz-.0625)/.75;int2 a=(int2)floor(q)*6;
+    float4 rim=float4(landHeight(landAt(a,surveyed)),landHeight(landAt(a+int2(6,0),surveyed)),
+                      landHeight(landAt(a+int2(0,6),surveyed)),landHeight(landAt(a+6,surveyed)));
+    float depression=dot(clamp(rim-p.y,-.068,.068),areaWeights(frac(q)));
+    float bed=.42*(1-var)+.24*(1-macro)+.34*noise2(p.xz*1.37+float2(2.1,.9));
+    float capacity=bed+clamp(8*depression,-.37,.37)+.18*(1-ao)+.065*track;
+    float head=capacity-lerp(.95,.49,wet);
+    return wet*smoothstep(-.032,.106,head)*smoothstep(.983,.999,n.y);
+}
+// One compact ripple packet per staggered patch. Both the time envelope
+// and its support reach zero before the event or patch changes. As the
+// ring spacing falls below a pixel, transfer the slope variance to roughness.
+void rainSkin(float2 xz,Footprint f,float rain,inout SurfaceResponse r){
+    const float pitch=5.9; // ~55 cm between potential drops, not per screen pixel
+    const float2 u=float2(.914,.406),v=float2(-.406,.914);
+    float px=max(lightCenter.w,max(length(f.dx.xz),length(f.dy.xz)))*pitch;
+    float resolved=1-smoothstep(.027,.080,px);
+    r.rough=sqrt(r.rough*r.rough+.0032*rain*(1-resolved));
+    [branch] if(resolved>0){
+        float2 uv=pitch*float2(dot(xz,u),dot(xz,v));uv.x+=.5*(asuint((int)floor(uv.y))&1u);
+        int2 cell=(int2)floor(uv);
+        uint seed=scramble(asuint(cell.x)*1597334677u^asuint(cell.y)*3812015801u);
+        float phase=cameraBack.w*(.89+.50*float(seed&255u)/255.)+float((seed>>8)&255u)/255.;
+        uint eventKey=scramble(seed^asuint((int)floor(phase)));
+        float2 jitter=float2(eventKey&255u,(eventKey>>8)&255u)/255.-.5;
+        float2 delta=frac(uv)-(.5+.21*jitter);float radius=length(delta),age=frac(phase);
+        float edge=(radius-.032-.28*age)/(.045+.014*age);
+        float envelope=smoothstep(0,.11,age)*(1-smoothstep(.52,1,age))*(1-smoothstep(.31,.385,radius));
+        float slope=.044*rain*resolved*envelope*exp2(-1.45*edge*edge)*sin(4.6*edge);
+        float2 grad=(u*delta.x+v*delta.y)*(slope/max(.003,radius));
+        r.bump+=float3(grad.x,0,grad.y);
+    }
+}
+struct Condition {float pool,gloss,emissive;};
+Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float var,Skin s,bool isGround,float pavement,bool surveyed,inout SurfaceResponse r){
     Condition c=(Condition)0;float catchment=smoothstep(.12,.94,n.y);
     float wet=saturate(s.deposit.x),snow=saturate(s.deposit.y),fire=saturate(s.deposit.w);
     float track=isGround?saturate(s.tread.x):0;
@@ -355,15 +383,29 @@ Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float 
     }
     if(isGround)r.base=lerp(r.base,r.base*float3(.64,.54,.43),saturate(s.tread.w)*catchment*.65);
     float film=wet*saturate(.29+.71*catchment)*saturate((.73-var)*2.35+.72*wet+.12);
-    c.film=film;r.base*=lerp(1,float3(.53,.57,.57),wet);r.rough=lerp(r.rough,.115,film*.86);r.bump*=1-.60*film;
+    // A damp substrate darkens and narrows its lobe; it does not turn
+    // grass, fabric or a whole rain tile into optically smooth water.
+    r.base*=lerp(1,float3(.53,.57,.57),wet);
+    r.rough=lerp(r.rough,min(r.rough,max(.19,.75*r.rough)),film);r.bump*=1-.24*film;
+    [branch] if(pavement>.045 && wet>.12 && n.y>.983){
+        c.pool=pavement*pavementPool(p,n,wet,macro,var,r.ao,track,surveyed);
+        r.rough=lerp(r.rough,.102,c.pool);r.bump*=1-.95*c.pool;
+    }
+    [branch] if(windWeather.w==1 && windWeather.z>.015 && n.y>.983 && (m==14 || c.pool>.025))
+        rainSkin(p.xz,f,windWeather.z*(m==14?1:c.pool),r);
     float exposure=.45+.64*var+.24*(1-macro);float drift=lerp(.18,.58,exposure);
     if(isGround && bounds.z==3)drift+=.28*dot(n.xz,float2(.82,.57));
     float snowMask=(m==14?0:smoothstep(0,.46,snow-drift*(1-.47*snow)))*catchment;
-    [branch] if(snowMask>.002){
+    // Classify the underlying coat BEFORE snow dilutes its metal fraction.
+    // Only the uncovered area can return an image; snow itself is diffuse.
+    float gloss=(m>=13 && m<=15) || r.metal>.16 || (m>=19 && m<=22)?1:c.pool;
+    c.gloss=m==18?0:gloss*(1-snowMask);c.pool*=1-snowMask;
+    [branch] if(snowMask>0){
         SurfaceResponse frost=photograph(10,p,n,f,macro,var,true,false);
         frost.base=lerp(frost.base,dot(frost.base,float3(.21,.72,.07)).xxx,.62)*float3(.93,.965,1)*lerp(.82,.96,windWeather.z);
         frost.bump*=.47;frost.rough=clamp(frost.rough,.57,.95);frost.ao=lerp(.76,1,frost.ao);
-        r=mixResponse(r,frost,snowMask);c.film*=1-snowMask;
+        float lobe=sqrt(lerp(r.rough*r.rough,frost.rough*frost.rough,snowMask));
+        r=mixResponse(r,frost,snowMask);r.rough=lobe;
     }
     if(fire>0 || s.deposit.z>68){
         float scorch=smoothstep(60,155,s.deposit.z)*saturate(.45+fire);
@@ -371,21 +413,6 @@ Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float 
         c.emissive=fire*smoothstep(.5,.83,var+.09*sin(cameraBack.w*6+macro*14))*scorch;
     }
     return c;
-}
-float3 outdoorLight(SurfaceResponse r,float3 n,uint m,float vis,float skyVis,float film,float3 bounced){
-    float3 N=normalize(n+r.bump),V=cameraBack.xyz,L=sun.xyz,H=normalize(V+L);
-    float nv=saturate(dot(N,V)),nl=saturate(dot(N,L)),nh=saturate(dot(N,H)),vh=saturate(dot(V,H));
-    float3 sky=diffuseSky(N),light=keyIrradiance()*vis;
-    float3 F0=lerp((m==14?.021:.039).xxx,r.base,r.metal);
-    float3 fresnel=F0+(1-F0)*pow(1-vh,5);
-    float a=max(.045,r.rough*r.rough),a2=a*a,k=(r.rough+1)*(r.rough+1)*.125;
-    float den=nh*nh*(a2-1)+1;
-    float spec=a2/max(.001,4*den*den*(nv*(1-k)+k)*(nl*(1-k)+k));
-    float3 diffuse=r.base*(1-r.metal)*((sky*skyVis+bounced)*r.ao+light*nl*(1-fresnel));
-    float3 reflected=.69*solarEnvironment(reflect(-V,N),r.rough);
-    float3 grazing=F0+(max(1-r.rough,F0)-F0)*pow(1-nv,5);
-    float clearCoat=lerp(.38,1,max(film,max(r.metal,1-r.rough)));
-    return diffuse+light*nl*fresnel*spec+reflected*grazing*clearCoat*skyVis;
 }
 float3 surveyAir(float3 display,float visibility,float extraHaze){
     return lerp(surveyMist(display,.39+extraHaze*.39),display,visibility);

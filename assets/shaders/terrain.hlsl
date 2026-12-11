@@ -164,16 +164,18 @@ Traced terrainPS(float4 sv:SV_Position){
     if(pitched && m==18){r.base=lerp(r.base,r.base*float3(.60,.63,.54),.79);r.rough=max(.80,r.rough);}
     Skin deposit=surfaceDeposit(p.xz,surveyed,staticSnow(m));
     [branch] if(ground && !surveyed && !outside && m!=14 && (mode==0 || mode==2) && imprintSize.x!=0)contactRelief(r,deposit,p,n,f,mode,src);
+    float pavement=0;
     if(ground && mode==0 && !outside && (m==7 || m==9)){
         uint cap=landAt((int2)floor(p.xz*8),surveyed),id=landMat(cap);
         if(id==m){
             float original=dot(cover.weight,(float4)(cover.mat==id))+dot(cover.detail,(float4)(cover.fine==id));
+            pavement=cover.exposed?0:original;
             float2 marks=.70*original*streetPaint(p,cap,surveyed,deposit.tread.w);
             r.base=lerp(lerp(r.base,float3(.60,.58,.51),marks.x),float3(.52,.35,.09),marks.y);
             r.rough=lerp(r.rough,.82,max(marks.x,marks.y));
         }
     }
-    Condition c=weatherSurface(p,n,m,f,macro,var,deposit,ground,r);
+    Condition c=weatherSurface(p,n,m,f,macro,var,deposit,ground,pavement,surveyed,r);
     LocalIrradiance local;local.bounced=0;local.openSky=1;
     if(!outside || a.distance<2.8)local=localIrradiance(shadowP,shadowN,surveyed);
     float shade=1,skyVis=local.openSky*(m==11?lerp(.95,.69,canopy):1);
@@ -189,7 +191,16 @@ Traced terrainPS(float4 sv:SV_Position){
         }else if(blocker.mat!=0)shade=.045;
         if(!surveyed)shade*=modelLight(p+n*.005);
     }
-    float3 lit=outdoorLight(r,n,m,shade,skyVis,c.film,local.bounced)+float3(1.25,.25,.022)*c.emissive;
-    if(!outside && !surveyed)lit+=r.base*activityIrradiance(shadowP,n);
-    Traced result;result.depth=saturate(depthOf(p));result.color=float4(surveyAir(displayColor(fieldRadiance(lit,p)),fog,farHaze),1);return result;
+    // Gloss does not reuse opposite-parity history. The nearest independent
+    // samples in a checker exposure are diagonal, not one grid cell apart.
+    float coverage=outside?0:c.gloss,pixelWidth=(lattice.x!=0?1.41421356:1.)*centerSpan.w/cameraUp.w;
+    float3 launch=p+n*.003;
+    float3 N=normalize(n+r.bump),f0=lerp((m==14?.021:m==15?.020:m==13?.046:lerp(.039,.021,c.pool)).xxx,r.base,r.metal);
+    float3 lamps=0;if(!outside && !surveyed)lamps=activityIrradiance(shadowP,n);
+    bool evaluated;
+    float3 lit=lightSurface(r.base,r.metal,f0,r.rough,r.ao,N,n,launch,shade,skyVis,local.bounced,lamps,
+                            coverage,pixelWidth,surveyed,n.y>.96 && !outside && !surveyed,m,evaluated)+float3(1.25,.25,.022)*c.emissive;
+    // Includes a miss: an actor or an off-camera facade can enter this
+    // reflection without changing the receiver's primary depth.
+    Traced result;result.depth=saturate(depthOf(p));result.color=float4(surveyAir(displayColor(fieldRadiance(lit,p)),fog,farHaze),evaluated?0:1);return result;
 }

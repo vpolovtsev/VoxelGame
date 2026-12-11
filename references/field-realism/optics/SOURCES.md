@@ -1,6 +1,6 @@
 # Field light and surface references
 
-These are two field photographs, not textures, LUTs or scene backdrops. The files retain the published compositions. Both source records identify official photographs by U.S. federal employees, public domain in the United States. No likeness, insignia or photograph is reproduced in shipping art. No photographer, service or subject endorses Fieldglass.
+The two field photographs below are references, not textures, LUTs or scene backdrops. Both source records identify official photographs by U.S. federal employees, public domain in the United States. No likeness, insignia or photograph is reproduced in shipping art. No photographer, service or subject endorses Fieldglass.
 
 | Local JPEG | Credit and source | Stored copy |
 |---|---|---|
@@ -14,3 +14,7 @@ These are two field photographs, not textures, LUTs or scene backdrops. The file
 - For the ground under a moving section, see the [Zangabad photographs and credits](../infantry/CREDITS.md), especially `130812-A-ZR192-157.jpg`: light mineral shoulder, broken patches of living blades and dry straw. This is a material relationship, not a reason to make a European village or forest into Afghan desert. The [Kinglake photograph and credits](../wrecks/SOURCES.md) similarly show a rough light shell next to dark openings, with exposed grit under the sill. Compare against the controlled `field-photos` stride and curb views as well as the normal play distance.
 
 The sky-light fit uses the game's own calibrated [CC0 photographic domes](../../../assets/sky/CREDITS.txt); the road verge uses the existing [photographed meadow, earth and stone](../../../assets/materials/CREDITS.txt). The two military photographs above are observational references only, not radiometric calibration charts.
+
+**Wet roads and the photographed exposure.** [House reflection in a road in Tuntorp](https://commons.wikimedia.org/wiki/File:House_reflection_in_a_road_in_Tuntorp.jpg), Ann-Sophie Qvarnström / W.carter, 21 November 2022. [Local unaltered 960-pixel Wikimedia rendition](tuntorp-thaw.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), SHA-256 `730051d679464b73eb829421ed93579f74997db8be2291057c145ce7ab4ea48d`. Along the curb a smooth narrow strip picks up the warm façade, dark trees and blue sky. Adjacent wet asphalt softens those shapes; the raised gravel path does not mirror the house. The curvature, edges and interruptions are as important as the highlight. This is a thaw, not a photograph of falling rain, and the photo is not sampled by a shader.
+
+For falling rain, Garg and Nayar's [*Photorealistic Rendering of Rain Streaks*](https://doi.org/10.1145/1141911.1141985) distinguishes a drop's motion during exposure from its physical diameter. Fieldglass uses its own shutter-length ribbons and subpixel coverage, not the paper's image database. See also the [Filament material model](https://google.github.io/filament/Filament.html#materialsystem/standardmodel) for the distinction between a conductor's tinted reflection and a rough dielectric's diffuse response.

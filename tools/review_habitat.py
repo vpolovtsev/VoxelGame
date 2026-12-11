@@ -17,6 +17,7 @@ MOVIES = (
     ('fieldwalk', 'FIELDGLASS_WALK_FRAMES', 'squad-on-the-street', 'An infantry section on the move', 'fieldwalk/03-first-strides.bmp'),
     ('field-contact', 'FIELDGLASS_CONTACT_FRAMES', 'tank-contact', 'Player tank closing on a staged opposing patrol', 'contact/05-secondary.bmp'),
     ('field-photos', 'FIELDGLASS_PHOTO_FRAMES', 'gait', 'One accepted section move at inspection distance', 'field-photos/stride-69.bmp'),
+    ('kinetic', 'FIELDGLASS_RUNNING_GEAR_FRAMES', 'running-gear', 'Laden track travel and rotor departure in the motion yard', 'kinetic/rotor-3.bmp'),
 )
 
 

@@ -9,6 +9,7 @@ struct Parcel {
     V2 center{6.04f,6.02f};
     float yaw=.31f;
     const float floor=2.f;
+    Biome biome=Biome::Village;
     void clear(Mat land=Mat::Grass) {w.reset(12);w.fillTerrain(std::vector<Tile>(144,{floor,land}));}
     V3 at(float x,float y,float z) const {
         float c=std::cos(yaw),s=std::sin(yaw);
@@ -16,7 +17,22 @@ struct Parcel {
     }
     Ray in(float x,float y,float z) const {return {at(x,y,z),{-std::sin(yaw),0,-std::cos(yaw)}};}
     Ray down(float x,float y,float z) const {return {at(x,y,z),{0,-1,0}};}
-    Hit view(Ray r,float distance,bool old=false) const {return w.castView(r,distance,old,{},Biome::Village,0);}
+    Hit view(Ray r,float distance,bool old=false) const {return w.castView(r,distance,old,{},biome,0);}
+    bool reads(Ray r,StreetPrint print,float aspect,bool old=false) const {
+        Hit hit=view(r,2.5f,old);if(!hit.hit)return false;
+        for(const ShellShape& s:w.shellShapes)if(s.streetPrint()==print && Mat(int(s.axisXMat[3]))==hit.material) {
+            V3 x{s.axisXMat[0],s.axisXMat[1],s.axisXMat[2]},y{s.axisYSurvey[0],s.axisYSurvey[1],s.axisYSurvey[2]};
+            V3 z{s.axisZ[0],s.axisZ[1],s.axisZ[2]},d=hit.point-V3{s.centerKind[0],s.centerKind[1],s.centerKind[2]};
+            V3 forward=norm(z),right=norm(x);
+            V3 eye=norm(forward+right*.62f+V3{0,.81f,0});
+            Hit streetView=view({hit.point+eye*2.f,eye*(-1)},2.1f,old);
+            if(streetView.material!=hit.material || len(streetView.point-hit.point)>.012f)continue;
+            if(dot(hit.normal,forward)>.999f && dot(forward,r.dir)<-.999f &&
+               std::abs(dot(d,forward)-len(z)*s.boxExtent().z)<.008f && std::abs(dot(d,right))<len(x) &&
+               std::abs(dot(d,norm(y)))<len(y) && std::abs(len(x)/len(y)-aspect)<.001f)return true;
+        }
+        return false;
+    }
 };
 }
 
@@ -28,12 +44,36 @@ bool facadeLife(std::ostream& out) {
     Hit pane=p.view(p.in(-1.43f,.90f,3),2),sill=p.view(p.in(-1.43f,.19f,3),2);
     check(pane.material==Mat::Glass && sill.hit && pane.distance>sill.distance+.17f &&
           !p.w.cast(p.in(0,.85f,3),3.1f).hit,"display glass must sit back from the sill, beside an open doorway");
+    check(p.reads(p.in(.54f,2.13f,3),StreetPrint::Coffee,3.f) &&
+          p.view(p.in(-1.48f,1.19f,3),2).material==Mat::Steel,
+          "the cafe fascia must face the street above the blind, with a transom in the display, not the doorway");
     Hit roof=p.view({p.at(.65f,1.63f,.32f),{0,1,0}},2);
     check(roof.material==Mat::RoofSheet && roof.point.y>p.floor+2.43f,
           "a ray from the cafe floor must enter the roof light, not hit a second closed deck");
-    check(p.view(p.in(-1.29f,2.85f,2.85f),1.5f).material==Mat::Plaster &&
-          !p.view(p.in(-.91f,2.85f,2.85f),1.5f).hit,
-          "the cafe's projecting sign must read as a cup with a hole in the handle, not a filled signboard");
+    // Along the kerb rather than straight at the wall: the thin blade has
+    // two finished faces, but the gap between the cleats has no backing.
+    V3 across{std::cos(p.yaw),0,-std::sin(p.yaw)};
+    auto alongKerb=[&](float side,float y,float z){
+        return Ray{p.at(-1.84f+side,y,z),across*(-side)};
+    };
+    Ray nearBlade=alongKerb(1,2.04f,2.30f),farBlade=alongKerb(-1,2.04f,2.30f);
+    Ray cleat=alongKerb(1,2.143f,1.93f),gapAtWall=alongKerb(1,2.04f,1.93f);
+    Hit nearFace=p.view(nearBlade,1.3f),farFace=p.view(farBlade,1.3f);
+    check(nearFace.material==Mat::MarkGreen && farFace.material==nearFace.material &&
+          dot(nearFace.normal,farFace.normal)<-.99f && len(nearFace.point-farFace.point)<.10f &&
+          p.view(cleat,1.3f).material==Mat::Steel && !p.view(gapAtWall,1.3f).hit &&
+          p.view(p.in(-1.84f,2.04f,1.92f),.26f).material==Mat::Steel,
+          "the two kerb approaches must see a thin blade, a bolted plate and daylight between its cleats");
+    if(nearFace.material==Mat::MarkGreen){
+        int cx=int(nearFace.cellCenter.x*BrickEdge),cy=int(nearFace.cellCenter.y*BrickEdge),cz=int(nearFace.cellCenter.z*BrickEdge);
+        for(int z=cz-4;z<=cz+4;++z)for(int x=cx-4;x<=cx+4;++x)for(int y=cy-2;y<=cy+2;++y)
+            if(p.w.get(x,y,z)==Mat::MarkGreen)p.w.set(x,y,z,Mat::Air);
+        Hit surveyBlade=p.view(farBlade,1.3f,true);
+        check(!p.view(nearBlade,1.3f).hit && !p.view(farBlade,1.3f).hit &&
+              surveyBlade.material==Mat::MarkGreen && std::abs(surveyBlade.distance-farFace.distance)<.008f &&
+              p.view(cleat,1.3f).material==Mat::Steel && p.reads(p.in(.54f,2.13f,3),StreetPrint::Coffee,3.f),
+              "removing the shop blade must clear both faces without removing the cleats, larger fascia or survey");
+    }
     Ray blind=p.down(0,4,2.20f);Hit fabric=p.view(blind,5);
     check(fabric.material==Mat::Fabric,"the cantilevered blind must have its own removable canvas");
     if(fabric.material==Mat::Fabric) {
@@ -50,7 +90,50 @@ bool facadeLife(std::ostream& out) {
     if(gap.hit || remaining.material!=Mat::Glass || board.material!=Mat::Wood)
         out<<"  gap / glass / board materials "<<int(gap.material)<<" / "<<int(remaining.material)<<" / "<<int(board.material)<<'\n';
     check(!gap.hit && remaining.material==Mat::Glass && board.material==Mat::Wood,
-          "a shuttered shop must have a real gap above the repair board and a surviving pane beside it");
+          "a repair shop must have a real gap above the repair board and a surviving pane beside it");
+    check(p.reads(p.in(1.10f,1.95f,3),StreetPrint::Cycles,1.5f) &&
+          !p.w.cast(p.in(0,.86f,3),3.1f).hit,
+          "the cycle tenant's sign must fit above its repaired bay without obstructing its recessed entrance");
+
+    // Align the actual front pier just past a cell centre. In this phase
+    // there is NO second row outside the parapet to carry the printed face.
+    for(bool cafe:{false,true}){
+        Parcel city;city.yaw=0;city.biome=Biome::City;
+        const unsigned seed=cafe?2u:4u;
+        auto build=[&]{city.clear();city.w.prop(Prop::Shop,city.center,city.yaw,seed);};
+        build();Hit pier=city.view(city.in(-1.84f,.82f,3),2);
+        check(pier.hit,"missing street-corner pier for the aligned shop");
+        if(!pier.hit)continue;
+        city.center.z+=(std::floor(pier.point.z*BrickEdge)+.5f)*Pitch+.001f-pier.point.z;
+        build();city.w.freezeSurvey();
+        StreetPrint edition=cafe?StreetPrint::Coffee:StreetPrint::Cycles;
+        float aspect=cafe?3.f:1.5f,u=cafe?.54f:1.10f;
+        Ray center=city.in(u,2.11f,3),beside=city.in(u+.34f,2.11f,3);
+        check(city.reads(center,edition,aspect) && city.reads(center,edition,aspect,true),
+              "the roof course overpainted the street print before the opening survey");
+        Hit before=city.view(center,2);
+        if(before.material!=Mat::Wood)continue;
+        int x=int(before.cellCenter.x*BrickEdge),y=int(before.cellCenter.y*BrickEdge),z=int(before.cellCenter.z*BrickEdge);
+        for(int j=y-1;j<=y+1;++j)for(int k=z-1;k<=z+1;++k)for(int i=x-1;i<=x+1;++i)
+            if(city.w.get(i,j,k)==Mat::Wood)city.w.set(i,j,k,Mat::Air);
+        Hit cut=city.view(center,2);
+        check((!cut.hit || cut.distance>before.distance+.02f) &&
+              city.reads(beside,edition,aspect) && city.reads(center,edition,aspect,true),
+              "a local cut through the aligned fascia must spare the adjacent print and its surveyed face");
+    }
+
+    p.clear();p.yaw=-.83f;p.w.prop(Prop::Apartment,p.center,p.yaw,913);
+    auto pipe=p.view(p.in(2.26f,.61f,3.5f),1.6f),socket=p.view(p.in(2.26f,.867f,3.5f),1.6f);
+    auto light=p.view(p.in(1.22f,.82f,3.5f),1.6f),ledge=p.view(p.in(1.22f,.33f,3.5f),1.6f);
+    check(pipe.material==Mat::Steel && socket.material==Mat::Steel && socket.distance+.025f<pipe.distance &&
+          light.material==Mat::Glass && ledge.material==Mat::Concrete && ledge.distance+.2f<light.distance &&
+          !p.w.cast(p.in(0,.86f,3.5f),2.4f).hit,
+          "street pier must carry the jointed leader beside a separately silled sash and an open apartment entry");
+    constexpr float unitBase=4*1.36f+.17f;
+    auto fin=p.view(p.in(-.94f,unitBase+.225f,-.45f),1),coil=p.view(p.in(-.94f,unitBase+.329f,-.45f),1);
+    check(fin.material==Mat::Steel && coil.material==Mat::Char && fin.distance+.05f<coil.distance,
+          "the roof condenser must have spaced projecting louvers over a recessed coil");
+    p.yaw=.31f;
 
     p.clear();p.w.prop(Prop::Shed,p.center,p.yaw,2);
     Hit inner=p.view(p.down(.16f,4,.13f),4),knee=p.view(p.down(.66f,4,.13f),4),eave=p.view(p.down(1.16f,4,.13f),4);

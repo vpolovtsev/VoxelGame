@@ -40,8 +40,10 @@ inline V2 formationSlot(Kind kind,int count,int i){
 }
 namespace afx {
 inline MemberPose memberAt(const MemberPose& a,const MemberPose& b,float t){
-    return {a.pos+(b.pos-a.pos)*t,a.y+(b.y-a.y)*t,a.yaw+t*std::remainder(b.yaw-a.yaw,2*Pi),
-            a.travelPhase+(b.travelPhase-a.travelPhase)*t,a.speed+(b.speed-a.speed)*t,a.cover+(b.cover-a.cover)*t};
+    MemberPose p{a.pos+(b.pos-a.pos)*t,a.y+(b.y-a.y)*t,a.yaw+t*std::remainder(b.yaw-a.yaw,2*Pi),
+                 a.travelPhase+(b.travelPhase-a.travelPhase)*t,a.speed+(b.speed-a.speed)*t,a.cover+(b.cover-a.cover)*t};
+    for(int k=0;k<2;++k)p.soles[k]=p.travelPhase>=b.soles[k].travel?b.soles[k]:a.soles[k];
+    return p;
 }
 constexpr bool drone(Kind k){return k==Kind::FPV||k==Kind::Loiter;}
 constexpr bool infantry(Kind k){return k==Kind::Rifle||k==Kind::AntiTank;}

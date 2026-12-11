@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "street_grade.hpp"
 #include <utility>
 
 namespace vf {
@@ -40,7 +41,7 @@ YardEdges yardEdges(V2 q) {
             std::max(x-6.05f,std::abs(q.z)-4.75f),
             std::max({x-2.25f,-q.z,q.z-FreightSpan})};
 }
-struct Route { V2 a,b,delta; float invLength2,length,width,station; bool primary,paint,park=false,court=false; };
+struct Route { V2 a,b,delta; float invLength2,length,width,station; bool primary,paint,park=false,court=false,publicStreet=false; };
 struct CityCourt {V2 center; Frame street; uint32_t seed; bool paved;};
 // Private timber landings sit at the ends of actual spurs. Coordinates and
 // distances describe the scraped yard and its surrounding regrowth, not a prop.
@@ -172,12 +173,14 @@ void cityNetwork(Plan& p) {
                 bends[nb++]={along,yard+normal*(side<0?6.45f:-6.45f)};
         }
         std::sort(bends.begin(),bends.begin()+nb,[](const auto& left,const auto& right){return left.first<right.first;});
+        size_t first=p.roads.size();
         for(int k=0;k<nb;++k) {
             V2 q=bends[k].second;
             V2 entry=q-axis*std::min(2.8f,bends[k].first*.36f), exit=q+axis*std::min(2.8f,(l-bends[k].first)*.36f);
             p.road(previous,entry,width,major);p.road(entry,exit,width,major);previous=exit;
         }
         p.road(previous,b,width,major);
+        for(size_t i=first;i<p.roads.size();++i) p.roads[i].publicStreet=true;
     };
     for(int j=0;j<nr;++j) for(int i=0;i<nc;++i) {
         V2 intersection=point(i,j);
@@ -476,6 +479,7 @@ Plan plan(const Config& cfg,bool paintRoads) {
 }
 
 constexpr float Far=1.e4f;
+constexpr float EasementQuantum=1.f/64.f;
 // Positive only inside the cultivated ground, excluding turn strips and the
 // stream bank. A building reservation is neither land use nor a field edge.
 struct Plot { float margin=-Far; Mat coat=Mat::Grass; bool pasture=false; };
@@ -485,6 +489,7 @@ struct Cell {
     float landing=Far;
     int roadHead=-1;
     Mat earth=Mat::Grass;
+    uint8_t easement=255; // City only: nonnegative distance to an unpainted route edge, saturated in EasementQuantum
     Plot plot;
     float grain=0,water=Far;
     float wetDistance=Far,shoreBand=Far,rockBand=Far;
@@ -523,6 +528,7 @@ std::vector<Cell> reserveGround(const Plan& p,std::vector<RoadRef>& refs) {
     }
     for(size_t k=0;k<p.roads.size();++k) {
         const auto& s=p.roads[k];float reach=s.width+GradeReach;
+        const bool easement=p.biome==Biome::City && !s.paint;
         // Scan a narrow capsule row by row, not the bounding *area* of a
         // diagonal joining opposite sides of a 1,280-unit theater.
         int z0=std::max(0,int(std::floor(std::min(s.a.z,s.b.z)-reach)));
@@ -542,6 +548,8 @@ std::vector<Cell> reserveGround(const Plan& p,std::vector<RoadRef>& refs) {
             if(d2>reach*reach) continue;
             Cell& c=cells[i];float edge=std::sqrt(d2)-s.width;
             c.lane=std::min(c.lane,edge);
+            if(easement && edge<c.easement*EasementQuantum)
+                c.easement=uint8_t(std::max(0.f,edge)/EasementQuantum);
             if(s.paint && edge<c.road) {c.road=edge;c.roadId=edge<13.f?int(k):-1;}
             if(s.paint && edge<2.45f) {refs.push_back({int(k),c.roadHead});c.roadHead=int(refs.size())-1;}
           }
@@ -815,12 +823,42 @@ RoadHit roadAt(const Plan& p,const std::vector<RoadRef>& refs,int head,V2 at) {
 // Bilinear samples give each ford a continuous meeting with its bank.
 struct Margins {
     const Cell &a,&b,&d,&e; float u,v;
-    float get(float Cell::*f)const {return lerp(lerp(a.*f,b.*f,u),lerp(d.*f,e.*f,u),v);}
+    template<class T> float get(T Cell::*f)const {return lerp(lerp(a.*f,b.*f,u),lerp(d.*f,e.*f,u),v);}
 };
 Margins marginsAt(const std::vector<Cell>& cells,int size,V2 pos) {
     float x=std::clamp(pos.x-.5f,0.f,float(size-1)),z=std::clamp(pos.z-.5f,0.f,float(size-1));
     int l=int(x),r=std::min(l+1,size-1),t=int(z)*size,b=std::min(t+size,(size-1)*size);
     return {cells[l+t],cells[r+t],cells[l+b],cells[r+b],x-l,z-int(z)};
+}
+// The gutter belongs to the sealed public street, never its concrete verge,
+// an objective easement, a private court or the spaceport's freight access.
+float streetCut(const Plan& p,const std::vector<Cell>& cells,const std::vector<RoadRef>& refs,
+                const Cell& c,const RoadHit& hit,V2 at) {
+    const Route& s=*hit.road;
+    V2 d=at-s.a;
+    float along=dot(d,s.delta)*(s.invLength2*s.length);
+    // Leave the full pedestrian crossing and its setback on the intact bench.
+    float clear=std::min(along,s.length-along)-3.75f;
+    if(clear<=0.f)return 0.f;
+    float inside=-hit.edge-(s.primary?.16f:.06f);
+    float phase=.37f*s.a.x+.61f*s.a.z+(d.x*s.delta.z>d.z*s.delta.x?4.f:0.f);
+    float cut=streetDepression(inside,along+phase);
+    if(cut<=0.f)return 0.f;
+    if(c.pad<3.f || c.sector<3.f || c.easement*EasementQuantum<3.f) {
+        Margins g=marginsAt(cells,p.size,at);
+        // Signed road distance becomes unsigned at the corridor boundary.
+        // Bilinear averaging on the unit grid can overestimate that distance
+        // by at most half the tile diagonal: keep the entire easement intact.
+        clear=std::min({clear,g.get(&Cell::pad)-.60f,g.get(&Cell::sector)-.60f,
+                        g.get(&Cell::easement)*EasementQuantum-.71f});
+    }
+    // A side street/drive can join partway down this block. The fine paint
+    // index already contains every competing edge within the 1.70-unit fade.
+    for(int ref=c.roadHead;ref>=0;ref=refs[ref].next) {
+        const Route& other=p.roads[refs[ref].road];
+        if(&other!=&s)clear=std::min(clear,roadHit(other,at).edge-.70f);
+    }
+    return cut*smooth(clear);
 }
 // Most columns inherit the inexpensive bilinear terrain. Re-evaluate the
 // actual water, ice, mineral or field contour only where it can change class.
@@ -912,6 +950,17 @@ void paintGround(World& w,const Plan& p,const std::vector<Cell>& cells,const std
                 else if(unit(blot)<sat((4.4f-wash)*.227f)*(.11f+.34f*c.grain)+.028f) m=(blot&7u)==0?Mat::Rock:Mat::Clay;
             }
             if(!shore && !bed && m==tiles[j].material) continue;
+            if(m==Mat::Asphalt && hit.road && hit.road->publicStreet) {
+                float cut=streetCut(p,cells,refs,c,hit,at);
+                if(cut>.5f/1024.f) {
+                    float grade=float(w.landSkin[vx+vz*p.size*BrickEdge]&65535u)/1024.f;
+                    // Replace the measured support and solid courses together.
+                    // terrainColumn seats the seal; the third course is its base.
+                    w.terrainColumn(vx,vz,grade-cut,Mat::Asphalt);
+                    w.set(vx,int(w.ground(at)*BrickEdge)-3,vz,Mat::Aggregate);
+                    continue;
+                }
+            }
             // Seal and subbase follow the *fine* paved strip. An adjacent
             // dune or garden must not inherit a square of buried road.
             int cap=int(w.ground(at)*BrickEdge)-1;

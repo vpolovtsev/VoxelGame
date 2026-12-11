@@ -77,6 +77,7 @@ void Game::Impl::prepareMembers(const Game& g,Unit& u,Control& c,const std::arra
             if(stations){m.current.pos=(*stations)[i];m.current.y=figureSupportHeight(g.world,m.current.pos);}
             else if(!free(m.current.pos))for(int j=0;j<48;++j){V2 p=u.pos+front(u.yaw+2*Pi*(j%12)/12)*(.37f*(1+j/12));
                 if(free(p)&&footSegment(g,u.pos,p)){m.current.pos=p;m.current.y=figureSupportHeight(g.world,p);break;}}
+            if(m.current.travelPhase==0)m.current.soles.fill({m.current.pos,m.current.yaw,0});
             w.spread=std::max(w.spread,len(m.current.pos-u.pos));
         }
     }
@@ -247,7 +248,11 @@ void Game::Impl::walkMembers(Game& g,Unit& u,Control& c){
         float sole=figureSupportHeight(g.world,p.pos);if(!escape||std::abs(sole-p.y)<=5*Pitch)p.y=sole;
         p.speed=sat(distance/(spec(u.kind).speed*tick));p.travelPhase+=distance;
         if(distance>.003f)p.yaw=turn(p.yaw,bearing(moved),tick*7.5f);
-        if(distance>0)g.surfaceMarks.memberStep(g.world,u.id,u.kind,w.identity(i),m.previous,p,g.time-tick,tick);
+        if(distance>0){
+            const int identity=w.identity(i);
+            gait::eachHeel(u.id,u.kind,identity,m.previous,p,[&](int k,float,SolePlant plant,float){p.soles[k]=plant;});
+            g.surfaceMarks.memberStep(g.world,u.id,u.kind,identity,m.previous,p,g.time-tick,tick);
+        }
         maxSpread=std::max(maxSpread,d2(p.pos,u.pos));
         settled=settled&&overlap==0&&dist<=.025f&&p.speed==0&&p.cover==m.previous.cover;
     }

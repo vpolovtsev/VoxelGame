@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+  <title>Mill Lane Cycle Service</title>
+  <desc>Workshop card with an original upright utility bicycle, spanner and oblique vermilion panel.</desc>
+  <rect width="600" height="400" fill="#eae1c6"/>
+  <path d="M345 17h238v288H251z" fill="#c86b49"/>
+  <path d="M337 17h4l-94 288h-4z" fill="#c86b49"/>
+  <path d="M17 17h305l-2 5H17z" fill="#323c3c"/>
+  <text x="19" y="60" fill="#962f29" font-family="DejaVu Sans" font-weight="bold" font-size="29" letter-spacing="2.7">MILL LANE</text>
+  <path fill="#962f29" d="M247 42h31l-3 6h-31z M240 54h31l-3 6h-31z"/>
+  <g fill="#303b3c">
+    <text x="13" y="157" font-family="DejaVu Sans" font-weight="bold" font-size="111" textLength="269" lengthAdjust="spacingAndGlyphs">CYCLE</text>
+    <text x="15" y="224" font-family="DejaVu Sans" font-weight="bold" font-size="82" textLength="243" lengthAdjust="spacingAndGlyphs">SERVICE</text>
+  </g>
+  <g transform="translate(20 255)">
+    <path fill="#962f29" fill-rule="evenodd" d="M1 18q2-10 13-11l9 4-10 3 1 6 9 1 6-6 32-2q8-11 19-6l-10 5 1 6 7 2 9-6q0 11-11 14q-9 2-15-4L28 26Q20 35 9 30l8-5-1-5-7-2-8 4z M35 21l20-2v-2l-20 2z"/>
+    <text x="101" y="20" fill="#303b3c" font-family="DejaVu Sans" font-weight="bold" font-size="14" letter-spacing="1.3">WALK-INS</text>
+    <text x="101" y="36" fill="#303b3c" font-family="DejaVu Sans" font-weight="bold" font-size="11" letter-spacing="1.5">WELCOME</text>
+  </g>
+  <!-- Side elevation of the shop roadster. No copied bicycle or component marks. -->
+  <g transform="translate(0 -12)">
+    <g fill="none" stroke="#943f31" stroke-width="1.8">
+      <path d="M293 286q22-5 71-2t75 0M365 290q49-4 99-1M466 285q50-4 89-1"/>
+    </g>
+    <g fill="none" stroke="#f1d19b" stroke-width="5.4"><circle cx="350" cy="231" r="51"/><circle cx="516" cy="231" r="51"/></g>
+    <g fill="none" stroke="#303b3c" stroke-width="7"><circle cx="350" cy="231" r="55"/><circle cx="516" cy="231" r="55"/></g>
+    <g id="spokes" fill="none" stroke="#874d3c" stroke-width="1.6">
+      <path d="M350 182l-1 49 1 51M302 226l47 5 50 6M321 190l28 41 30 41M310 260l39-29 41-29M328 276l21-45 23-45M302 247l47-16 48-16M337 183l12 48 14 48M312 199l37 32 39 32"/>
+      <path d="M516 182l-1 49 1 51M468 226l47 5 50 6M487 190l28 41 30 41M476 260l39-29 41-29M494 276l21-45 23-45M468 247l47-16 48-16M503 183l12 48 14 48M478 199l37 32 39 32"/>
+    </g>
+    <!-- Two mudguards, rear parcel shelf and stays. -->
+    <g fill="none" stroke="#303b3c" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="3.8" d="M293 220c8-48 66-67 105-32M463 202c21-36 65-41 95-13"/>
+      <path stroke-width="2.3" d="M350 231l-34-62h62l-28 62 M516 231l34-47"/>
+      <path stroke-width="4.8" d="M305 169h72l7-4"/>
+      <!-- Frame top tube and down tube are staggered at the lug. -->
+      <path stroke-width="6.7" d="M351 231l50-69 27 73-77-4 73 0 68-77-92 8 M493 147l10 31q6 27 13 53"/>
+      <path stroke-width="4" d="M400 162l-6-17 M492 148l-6-16q-1-4-9-5l-13-3"/>
+      <path stroke-width="6.2" d="M467 125l-14 2"/>
+      <path stroke-width="2.1" d="M465 129q-1 19 19 30q12 7 18 21"/>
+    </g>
+    <path fill="#303b3c" d="M377 138q3-5 12-3l23 2q8 0 9 4q-1 3-11 4l-16 1q-12 6-17 1q-3-4 0-9z"/>
+    <g fill="#303b3c"><circle cx="350" cy="231" r="5.7"/><circle cx="516" cy="231" r="6"/></g>
+    <path fill="#d2b27d" stroke="#303b3c" stroke-width="3.6" d="M348 225l71-7q17-3 21 13q4 17-15 18l-77-12q-8-6 0-12z"/>
+    <circle cx="426" cy="234" r="11.5" fill="#c86b49" stroke="#303b3c" stroke-width="3"/>
+    <g fill="none" stroke="#303b3c" stroke-linecap="round"><path stroke-width="3.8" d="M417 222l18 24"/><path stroke-width="5" d="M429 248h13M410 221h11"/></g>
+    <path fill="#f1d19b" d="M499 155l13-3 2 6-12 2z"/>
+  </g>
+  <path fill="#303b3c" d="M17 318h566v65H17z"/>
+  <g fill="#eee3c6">
+    <text x="34" y="343" font-family="DejaVu Sans" font-weight="bold" font-size="11.8" letter-spacing="1.7">AT THE WORKBENCH</text>
+    <text x="32" y="370" font-family="DejaVu Serif" font-weight="bold" font-size="23" textLength="531" lengthAdjust="spacingAndGlyphs">Tune-ups  ·  Punctures  ·  Wheel truing</text>
+  </g>
+</svg>

@@ -201,6 +201,35 @@ bool voxelImage(const std::filesystem::path& output, std::ostream& out) {
         out<<"  Same-material rebuild GPU bytes: shifted face="<<shifted<<", difference from independently built replacement="<<ghost<<'\n';
         if(shifted<256||ghost)throw std::runtime_error("A rebuilt facade retained a historical surface at a different position");
     }
+    // Hanging matter, not a decal projector: compare the *same* stock plain
+    // and printed, from both sides and again with its front course shaved off.
+    {
+        v.screen=Screen::Setup;v.sampling=0;auto& camera=v.camera;
+        camera.center={8,3.25f,8.125f};camera.span=3.1f;camera.elevation=.25f;
+        std::vector<char> frontPlain,rearPlain,cutPlain;
+        auto patch=[&](const std::vector<char>& a,const std::vector<char>& b,float x){
+            Pixel p=camera.project({x,3.25f,8.25f},v.width,v.height);unsigned count=0;
+            for(int j=int(p.y)-21;j<=int(p.y)+21;++j)for(int i=int(p.x)-21;i<=int(p.x)+21;++i){
+                size_t k=sizeof(BITMAPFILEHEADER)+sizeof(BITMAPINFOHEADER)+4*(i+j*v.width);
+                for(int c=0;c<3;++c)if(std::abs(int(uint8_t(a[k+c]))-int(uint8_t(b[k+c])))>4){++count;break;}
+            }
+            return count;
+        };
+        for(int ink=0;ink<2;++ink){
+            auto& w=g.world;w.reset(16);w.fillTerrain(std::vector<Tile>(256,{2,Mat::Soil}));
+            for(int y=18;y<34;++y)for(int z=64;z<66;++z)for(int x=58;x<70;++x)w.set(x,y,z,Mat::Plaster);
+            float stock=float(Mat::Plaster)+(ink?float(StreetPrint::Market)/4096.f:0.f);
+            w.addShellShape({{8,3.25f,8.125f,0},{.75f,0,0,stock},{0,1,0,0},{0,0,.125f,0}});w.freezeSurvey();
+            camera.yaw=0;auto front=snapshot(ink?"print-front.bmp":"plain-front.bmp");
+            camera.yaw=Pi;auto rear=snapshot(ink?"print-back.bmp":"plain-back.bmp");
+            camera.yaw=0;for(int y=18;y<34;++y)for(int x=64;x<70;++x)w.set(x,y,65,Mat::Air);
+            auto cut=snapshot(ink?"print-shaved.bmp":"plain-shaved.bmp");
+            if(!ink){frontPlain=std::move(front);rearPlain=std::move(rear);cutPlain=std::move(cut);continue;}
+            const auto inked=patch(front,frontPlain,8.34f),survived=patch(cut,cutPlain,7.66f),exposed=patch(cut,cutPlain,8.34f);
+            out<<"  Mounted poster: changed pixels in original / surviving / newly cut face: "<<inked<<" / "<<survived<<" / "<<exposed<<"; back difference "<<changed(rearPlain,rear)<<" bytes\n";
+            if(inked<400||survived<400||exposed||changed(rearPlain,rear))throw std::runtime_error("Printed poster missing, painted backwards, or projected onto a fresh interior face");
+        }
+    }
     // Same authoritative frame, first through two pending weather phases,
     // then through a forced bulk upload. The camera straddles the boundary:
     // one band has an isolated worn patch, the next has heterogeneous snow.

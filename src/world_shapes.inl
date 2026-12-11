@@ -131,7 +131,7 @@ void World::prop(Prop k,V2 center,float yaw,uint32_t seed){
     case Prop::Scrub:      scrub(p,rng,s);break;
     case Prop::PayloadHall: payloadHall(p);break;
     case Prop::LaunchTower: launchTower(p);break;
-    case Prop::BusStop:    busStop(p);break;
+    case Prop::BusStop:    busStop(p,seed);break;
     case Prop::Refuse:     refuse(p,rng);break;
     case Prop::Crates:     crateStack(p,rng);break;
     case Prop::Hedge:case Prop::Heath:case Prop::Saltbush: vergeBush(p,rng,k);break;

@@ -52,9 +52,15 @@ struct PaperSheet : PaperPose {
 // Original parametric surface in world coordinates. Individual windows are openings
 // between shapes, not painted on a building box. Collision and damage remain volumetric.
 enum class CivicInk : uint8_t { None, Transit, Bus, Timetable, Oxidized, Wheel, Enamel, Lens };
+// Paper/enamel stock on an otherwise uncoated panel; zero means no print.
+enum class StreetPrint : uint8_t { None, Market, Ferry, Cycles, Coffee };
 struct ShellShape {
     std::array<float,4> centerKind,axisXMat,axisYSurvey,axisZ;
     CivicInk ink() const { return CivicInk(int((axisXMat[3]-int(axisXMat[3]))*8.f)); }
+    StreetPrint streetPrint() const {
+        const int stock=int((axisXMat[3]-int(axisXMat[3]))*4096.f);
+        return stock<=int(StreetPrint::Coffee)?StreetPrint(stock):StreetPrint::None;
+    }
     // A pressed sheet can be much thinner than a control voxel. The vectors
     // delimit the editable backing. Store its three visible half-extent ratios
     // in the fractional part of kind 5 (exact in binary32).

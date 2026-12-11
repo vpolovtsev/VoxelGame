@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="600" viewBox="0 0 450 600">
+  <title>Saturday Market — Old Weighhouse Square</title>
+  <desc>Two ripe tomatoes on a golden seed-catalogue plate, one cut open. Original Fieldglass artwork.</desc>
+  <rect width="450" height="600" fill="#efe3ba"/>
+  <g fill="#23483f">
+    <path d="M23 22h404v3H23z M23 51h404v1H23z"/>
+    <text x="23" y="43" font-family="DejaVu Sans" font-weight="bold" font-size="12" letter-spacing="1.9">THE GROWERS’ EXCHANGE</text>
+    <text x="427" y="43" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="11" letter-spacing="1.2">OPEN AIR</text>
+    <text x="22" y="104" font-family="DejaVu Serif" font-weight="bold" font-style="italic" font-size="63" textLength="279" lengthAdjust="spacingAndGlyphs">Saturday</text>
+    <text x="19" y="196" font-family="DejaVu Serif" font-weight="bold" font-size="100" textLength="412" lengthAdjust="spacingAndGlyphs">MARKET</text>
+  </g>
+  <!-- A seed on its stem: small printer's flourish opposite the date. -->
+  <g transform="translate(359 91)" fill="#23483f">
+    <path d="M-42 8Q-11 11 13-2Q24-13 42-20Q27-16 17-4Q36-18 53-13Q39-1 20-4Q6 5-4 7Q14 4 22 14Q9 20-6 9Q-18 12-42 11Z"/>
+    <path d="M-7 8Q-11-6-31-11Q-30 2-11 9Z"/>
+  </g>
+  <rect x="22" y="206" width="406" height="285" fill="#d4aa58"/>
+  <!-- Vine: alternating serrations and a light, uninterrupted midrib. -->
+  <g fill="#23483f">
+    <path d="M25 253C72 241 101 242 140 258C175 271 202 272 235 262Q268 248 297 223L302 225Q248 280 191 280C147 279 102 250 65 251Q38 253 25 259Z"/>
+    <path d="M91 249Q73 231 44 223L53 222L45 216L61 218L59 212Q84 214 99 238L101 248Z"/>
+    <path d="M157 265Q158 236 179 216L178 225L191 214L189 226L204 216L200 231L217 224L205 241L211 239Q197 259 172 269Z"/>
+    <path d="M231 264Q258 249 299 255L293 260L313 261L306 266L322 271L307 274L315 278Q274 288 241 268Z"/>
+    <path d="M93 249Q85 263 52 276L55 270L38 274L45 266L28 269L39 259Q66 248 91 249Z"/>
+  </g>
+  <g stroke="#9fa466" stroke-width="1.6" fill="none">
+    <path d="M98 244Q83 228 57 219M165 262Q183 237 202 224M241 266Q272 263 299 270M84 252L47 267"/>
+  </g>
+  <!-- Pressed shadows; broad fruit lobes, not a regular circular stamp. -->
+  <path fill="#a68443" d="M52 433Q71 421 117 424Q186 409 214 422Q270 426 363 452Q392 459 388 466Q352 477 240 473Q139 475 64 452Q40 444 52 433Z"/>
+  <path fill="#983d32" d="M132 280C87 258 52 280 44 321C31 362 53 410 87 425C109 448 141 453 169 444C204 448 238 421 244 388C267 342 243 303 211 291C187 277 163 276 149 286Z"/>
+  <path fill="#c95134" d="M131 282C84 257 49 290 46 324C39 365 60 402 91 415C121 429 157 426 184 406C220 407 247 369 237 328C228 298 187 270 149 289Z"/>
+  <path fill="#d96241" d="M131 287Q97 265 70 295Q53 312 57 333Q78 301 102 300Q87 315 83 331Q107 302 134 299Z"/>
+  <path fill="#af4230" d="M112 298Q77 325 85 365Q85 336 115 309ZM193 300Q226 321 219 354Q235 319 205 303Z"/>
+  <path fill="#23483f" d="M134 291Q110 278 82 281Q108 270 131 282Q114 261 103 256Q128 258 144 280Q149 269 143 251L148 249Q159 263 152 281Q170 266 189 267Q176 273 161 287Q187 281 205 294Q181 290 154 296Q165 300 171 314Q155 302 143 300Q133 310 117 311L132 299Q115 299 99 305Q115 291 134 291Z"/>
+  <g fill="none" stroke="#7f382e" stroke-width="2.6" stroke-linecap="round">
+    <path d="M52 359Q55 382 71 396M57 355Q60 377 72 386M62 353Q66 370 73 378M89 417Q110 435 134 436M102 416Q115 426 134 429M181 422Q205 416 215 400"/>
+  </g>
+  <!-- A second tomato lies cut side up. Four irregular locules surround a cream core. -->
+  <g transform="rotate(-19 299 399)">
+    <path fill="#883c31" d="M193 390Q192 341 239 322C282 300 360 309 392 347C421 380 409 432 375 454C339 483 264 482 222 454Q195 435 193 390Z"/>
+    <path fill="#cd5939" d="M192 383C194 341 230 317 276 314C329 305 383 320 401 354C422 394 388 436 342 448C288 466 213 449 197 413Q191 399 192 383Z"/>
+    <path fill="#eb9760" d="M204 380C206 348 240 326 280 324C326 316 375 330 390 357C406 389 379 424 339 437C288 451 227 438 210 408Q202 393 204 380Z"/>
+    <g fill="#a44836">
+      <path d="M217 374Q227 345 266 337Q293 332 293 348Q288 368 254 377Q225 388 217 374Z"/>
+      <path d="M312 337Q335 329 365 347Q386 363 381 375Q366 382 339 365Q312 355 312 337Z"/>
+      <path d="M328 392Q355 380 383 389Q379 412 346 426Q318 438 312 426Q308 411 328 392Z"/>
+      <path d="M219 402Q225 384 251 386Q271 386 282 401Q292 418 278 431Q245 436 221 415Z"/>
+    </g>
+    <path fill="#f1b975" d="M241 382Q270 377 287 363L302 341L300 364Q314 374 346 379Q326 384 309 394L295 419Q291 398 277 387Z"/>
+    <g fill="#f3c487">
+      <ellipse cx="234" cy="366" rx="3.6" ry="1.8" transform="rotate(-27 234 366)"/><ellipse cx="246" cy="360" rx="4" ry="2.3" transform="rotate(-30 246 360)"/>
+      <ellipse cx="256" cy="368" rx="3.3" ry="1.9"/><ellipse cx="268" cy="350" rx="4" ry="2.1"/>
+      <ellipse cx="331" cy="347" rx="3" ry="2.2"/><ellipse cx="345" cy="352" rx="4" ry="2" transform="rotate(32 345 352)"/><ellipse cx="357" cy="360" rx="4.5" ry="2" transform="rotate(30 357 360)"/>
+      <ellipse cx="361" cy="402" rx="4.7" ry="2" transform="rotate(-22 361 402)"/><ellipse cx="349" cy="413" rx="4" ry="2"/><ellipse cx="332" cy="414" rx="3.8" ry="2" transform="rotate(-34 332 414)"/>
+      <ellipse cx="242" cy="407" rx="4.2" ry="2.2" transform="rotate(40 242 407)"/><ellipse cx="251" cy="416" rx="3.2" ry="2"/><ellipse cx="264" cy="411" rx="3.8" ry="2.1"/>
+    </g>
+  </g>
+  <g fill="#23483f">
+    <text x="23" y="531" font-family="DejaVu Sans" font-weight="bold" font-size="32" textLength="282" lengthAdjust="spacingAndGlyphs">FRUIT &amp; VEGETABLES</text>
+    <path d="M22 546h406v2H22z M22 577h406v3H22z"/>
+    <text x="23" y="567" font-family="DejaVu Sans" font-weight="bold" font-size="12" letter-spacing="1.1">OLD WEIGHHOUSE SQUARE</text>
+    <text x="427" y="567" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="13" letter-spacing="1.1">8 AM – 1 PM</text>
+    <path d="M324 520h103v2H324z"/>
+  </g>
+</svg>

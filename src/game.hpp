@@ -69,6 +69,7 @@ struct Pose {
     float travelPhase=0, cover=0;
     float driveBlend=0, turnBlend=0;
     float secondaryYaw=0,secondaryPitch=0; // world bearing and elevation above horizontal
+    V2 treadBias{},discDrive{}; // left/right correction to travelPhase; accepted helicopter translation in world axes
 };
 struct Unit {
     Id id = 0;
@@ -83,6 +84,7 @@ struct Unit {
     SquadState squadState{};
     float driveBlend=0, turnBlend=0; // presentation envelopes, normalized translation and signed yaw rate
     float secondaryYaw=0, secondaryFiredAt=-100.f, secondaryPitch=0;
+    V2 treadBias{},discDrive{};
 }; // y = absolute bottom, yaw=0 points +Z; bog in seconds, motion 0..1
 struct Job {
     Kind kind = Kind::Rifle;

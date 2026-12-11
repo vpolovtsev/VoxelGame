@@ -1,8 +1,22 @@
 // Included beside CameraRig so both studies use the same shipping renderer,
 // color pipeline and capture path. No art or map metadata just for this camera.
+#include "street_grade.hpp"
 namespace fgcheck {
 namespace {
 V3 xyz(const std::array<float,4>& p) { return {p[0],p[1],p[2]}; }
+void inspectionCost(Game& g,CameraRig& rig,const char* subject){
+    if(!rig.renderer.maxSampling())return;
+    std::array<double,9> times{};int samples=0;
+    for(size_t i=0;i<times.size();++i){
+        rig.renderer.startProfile();rig.renderer.draw(g,rig.view,0);rig.renderer.present(false);
+        const auto passes=rig.renderer.endProfile();double total=0;for(double ms:passes)total+=ms;
+        if(std::isfinite(total))times[samples++]=total;
+    }
+    if(!samples)throw std::runtime_error("No valid inspection GPU timestamp");
+    std::sort(times.begin(),times.begin()+samples);auto extent=rig.renderer.worldExtent();
+    rig.out<<"  "<<subject<<": "<<rig.view.width<<'x'<<rig.view.height<<" output, "<<extent.first<<'x'<<extent.second
+           <<" traced per draw, "<<samples<<" warm stationary GPU world samples, median "<<times[samples/2]<<" ms; no HUD, not frame/present latency.\n";
+}
 void photographTransit(Game& g,CameraRig& rig,const std::string& region) {
     Camera& c=rig.view.camera;
     const ShellShape* picked=nullptr;float best=1.e10f;int count=0;
@@ -20,6 +34,32 @@ void photographTransit(Game& g,CameraRig& rig,const std::string& region) {
     c.center={p.x,g.world.ground(xz(p))+.65f,p.z};c.yaw=yaw+.33f;c.elevation=.68f;c.span=18.f;
     rig.shoot(g,region+"-in-context");c.span=5.9f;c.elevation=.50f;rig.shoot(g,region+"-at-the-stop");
     rig.out<<"  Generated "<<g.map.title<<", 1v1 clear seed "<<g.config.seed<<": "<<count<<" built transit stops; camera on an installed frontage at ("<<p.x<<','<<p.z<<"), yaw "<<yaw<<". No repositioned props or units.\n";
+    if(region=="city"){
+        // A separate *battle* plate: first find an installed piece of print
+        // inside genuine allied vision, not merely a good all-field preview.
+        const ShellShape* advertisement=nullptr;float distance=1.e20f;
+        for(const auto& s:g.world.shellShapes){
+            if(s.streetPrint()==StreetPrint::None)continue;
+            V3 pos=xyz(s.centerKind);if(!g.visibleTo(0,xz(pos)))continue;
+            // Prefer the actual shelter we just photographed to a lone
+            // warehouse fascia. A different observed print remains eligible
+            // when that stop is in fog on another deployment.
+            V2 d=xz(pos)-g.map.starts.front(),fromStop=xz(pos-p);
+            float score=dot(d,d)+(dot(fromStop,fromStop)<4.f?0.f:10000.f);
+            if(score>=distance)continue;
+            Camera face=c;face.center=pos;face.elevation=.35f;face.yaw=std::atan2(s.axisZ[0],s.axisZ[2])+.32f;
+            auto hit=g.world.cast(face.ray(.5f,.5f,1,1),CameraDepthRange);
+            if(hit.hit&&len(hit.point-pos)<.28f){advertisement=&s;distance=score;}
+        }
+        if(!advertisement)throw std::runtime_error("No unobstructed installed print in the player's initial city vision");
+        const auto& s=*advertisement;const bool clean=rig.view.cleanView;const int sampling=rig.view.sampling,w=rig.view.width,h=rig.view.height;
+        rig.format(3840,2160);rig.view.screen=Screen::Battle;rig.view.cleanView=true;rig.view.sampling=0;
+        c.center=xyz(s.centerKind);c.span=4.3f;c.elevation=.35f;c.yaw=std::atan2(s.axisZ[0],s.axisZ[2])+.32f;
+        rig.shoot(g,"city-printed-frontage-4k");
+        inspectionCost(g,rig,"Native printed frontage");
+        rig.out<<"  Native 4K battle view; installed edition "<<int(s.streetPrint())<<", allied vision, no relocated objects or HUD.\n";
+        rig.view.screen=Screen::Setup;rig.view.cleanView=clean;rig.view.sampling=sampling;rig.format(w,h);
+    }
 }
 
 // A short, controlled block with a crowned road and two surface transitions;
@@ -34,6 +74,15 @@ void corner(Game& g) {
             z>=15&&z<19?Mat::Asphalt:z<verge&&z>=18?Mat::Aggregate:z<15&&z>=12?Mat::Concrete:Mat::Grass};
     }
     w.fillTerrain(land);
+    // Same cross section as an actual generated city road. The shallow,
+    // discontinuous low spots are in the asphalt itself, even in dry weather.
+    for(int z=15*BrickEdge;z<16*BrickEdge;++z)for(int x=0;x<n*BrickEdge;++x){
+        const float drop=vf::streetDepression((z+.5f)*Pitch-15.f,(x+.5f)*Pitch-16.5f);
+        if(drop<=0)continue;
+        float original=float(w.landSkin[x+z*n*BrickEdge]&65535u)/1024.f;
+        w.terrainColumn(x,z,original-drop,Mat::Asphalt);
+        const int cap=int(std::lround((original-drop)*BrickEdge))-1;w.set(x,cap-2,z,Mat::Aggregate);
+    }
     // Use fine-column coats rather than a renderer-only overlay: the asphalt
     // seam, dirt and subbase exposed below it can be excavated in this shot.
     for(int z=18*BrickEdge;z<22*BrickEdge;++z)for(int x=0;x<n*BrickEdge;++x){
@@ -106,6 +155,15 @@ bool streetStudy(const std::filesystem::path& output,std::ostream& out){
     c.center={21.8f,3.42f,12.32f};c.span=4.05f;c.yaw=-.12f;rig.shoot(g,"hedgerow");
     c.center={18.8f,3.2f,19.66f};c.span=3.5f;c.yaw=-.62f;rig.shoot(g,"verge");
     looseWeather(g,rig);
+    // A sunbreak after the shower changes the incident light, not the water
+    // already present on the road. Return to the original rain for the matched café.
+    const auto rain=g.air;const auto climate=g.config.climate;g.setClimate(Climate::Clear);
+    c.center={16.28f,3.80f,15.38f};c.yaw=-.33f;c.elevation=.26f;c.span=5.25f;
+    const int sampling=rig.view.sampling,oldW=rig.view.width,oldH=rig.view.height;
+    rig.format(3840,2160);rig.view.sampling=0;rig.shoot(g,"after-the-shower");
+    inspectionCost(g,rig,"Native wet street");
+    rig.view.sampling=-2;inspectionCost(g,rig,"Performance wet street");rig.view.sampling=sampling;rig.format(oldW,oldH);
+    g.setClimate(climate);g.air=rain;
     // Preserve the wet street and light; a physical impact, not a mesh swap,
     // takes the near corner out of its skylit cafe. All other frontage stays.
     c.center={15.6f,4.16f,10.05f};c.yaw=.56f;c.elevation=.60f;c.span=5.25f;

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="220" viewBox="0 0 660 220">
+  <title>Ochre Cup — Coffee House</title>
+  <desc>Plum enamel fascia with a cream porcelain cup, a saucer seen in perspective, hairline gold rules and an italic shop name.</desc>
+  <rect width="660" height="220" fill="#53353c"/>
+  <rect x="9" y="9" width="642" height="202" rx="4" fill="none" stroke="#bd9666" stroke-width="2.2"/>
+  <rect x="13.5" y="13.5" width="633" height="193" rx="2" fill="none" stroke="#9d7959" stroke-width="1"/>
+  <!-- Keyhole at the top of an oval cartouche; one ceramic object, no branded seal. -->
+  <g fill="none" stroke="#c6a270"><path stroke-width="2.4" d="M85 37C53 42 32 67 32 105c0 39 25 70 64 75c36 4 73-23 77-64c5-42-21-76-58-80"/><path stroke-width="1.1" d="M80 44c-28 9-43 32-43 62c0 36 24 63 51 68 M124 43q48 16 45 68"/></g>
+  <!-- Steam is deliberately asymmetric like a pair of narrow brush pulls. -->
+  <path fill="#d3b282" d="M94 86q-14-11-5-25q7-11 3-20q11 13 0 28q-4 8 2 17z M108 87q-6-10 3-20q11-12 5-23q13 13 0 29q-6 8-8 14z"/>
+  <g>
+    <path fill="#302b31" d="M42 139q49-16 105-7q14 3 13 10q-3 12-50 18q-43 3-65-9q-10-6-3-12z"/>
+    <path fill="#b8906b" d="M44 136q50-14 105-5q13 3 9 8q-11 13-53 17q-42 2-61-10q-9-6 0-10z"/>
+    <path fill="#ead6ae" d="M48 134q44-10 94-4q15 2 14 7q-8 9-53 13q-37 2-58-7q-8-5 3-9z"/>
+    <path fill="#bd9a77" d="M67 138q33-7 63-5q10 1 9 3q-10 7-41 9q-25 1-35-4q-2-2 4-3z"/>
+    <path fill="none" stroke="#b99573" stroke-width="8" d="M127 103q23-12 25 3q0 16-27 24"/>
+    <path fill="none" stroke="#efddb4" stroke-width="5.3" d="M128 101q22-13 23 2q2 14-25 21"/>
+    <path fill="#b18c6b" d="M53 97q2 26 18 39q12 11 35 6q21-4 28-42l-5-3z"/>
+    <path fill="#eddbb4" d="M52 96q5 28 22 39q13 8 30 4q18-6 25-39z"/>
+    <path fill="#cfb68f" d="M111 105q-1 21-14 32q21-4 27-32z"/>
+    <ellipse cx="91" cy="97" rx="40" ry="8.8" fill="#f0e1bd"/>
+    <ellipse cx="91" cy="97.8" rx="34.8" ry="5.6" fill="#633c34"/>
+    <path fill="#b98659" d="M61 99q22-9 59-3q-9-1-16 0q-26-1-43 3z"/>
+  </g>
+  <g fill="#d2b583">
+    <path d="M194 43h85v1.6h-85z M546 43h85v1.6h-85z"/>
+    <text x="414" y="49" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="14" letter-spacing="3.5">FRESHLY GROUND</text>
+  </g>
+  <text x="188" y="132" fill="#f0dfbd" font-family="DejaVu Serif" font-weight="bold" font-style="italic" font-size="91" textLength="432" lengthAdjust="spacingAndGlyphs">Ochre Cup</text>
+  <g fill="#ddc594">
+    <text x="410" y="178" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="24" letter-spacing="4.5">COFFEE HOUSE</text>
+    <path d="M194 169q17 0 31-7q9-4 15 1q-6 5-14 2q-16 8-32 6z M629 169q-17 0-31-7q-9-4-15 1q6 5 14 2q16 8 32 6z"/>
+  </g>
+</svg>

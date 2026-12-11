@@ -1,6 +1,6 @@
 # Moving miniatures: motion references
 
-The WebM originals and the timestamped JPEG contact sheets here are for art review, not game assets. No footage is sampled by the game. Both videos are **CC BY-SA 4.0**. Both derived sheets are also CC BY-SA 4.0: selected frames, resized and arranged, with time and attribution added. [License](https://creativecommons.org/licenses/by-sa/4.0/).
+The original WebMs and their timestamped JPEG sheets here are for art review, not game assets. No footage is sampled by the game. Both originals, the derived sheets (selected frames resized, arranged and captioned), and the separate civilian crawler excerpt below are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 | Local original | Film / author | Original download | SHA-256 |
 |---|---|---|---|
@@ -11,6 +11,10 @@ The WebM originals and the timestamped JPEG contact sheets here are for art revi
 - **Helicopter, 01.00–16.02.** The blade silhouette changes repeatedly while the skid rails stay down; blade phase alone is not a cue for tipping or rolling the cabin. **17.48–20.49:** first little clearance under the rails, then a clear gap and a shadow separated from the skids. **20.49–22.49:** while crossing to the right and away, the cabin and skids incline together, the disc is inclined over the mast, and the hub stays attached. For the miniature: blade rotation, disc inclination and the slower body response are distinct, all hung from one mast. Do not roll a stationary jet just because the clock runs.
 
 `python -B make_reference_strips.py` rebuilds the two contact sheets from the originals with local OpenCV. Timestamps in the sheets are the decoded frame timestamps (seeks round to a frame). These are qualitative visible-motion observations, not measurements of vehicle performance.
+
+**Turning study — `forest-crawler-turn.webm`.** The entire 00.00–08.64 interval of Geni's `matilda.webm` is a panned pass: the foreground posts travel across the picture, but there is no clear view of a tight turn or both belt speeds. For that cue use [*Self-navigating forest track mulching machine*](https://commons.wikimedia.org/wiki/File:Self-navigating_forest_track_mulching_machine_(1080p).webm), Frank Productions for the Science for Technological Innovation National Science Challenge, [Connected for Innovation](https://vimeo.com/928185247), CC BY-SA 4.0. The local silent excerpt is also CC BY-SA 4.0: decoded Commons 480p VP9 rendition, source 01:43.211 through 01:46.971 inclusive, every second frame at 12.5 fps, resized to 640 × 360. Excerpt SHA-256: `e11d95c0b7f1143c0f082f8be7e71fa5cffd7f93d20f876851fca2e54ceac55e`.
+
+At excerpt 00.00 the rear grille faces the camera. At 00.80–02.40 the mulcher head sweeps left and a whole side belt comes into profile over the same clump of cut grass; by 03.76 the chassis is nearly broadside. This distinguishes yaw over a small patch from a sideways slide with identical belt motion. The far belt is occluded during the turn; no relative speed was measured from it. For the flying reference compare the actual frames at 16.02, 18.48, 19.49 and 20.49: blade tips move while supported, then disc, roofline, skid rails and their ground shadow separate as translation develops. The bore does not wander around the cabin as blade azimuth changes.
 
 ## Local pose studies (not film adaptations)
 

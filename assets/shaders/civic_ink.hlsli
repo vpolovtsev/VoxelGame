@@ -173,8 +173,39 @@ void wreckFinish(inout SurfaceResponse r,ShellShape s,float3 p,float3 n,Footprin
         }
     }
 }
+// A single-sided physical print, not a projected decal. Only authored hits
+// have a stamp; a parallel inner section must also miss the original plane.
+void civicPrint(inout SurfaceResponse r,ShellShape s,float3 p,float3 n,Footprint f,uint stock){
+    float3x3 inv=inverseShape(s);
+    float3 e=(uint)s.centerKind.w==5u?insetExtent(s.centerKind.w):float3(1,1,1);
+    float3 d=p-s.centerKind.xyz,front=normalize(inv[2]);
+    if(dot(n,front)<.998 || abs(dot(d-e.z*s.axisZ.xyz,front))>.00025)return;
+
+    float3 across=(.5/e.x)*inv[0],down=(-.5/e.y)*inv[1];
+    float2 uv=.5+float2(dot(d,across),dot(d,down));
+    float2 gx=float2(dot(f.dx,across),dot(f.dx,down)),gy=float2(dot(f.dy,across),dot(f.dy,down));
+    // The shared sampler wraps for masonry. Keep its tap span inside the
+    // sheet at the trim; keep the *original* derivatives for the mip choice.
+    float2 radius=min(.5,.5*(abs(gx)+abs(gy))+.5/1024.);
+    float3 ink=photoBase.SampleGrad(photoSampler,float3(clamp(uv,radius,1-radius),18u+stock),gx,gy).rgb;
+    float2 border=min(uv,1-uv);
+    float edge=1-smoothstep(0,.014,min(border.x,border.y));
+    float mottling=noise2(uv*float2(6,9)+float2(stock*13,stock*3));
+    bool enamel=stock==4u;
+    float scuff=edge*saturate((mottling-.38)*2.2)*(enamel?.42:.30);
+    float3 lip=enamel?float3(.18,.14,.106):float3(.53,.44,.31);
+    r.base=lerp(ink,lip,scuff);
+    r.rough=enamel?.37+.15*scuff:.80+.065*mottling;
+    r.metal=enamel?.16*scuff:0;
+    r.bump*=enamel?.035:.10;
+}
 void civicInk(inout SurfaceResponse r,ShellShape s,float3 p,float3 n,Footprint f){
     uint edition=(uint)round(frac(s.axisXMat.w)*8);
+    [branch] if(edition==0){
+        uint stock=(uint)round(frac(s.axisXMat.w)*4096);
+        if(stock>=1u && stock<=4u)civicPrint(r,s,p,n,f,stock);
+        return;
+    }
     if(edition==4){wreckFinish(r,s,p,n,f);return;}
     if(edition>=5){
         float3 d=p-s.centerKind.xyz;

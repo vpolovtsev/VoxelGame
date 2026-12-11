@@ -96,18 +96,19 @@ void studioRoof(const Frame& f,const Paint& p,V3 swivel,float yaw,float pitch,fl
     incline(a,upper,{},-pitch,0);
 }
 struct RigSample {
-    float time=0,phase=0,speed=0,turn=0,turret=0,kick=0,mud=0;
+    float time=0,speed=0,turn=0,turret=0,kick=0,mud=0;
     Ride springs{};
     bool wreck=false;
     float secondary=0,secondaryPitch=0,secondarySlide=0,load=0;
+    V2 tread{},discDrive{};
 };
 RigSample driveSample(const Vehicle& u,float time,float clock){
     const float age=time-u.firedAt,recoil=kick(age,.30f);
-    RigSample s{clock,u.travelPhase,u.motion,u.turnBlend,u.turret-u.yaw,recoil,sat(u.mud),
+    RigSample s{clock,u.motion,u.turnBlend,u.turret-u.yaw,recoil,sat(u.mud),
         carrier(u.kind)?ride(u,time,u.travelPhase*8.5f,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
     s.secondary=u.secondaryYaw-u.yaw;s.secondaryPitch=u.secondaryPitch;
     s.secondarySlide=u.kind==Kind::Tank?.032f*kick(time-u.secondaryFiredAt,.125f):0;
-    s.load=u.load;return s;
+    s.load=u.load;s.tread=u.tread;s.discDrive=u.discDrive;return s;
 }
 bool beltFrame(float distance,const RosterMount& m){
     if(m.frames<=1)return true;
@@ -139,6 +140,19 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
         if(!tank)body.t.y+=s.springs.heave-.012f*s.kick;
     }else body=airAttitude(f.role,centre,s.speed,s.turn,s.load);
     body=grade.then(body);
+    RigidPose disc;
+    if(f.role==Kind::Heli&&!s.wreck){
+        // The moving mast neck and all blade materials use one bearing, not
+        // their individual mesh centres. Tip toward accepted translation, even
+        // while the nose is still slewing across it. Tail fan and gear stay on body.
+        V2 lead{f.c*s.discDrive.x-f.s*s.discDrive.z+.25f*s.turn,f.s*s.discDrive.x+f.c*s.discDrive.z};
+        const float mag2=dot(lead,lead);
+        if(mag2>1)lead=lead*(1/std::sqrt(mag2));
+        // The second donor's radial head runs under a fixed cap. Take up a
+        // little shaft insertion and use its narrower free cone above the cowl.
+        constexpr float swing[]={.065f,.025f,.053f,.065f};
+        disc=RigidPose::hinge({}, {1,0,0},swing[p.index]*lead.z).then(RigidPose::hinge({}, {0,0,1},-swing[p.index]*lead.x));
+    }
     const auto turret=body.then(RigidPose::hinge(rig.turretPivot,{0,1,0},s.turret));
     RigidPose bearing,secondary;
     if(f.role==Kind::Tank){
@@ -166,13 +180,13 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
                     socket.t.y+=std::max(-.09f,figureSupportHeight(*world,xz(hub))+m.pivot.y-hub.y);
                 }
                 if(m.joint==RJ::Steer)socket=socket.then(RigidPose::hinge(m.pivot,{0,1,0},.46f*s.turn));
-                angle=(m.axis.x<0?-1.f:1.f)*s.phase/m.radius;
+                angle=(m.axis.x<0?-1.f:1.f)*(m.side<0?s.tread.x:s.tread.z)/m.radius;
                 ink=train;finish=F::Rubber;
             }
             break;
         }
         case RJ::Track:
-            if(!beltFrame(s.phase,m))continue;
+            if(!beltFrame(m.side<0?s.tread.x:s.tread.z,m))continue;
             socket=grade;if(!s.wreck){ink=train;finish=F::Rubber;}break;
         case RJ::Turret:socket=turret;break;
         case RJ::Bearing:socket=bearing;break;
@@ -188,7 +202,13 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
             break;
         }
         case RJ::Aerial:angle=s.wreck?.37f:s.springs.whip;break;
-        case RJ::Rotor:angle=s.time*(f.role==Kind::FPV?26.f:17.5f);if(!s.wreck)finish=F::Blade;break;
+        case RJ::Rotor:
+            if(f.role==Kind::Heli){
+                disc.t=m.pivot-disc.dir(m.pivot);
+                if(p.f==Faction::China)disc.t.y+=.0075f;
+                socket=body.then(disc);
+            }
+            angle=s.time*(f.role==Kind::FPV?26.f:17.5f);if(!s.wreck)finish=F::Blade;break;
         case RJ::TailRotor:angle=s.time*31.4f;if(!s.wreck)finish=F::Blade;break;
         case RJ::Prop:angle=s.time*24.1f;if(!s.wreck)finish=F::Blade;break;
         case RJ::Dish:angle=s.wreck?.69f:s.time*.53f;break;

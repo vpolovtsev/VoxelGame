@@ -158,3 +158,12 @@ environment (the shipped bake used installed Python 3.14 and NumPy 2.2.6):
   py -3.14 -B tools\materials\bake_plumes.py
 The materials check samples both animated sequences on D3D, including their
 optical mass, transparent borders, rolling motion, fold lighting and mips.
+
+CIVIC PRINTS
+civic-prints.dds contains the four original Fieldglass advertisements, in
+Market, Ferry, Cycles and Coffee order. The illustrations, names and copy
+are original; no street photographs are printed on these panels. Lettering
+uses DejaVu Sans Bold, Serif Bold and Serif Bold Italic 2.35. The editable
+masters and font license accompany the source under tools/materials/printshop.
+Print credits, photographic references and the decoded proof:
+https://github.com/vpolovtsev/VoxelGame/blob/main/references/printshop/CREDITS.md

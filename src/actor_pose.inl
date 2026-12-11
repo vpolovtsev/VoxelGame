@@ -26,27 +26,43 @@ V3 bendJoint(V3 a,V3 b,V3 pole,float limb) {
     V3 bend=norm(pole-dir*dot(pole,dir));
     return (a+b)*.5f+bend*std::sqrt(std::max(0.f,limb*limb-.25f*l*l));
 }
-struct Foot {float fore,lift,pitch,gather;};
-Foot footfall(float cycle,float strength,float stride,float stance) {
-    // Travel sets cadence and fore-aft reach. Speed shapes only the fold
-    // and roll; a loaded contact cannot move along the road merely because
-    // the member brakes or changes between a walking and jogging posture.
-    cycle-=std::floor(cycle);
-    const float reach=stride*stance*.5f;
-    const float quick=ease((strength-.40f)/.60f);
+struct Foot {float fore,lift,pitch,gather,plant,hold;};
+Foot footfall(float elapsed,float seed,float strength,float stride,float stance) {
+    const float cycle=elapsed+seed-std::floor(elapsed+seed);
+    const float reach=stride*stance*.5f,quick=ease((strength-.40f)/.60f);
     const float heel=strength*(.19f+.09f*quick),toe=strength*(.35f+.34f*quick);
-    if(cycle<stance){
-        const float t=cycle/stance;
-        return {reach-stride*cycle,0,-heel*(1-ease(t/.22f))+toe*ease((t-.68f)/.32f),0};
-    }
-    const float t=(cycle-stance)/(1-stance),bell=t*(1-t);
-    // Peel off behind the hip, fold the shin early, then unfold low into
-    // heel contact. Both ends match the planted sole's horizontal velocity.
-    const float fold=ease(t/.34f)*(1-ease((t-.34f)/.66f));
-    const float fore=-reach+stride*(ease(t)-(1-stance)*t-.72f*bell*bell);
+    float arc=1-stance,start=-reach,t=0,peel=toe,plant=reach;
+    // Before a boot's first heel strike its last support wasn't a stride
+    // behind: it was standing under this hip. Keep that contact fixed as
+    // the body travels past it. Only an unloaded boot may change stations.
+    const float first=1-(seed-std::floor(seed));
+    if(elapsed<first){
+        const bool bearing=first>.5f;
+        const float nextHeel=bearing?first-.5f:first,rear=.40f*stance;
+        // Open from a compact pair, not from the trailing end of a full
+        // stride. If the first landing is late, set BOTH shoes a little
+        // farther forward. The first support can then wait for that heel
+        // and leave the floor without exceeding the normal rearward reach.
+        const float offset=std::max(0.f,nextHeel+.02f-rear-.055f);
+        plant=stride*(offset+(bearing?.055f:-.035f));
+        const float wait=bearing?std::min(first-(1-stance),plant/stride+rear):first*.12f;
+        if(!bearing)peel*=.44f;
+        if(elapsed<wait){
+            const float rock=bearing?.88f:.76f;
+            return {plant-stride*elapsed,0,peel*ease((elapsed/wait-rock)/(1-rock)),0,plant,1};
+        }
+        arc=first-wait;start=plant-stride*wait;t=(elapsed-wait)/arc;
+    }else if(cycle<stance){
+        const float u=cycle/stance;
+        return {reach-stride*cycle,0,-heel*(1-ease(u/.22f))+toe*ease((u-.68f)/.32f),0,reach,1};
+    }else t=(cycle-stance)/arc;
+    // This is an interpolation between ground contacts, minus the root's
+    // advance; its world velocity is zero at both ends, including step one.
+    const float bell=t*(1-t),fold=ease(t/.34f)*(1-ease((t-.34f)/.66f));
+    const float pass=ease(t),fore=start+(reach-start+stride*arc)*pass-stride*(arc*t+.72f*bell*bell);
     return {fore,strength*(.052f+.084f*quick)*fold,
-            toe+strength*(.22f+.26f*quick)*fold-(heel+toe)*ease((t-.22f)/.70f),
-            strength*(.009f+.011f*quick)*fold};
+            peel+strength*(.22f+.26f*quick)*fold-(heel+peel)*ease((t-.22f)/.70f),
+            strength*(.009f+.011f*quick)*fold,plant,1-pass};
 }
 // A fractional member-loss frame retains only presentation inputs. Sampling
 // it must not create another simulated Unit or infer cues from surviving members.
@@ -70,7 +86,7 @@ Gesture gesture(const SoldierCues& u,float now) {
 V3 pitched(V3 v,float c,float s){return {v.x,v.y*c-v.z*s,v.y*s+v.z*c};}
 // The separate original-atlas audition has no roster assets. Keep its original
 // geometry and sample the same member travel/cover inputs as the fitted actors.
-void soldier(const Frame&,const Paint&,const SoldierCues&,int,float,float,bool,float,float,float,const World* world=nullptr,float transfer=0);
+void soldier(const Frame&,const Paint&,const SoldierCues&,int,float,float,bool,float,float,float,const World* world=nullptr,float transfer=0,const SolePlant* soles=nullptr);
 void originalSoldier(const Frame& f,const Paint& p,const SoldierCues& u,int i,float now,float seed,bool support,
                      float travel,float moving,float cover) {
     // Individual strides change cadence without changing the speed of the
@@ -91,7 +107,7 @@ void originalSoldier(const Frame& f,const Paint& p,const SoldierCues& u,int i,fl
     auto pelvis=f.at({lateral,hip,-.034f*low},.115f*sway-.068f*weight);
     pelvis.put(S::Pack,{0,.009f,0},{.145f,.090f,.111f},p.l.cloth,F::Cloth);
     for(int side:{-1,1}){
-        auto foot=footfall(cycle+(side<0?.5f:0),moving,stride,stance);
+        auto foot=footfall(travel/stride,seed+(side<0?.5f:0),moving,stride,stance);
         float fore=foot.fore+side*.047f*low,x=side*(.047f+.019f*low);
         float sole=.029f+foot.lift+.042f*std::abs(std::sin(foot.pitch));
         V3 ankle{x,sole+.031f,fore-.023f},socket=pelvis.world({side*.044f,.002f,0})-f.p;

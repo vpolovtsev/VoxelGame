@@ -118,6 +118,12 @@ void airHandler(Painter& p,float x,float y,float z,float w,float l) {
         }
     });
     p.box(x-w+.06f,y+.50f,z-.07f,x+w-.06f,y+.64f,z+.07f,Mat::Steel);
+    // The coil is on the outside of the kerb-facing casing. Neither the
+    // dark inset nor its two tilted louvers cap the fan opening above it.
+    p.box(x-w+.085f,y+.16f,z+l-.075f,x+w-.085f,y+.50f,z+l+.07f,Mat::Char);
+    for(float rise:{.245f,.425f})
+        p.hull(ShellShape::backedBox({1,.375f,1}),{x,y+rise,z+l+.106f},
+               {w-.094f,0,0},{0,.066f,0},{0,-.026f,.080f},Mat::Steel);
 }
 
 void apartment(Painter& p,Dice& rng) {
@@ -136,6 +142,8 @@ void apartment(Painter& p,Dice& rng) {
         front.bay(-x,-.61f,y,top,1.22f,y+(level?.16f:.42f),top-.19f,level?Light::OpenDoorWithSidelight:Light::Paired);
         front.bay(-.61f,.61f,y,top,level?.62f:.91f,y+(level?.40f:0.f),top-.16f,level?Light::Pane:Light::Open);
         front.bay(.61f,x,y,top,1.12f,y+.42f,top-.19f,Light::Paired);
+        streetSill(p,.88f,2.12f,y+.42f,street,concrete);
+        if(!level)streetSill(p,-2.16f,-.83f,.42f,street,concrete);
         back.windows(x,4,y,top,.57f,y+.46f,top-.25f,Light::Pane);
         for(int i=0;i<3;++i) {
             float pitch=(z+street)/3;
@@ -154,10 +162,12 @@ void apartment(Painter& p,Dice& rng) {
             int spans=street<z?5:2;
             for(int n=0;n<=spans;++n) {
                 float u=l+.08f+(r-l-.16f)*n/spans;
-                p.box(u-.075f,y+.14f,edge-.17f,u+.075f,y+.61f,edge-.02f,steel);
+                formedBar(p,{u,y+.375f,edge-.095f},{.075f,.235f,.075f},{.5f,1,.625f},steel);
             }
-            p.box(l,y+.49f,edge-.17f,r,y+.64f,edge-.01f,steel);
-            for(float u:{l+.08f,r-.08f})p.box(u-.075f,y+.49f,street-.04f,u+.075f,y+.64f,edge-.06f,steel);
+            for(float rail:{.36f,.571f})
+                formedBar(p,{(l+r)*.5f,y+rail,edge-.095f},{(r-l)*.5f,.072f,.075f},{1,.5f,.6875f},steel);
+            for(float u:{l+.08f,r-.08f})
+                formedBar(p,{u,y+.571f,(street+edge-.10f)*.5f},{.075f,.072f,(edge-street-.02f)*.5f},{.5f,.5f,1},steel);
             if(level==washingFloor) {
                 // A folded runner hangs down two sides of ONE occupied balcony.
                 p.box(l+.21f,y+.33f,edge-.26f,l+.82f,y+.69f,edge-.11f,Mat::Fabric);
@@ -173,6 +183,10 @@ void apartment(Painter& p,Dice& rng) {
         }
     }
     Facade{p,Face::Front,z,brick}.band(-.72f,.72f,1.20f,1.36f,-.37f,.25f,concrete);
+    // Shared notice case on the ground-floor pier between the entrance and
+    // the right-hand sash. Not an opaque rectangle across either opening.
+    if(rng.next()<.64f)
+        printTray(p,{.69f,.895f,z+.026f},.36f,.48f,StreetPrint::Market,Mat::Wood);
     float h=floors*storey;
     p.box(-x,h,-z,1.02f,h+.17f,roofFront,deck);
     p.box(1.02f,h,-.78f,x,h+.17f,roofFront,deck);
@@ -184,7 +198,9 @@ void apartment(Painter& p,Dice& rng) {
     p.box(.84f,h,-2.56f,x-.06f,h+1.27f,-2.38f,brick);
     Facade{p,Face::Front,-.36f,brick,.19f}.bay(.84f,x-.06f,h,h+1.27f,.73f,h,h+1.05f,Light::Open);
     p.box(.78f,h+1.27f,-2.60f,x-.01f,h+1.44f,-.30f,Mat::RoofSheet);
-    rainHead(left,-z+.13f,h+.33f);
+    // Hopper on the street corner, taking runoff from the terrace rather
+    // than terminating in mid-air below a set-back upper floor.
+    rainHead(Facade{p,Face::Front,z,brick},x-.12f,(roofFront<z?h-storey+.15f:h+.33f));
     airHandler(p,-.93f,h+.17f,-1.37f,.48f,.38f);
     p.box(-.88f,h+.17f,-1.73f,.86f,h+.40f,-1.48f,steel);
 }
@@ -193,7 +209,7 @@ void shop(Painter& p,Dice& rng) {
     float x=1.89f+.24f*rng.next(),z=1.65f+.20f*rng.next();
     constexpr float h=1.88f;
     Mat wall=rng.next()<.56f?Mat::Plaster:Mat::Brick, steel=Mat::Steel;
-    bool vacant=rng.next()<.20f;
+    bool repairShop=rng.next()<.20f;
     footing(p,x,z);
     Facade front{p,Face::Front,z,wall,.41f};
     // Keep a full corner pier behind the end of each recess. The side walls
@@ -204,12 +220,14 @@ void shop(Painter& p,Dice& rng) {
     Facade{p,Face::Front,z-.34f,wall}.bay(-.47f,.55f,0,h,.77f,0,1.46f,Light::Open);
     for(float u:{-.49f,.42f})p.box(u,0,z-.39f,u+.14f,h,z,wall);
     p.box(-.47f,1.46f,z-.40f,.55f,h,z,wall);
-    front.bay(.55f,x,0,h,x-1.06f,.25f,1.43f,vacant?Light::Patched:Light::Pane,-.13f);
-    if(vacant) {
-        // Blinds taken down, the valance roller and an empty sign rail remain.
-        front.band(-x+.14f,x-.14f,1.47f,1.67f,-.18f,.08f,steel);
-        front.band(-x+.26f,.42f,1.71f,1.93f,-.10f,.07f,Mat::Wood);
-    }else shopBlind(p,-x+.08f,x-.08f,z,1.72f,.72f);
+    front.bay(.55f,x,0,h,x-1.06f,.25f,1.43f,repairShop?Light::Patched:Light::Pane,-.13f);
+    streetSill(p,-x+.31f,-.57f,.25f,z,Mat::Wood);
+    streetSill(p,.63f,x-.31f,.25f,z,Mat::Wood);
+    // Upper ventilator lights read separately from the recessed display
+    // panes. Both shopfronts end at their reveals, not at the door centre.
+    for(auto ends:{V2{-x+.385f,-.615f},V2{.675f,x-.385f}})
+        formedBar(p,{(ends.x+ends.z)*.5f,1.19f,z-.209f},
+                  {(ends.z-ends.x)*.5f,.071f,.081f},{1,.5f,.8125f},steel);
     Facade{p,Face::Left,-x,wall}.windows(z,2,0,h,.54f,.60f,1.46f,Light::Paired);
     Facade{p,Face::Right,x,wall}.windows(z,2,0,h,.43f,.75f,1.49f,Light::Pane);
     Facade back{p,Face::Back,-z,wall};
@@ -219,13 +237,22 @@ void shop(Painter& p,Dice& rng) {
     p.box(.33f,.12f,-1.59f,.51f,1.88f,-.14f,wall);
     p.box(.43f,.12f,-.33f,1.52f,.73f,-.08f,Mat::Wood);
     Mat deck=rng.next()<.62f?Mat::Asphalt:Mat::Concrete;
-    if(vacant) {
+    // Finish the roof before fitting anything to its front edge. At an
+    // aligned frontage the thin sign and the parapet share their outer row
+    // of control cells; the mounted stock must own that row, not the brick.
+    if(repairShop) {
         flatRoof(p,-x,-z,x,z,h,deck,wall,.20f);
         airHandler(p,-.98f,h+.17f,-.83f,.56f,.40f);
         p.box(-1.04f,h+.17f,-.95f,-.79f,h+.37f,.99f,steel);
+        front.band(-x+.14f,x-.14f,1.47f,1.67f,-.18f,.08f,steel);
+        printTray(p,{x-.79f,1.90f,z+.026f},.99f,.66f,StreetPrint::Cycles,Mat::Wood);
     }else {
         shopLantern(p,x,z,h,wall,deck);
-        cafeSign(p,-x+.80f,z-.08f,h+.33f);
+        shopBlind(p,-x+.08f,x-.08f,z,1.72f,.72f);
+        printTray(p,{.51f,2.155f,z+.026f},1.86f,.62f,StreetPrint::Coffee,Mat::Wood);
+        p.hull(ShellShape::backedBox({1,.625f,1}),{.51f,2.537f,z+.039f},
+               {1.04f,0,0},{0,.078f,0},{0,-.014f,.096f},Mat::RoofSheet);
+        shopBlade(p,-x+.20f,h+.16f,z);
     }
     rainHead(back,x-.17f,h+.36f);
 }

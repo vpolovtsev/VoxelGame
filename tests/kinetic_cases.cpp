@@ -205,6 +205,7 @@ void gallery(const fs::path& dir,std::ostream& out){
         auto& u=actor();u.kind=kinds[row];u.pos=u.goal=pad;
         u.y=g.world.ground(pad)+(spec(u.kind).airborne?7.f:0.f);u.yaw=u.turret=0;
         u.travelPhase=u.cover=u.motion=u.driveBlend=u.turnBlend=0;u.linked=true;u.members=row==0?5:1;u.hp=spec(u.kind).hp;
+        u.treadBias=u.discDrive={};
         u.previous={pad,u.y,u.yaw,u.turret};order(Action::Stop,pad);
         // Actual wheel-zoom stop of the native player, not a macro model viewer.
         v.screen=Screen::Battle;v.camera.span=2.7f;
@@ -230,6 +231,33 @@ void gallery(const fs::path& dir,std::ostream& out){
         }
     }
     sheet.save(dir/"kinetic-strip.bmp");
+    // Optional short movie uses the ordinary fixed-step Move/Stop path. The
+    // two shots have the same lens and scale; only the tracked subject changes.
+    wchar_t path[32768];DWORD n=GetEnvironmentVariableW(L"FIELDGLASS_RUNNING_GEAR_FRAMES",path,DWORD(std::size(path)));
+    if(n>=std::size(path))throw std::runtime_error("Running gear clip directory path too long");
+    if(!n)return;
+    const fs::path frames(path);fs::create_directories(frames);
+    v.width=960;v.height=540;v.camera.span=2.7f;v.camera.yaw=-1.13f;v.camera.elevation=.36f;
+    if(!renderer.resize(v.width,v.height,error))throw std::runtime_error(error);
+    int index=0;
+    for(Kind kind:{Kind::Tank,Kind::Heli}){
+        auto& u=actor();u.kind=kind;u.members=1;u.hp=spec(kind).hp;u.pos=u.goal=pad;
+        u.y=g.world.ground(pad)+(spec(kind).airborne?7.f:0.f);u.yaw=u.turret=0;
+        u.travelPhase=u.motion=u.driveBlend=u.turnBlend=0;u.treadBias=u.discDrive={};
+        u.linked=true;u.previous={pad,u.y,u.yaw,u.turret};
+        order(Action::Stop,pad);v.screen=Screen::Battle;
+        for(int frame=0;frame<96;++frame,++index){
+            if(frame==12)order(Action::Move,pad+V2{0,7});
+            if(frame==44)order(Action::Move,pad+V2{6,1});
+            if(frame==76)order(Action::Stop,actor().pos);
+            if(frame<89)g.step(.5f/24);else v.screen=Screen::Pause;
+            const auto pose=g.pose(actor());v.camera.center={pose.pos.x,pose.y+.41f,pose.pos.z};
+            renderer.draw(g,v,1.f/24);wchar_t name[32];swprintf_s(name,L"%04d.bmp",index);
+            require(renderer.capture((frames/name).wstring()),"Running gear clip readback failed");
+            renderer.present(false);g.world.acknowledge();g.world.effects.clear();g.sounds.clear();
+        }
+    }
+    out<<"  192 native exposures, 960x540, 24/s, half speed: tank then helicopter, rest > straight Move > turning Move > Stop > paused hold.\n";
 }
 } // namespace
 bool kinetic(const std::filesystem::path& output,std::ostream& out){

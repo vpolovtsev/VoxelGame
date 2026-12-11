@@ -8,11 +8,39 @@ void pitchedPanel(Painter& p,float l,float back,float r,float front,float y,floa
     p.sheet(l,back,r,front,y,sx,sz,thick,m);
 }
 
+// A formed section with a real, sub-pitch visible gauge. Its editable
+// controls follow only the section itself, never the opening it surrounds.
+void formedBar(Painter& p,V3 center,V3 half,V3 gauge,Mat m) {
+    p.hull(ShellShape::backedBox(gauge),center,{half.x,0,0},{0,half.y,0},{0,0,half.z},m);
+}
+
+// A replaceable printed sheet in folded edge retainers, not two solid boxes
+// laminated together. The front is ink, the reverse is bare substrate. The
+// retainers clasp the ends and stand slightly proud on both sides. Their
+// editable rows overlap the sheet only at the seam; the middle punches through.
+void printTray(Painter& p,V3 center,float width,float height,StreetPrint print,Mat carrier) {
+    float w=width*.5f,h=height*.5f;
+    for(float s:{-1.f,1.f})
+        formedBar(p,center+V3{0,s*(h+.019f),-.012f},
+                  {w+.021f,.082f,.087f},{1,.375f,.4375f},carrier);
+    p.hull(ShellShape::backedBox({1,1,.1875f}),center,{w,0,0},{0,h,0},{0,0,.093f},
+           carrier,CivicInk::None,uint8_t(print));
+}
+
+// Projecting drip, set into masonry BELOW a pane. The outward fall leaves
+// a bright nose over a shadow line instead of painting a stripe on glass.
+void streetSill(Painter& p,float l,float r,float y,float z,Mat m) {
+    p.hull(ShellShape::backedBox({1,.625f,1}),{(l+r)*.5f,y-.074f,z+.01f},
+           {(r-l)*.5f,0,0},{0,.076f,0},{0,-.025f,.158f},m);
+}
+
 // Pressed-metal hopper, square leader and the turned-out shoe below it.
 // The leader stays on the pier; no pipe runs through a window or across a door.
 void rainHead(const Facade& f,float u,float top) {
     f.band(u-.083f,u+.083f,.20f,top-.16f,-.15f,.02f,Mat::Steel);
     f.band(u-.17f,u+.17f,top-.23f,top,-.21f,.06f,Mat::Steel);
+    for(float y=.81f;y<top-.40f;y+=1.76f)
+        f.band(u-.112f,u+.112f,y,y+.115f,-.193f,.015f,Mat::Steel);
     f.band(u-.095f,u+.095f,.15f,.33f,-.28f,-.02f,Mat::Steel);
 }
 
@@ -43,15 +71,15 @@ void shopLantern(Painter& p,float x,float z,float h,Mat wall,Mat deck) {
     pitchedPanel(p,l,back,r,front+.09f,low,0,slope,.16f,Mat::RoofSheet);
 }
 
-// A ceramic cup silhouette on little steel feet, not painted letters. The
-// gap in its handle is large enough to survive both the lattice and an oblique view.
-void cafeSign(Painter& p,float c,float z,float y) {
-    p.box(c-.17f,y-.07f,z-.11f,c+.02f,y+.31f,z+.08f,Mat::Steel);
-    p.box(c-.51f,y+.23f,z-.14f,c+.48f,y+.38f,z+.10f,Mat::Plaster); // saucer
-    p.box(c-.36f,y+.36f,z-.12f,c+.20f,y+.89f,z+.08f,Mat::Plaster);
-    p.box(c+.18f,y+.76f,z-.10f,c+.56f,y+.91f,z+.07f,Mat::Plaster);
-    p.box(c+.44f,y+.41f,z-.10f,c+.60f,y+.86f,z+.07f,Mat::Plaster);
-    p.box(c+.18f,y+.38f,z-.10f,c+.49f,y+.52f,z+.07f,Mat::Plaster);
+// A two-sided enamel blade at the corner of the shopfront. Two short cleats
+// stand it off the masonry; daylight shows between them. Its raked end is
+// folded sheet, not a deep lightbox. The scale stays below the parapet cap.
+void shopBlade(Painter& p,float x,float y,float z) {
+    formedBar(p,{x,y,z+.023f},{.096f,.168f,.094f},{1,1,.375f},Mat::Steel);
+    for(float dy:{-.103f,.103f})
+        formedBar(p,{x,y+dy,z+.180f},{.085f,.072f,.145f},{.625f,.5f,1},Mat::Steel);
+    p.hull(ShellShape::backedBox({.375f,1,1}),{x,y,z+.505f},
+           {.093f,0,0},{0,.161f,.038f},{0,0,.244f},Mat::MarkGreen);
 }
 
 // The short broad barn is a hayloft, not a tall gable painted on a box.

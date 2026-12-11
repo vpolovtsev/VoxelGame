@@ -321,11 +321,19 @@ Soft weatherVS(uint id:SV_VertexID,uint inst:SV_InstanceID) {
     uint h=scramble(asuint(cell.x)*1597334677u^asuint(cell.y)*3812015801u);float3 r=threeRandom(h);float2 q=quadCorner(id);
     bool rain=windWeather.w==1,snow=windWeather.w==2;float t=cameraBack.w;
     float2 xz=(cell+r.xz)*spacing+windWeather.xy*t*.62;
-    float phase=frac(r.y-t*(rain?.72:snow?.083:.038));float3 p=float3(xz.x,phase*(rain||snow?25:10),xz.y);
+    float rate=rain?.49+.25*r.z:snow?.083:.038;
+    float phase=frac(r.y-t*rate);float3 p=float3(xz.x,phase*(rain||snow?25:10),xz.y);
     float fade=coverage*smoothstep(0,.05,phase)*(1-smoothstep(.9,1,phase));
     fade*=all(p.xz>=0)&&all(p.xz<bounds.x)?1:0;
     float pix=centerSpan.w/cameraUp.w;
-    if(rain){float3 tail=float3(-windWeather.x*.08,.49+r.y*.28,-windWeather.y*.08);return ribbon(p+tail,p,max(.018,pix*.58),q,float4(.77,.84,.86,fade*(.20+.34*windWeather.z)),14,r.x);}
+    if(rain){
+        // Integrate *this* drop's velocity over a short shutter interval. Do
+        // not enlarge a distant drop to a white rod as its diameter goes subpixel.
+        float shutter=.007+.006*r.x,radius=.0018+.0025*r.z,halfWidth=max(radius,pix*.58);
+        float3 velocity=float3(.62*windWeather.x,-25*rate,.62*windWeather.y);
+        float alpha=(.20+.26*r.z)*(.34+.66*windWeather.z)*radius/halfWidth;
+        return ribbon(p-velocity*shutter,p,halfWidth,q,float4(.79,.84,.85,fade*alpha),14,r.x);
+    }
     p.x+=.34*sin(t*1.8+r.z*19);p.z+=.31*cos(t*1.5+r.x*21);
     float size=max(pix*.78,snow?.044:.031)*(.80+r.z*.81);
     return billboard(p,q,float2(size,size*.8),float4(snow?float3(.96,.98,.98):float3(.92,.83,.66),fade*(snow?.78:.32)),snow?15:16,r.z,t+r.y*5);

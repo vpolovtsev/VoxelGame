@@ -279,7 +279,7 @@ RunResult record(const Tier& tier,int frameCount,Renderer& renderer,Ui& ui,Windo
           <<(!strict.valid()?"INVALID: visibility/focus":all.p95<=Budget?"MEETS":"MISSES")<<" 120 target. ";strict.report(report,frameCount);report<<".\n"
           <<"  Scene CPU uploads (voxels/surface/intel/imprints): first draw "<<firstUpload/(1024.*1024.)<<" MiB, timed median/p95 ";
     metric([](const auto& r){return r.sceneBytes/(1024.*1024.);});report<<" MiB. End-of-route memory snapshot: "<<renderer.adapter()<<".\n"
-          <<"  GPU world median/p95 "<<gpu.median<<'/'<<gpu.p95<<" ms ("<<gpu.samples<<" valid). Uploads / sun / rays / actors+cover+effects / reconstruction+resolve median/p95 ms: ";
+          <<"  GPU world median/p95 "<<gpu.median<<'/'<<gpu.p95<<" ms ("<<gpu.samples<<" valid). Uploads / sun+reflected meshes / rays / actors+cover+effects / reconstruction+resolve median/p95 ms: ";
     for(size_t i=0;i<rows.front().pass.size();++i){if(i)report<<", ";metric([i](const auto& r){return r.pass[i];});}
     report<<".\n  Host stage median/p95 ms: step+pick ";metric([](const auto& r){return r.sim;});report<<", draw submission ";metric([](const auto& r){return r.world;});report<<", UI ";metric([](const auto& r){return r.hud;});report<<", present ";metric([](const auto& r){return r.present;});report<<", housekeeping+completion ";metric([](const auto& r){return r.finish;});report<<".\n";
     need(hidden && g.status==Status::Running && minVisible>=12 && motion && worldEvents,"Missing live visibility, movement, damage or on-screen formations in display case");

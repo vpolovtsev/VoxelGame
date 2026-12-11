@@ -118,7 +118,7 @@ class Renderer {
     int maxSampling() const;
     std::pair<int,int> worldExtent() const;
     void startProfile();
-    std::array<double,5> endProfile(); // upload, sun, terrain, actors/effects, reconstruction/resolve (ms)
+    std::array<double,5> endProfile(); // upload, sun+reflected meshes, terrain, actors/effects, reconstruction/resolve (ms)
 };
 class Ui {
     struct Impl;

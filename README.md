@@ -8,12 +8,17 @@ On **64-bit Windows 10 or 11**, install the Visual Studio **Desktop development 
 
 From the cloned folder, double-click **Play.cmd** to build and launch. Use **Build.cmd** to rebuild after editing. If the tools are not found, run `Build.cmd` from an x64 Visual Studio developer prompt in the project root. The build uses the included assets and downloads nothing. Intermediates and temporary build files stay under `build\`; to run the built game directly, keep `build\bin\Fieldglass.exe` beside its `assets` folder.
 
+**Version control:** Make a Git commit for each verified change and push it to the [project repository](https://github.com/vpolovtsev/VoxelGame). Keep the implementation, required offline assets, credits and relevant checks together; do not commit local builds, tool caches or raw capture folders.
+
 ## Preview
 
 ![Fieldglass game window: the command house is selected in Alderbrook Parish, with the field chart and construction orders visible.](preview/headquarters.png)
 
 - **In play:** [Squad on the street (MP4)](preview/squad-on-the-street.mp4) follows a selected squad after a Move order in a fresh 1v1. The player camera orbits as the formation walks.
 - **Animation study:** [Six-second gait comparison (split-screen MP4)](preview/gait-side-by-side.mp4) shows the same order and tracking camera on a controlled street, previous build on the left and current build on the right. Both recordings use the default 0.5× match speed.
+- **Street detail:** [Native 4K city frontage](preview/printworks-4k.jpg) shows an installed advertisement inside allied vision. Saturday Market, North Quay Ferry, Mill Lane Cycle Service and the Ochre Cup are [original designs](references/printshop/CREDITS.md), printed on destructible stock rather than overlaid on the camera.
+- **Wet surfaces:** [A wet street at native 4K](preview/wet-street-4k.jpg), from the controlled neighborhood after 18 seconds of rain. Compare the pooled road, rough shoulder and shelter glazing against the [real thaw-road reference](references/field-realism/optics/SOURCES.md).
+- **Vehicles in motion:** [Tank and helicopter, eight seconds at the default half speed](preview/running-gear.mp4). A controlled yard makes the two successive Move orders, turn and stop visible; the final frames of each shot are paused.
 
 ## Play
 
@@ -62,6 +67,8 @@ The [exterior workshop](references/asset-library/roster/WORKSHOP.md) includes th
 
 Select any visible member to command its squad. People have their own paths, strides and footing; they gather beside surviving cover, file around obstructions and rejoin an order in the open. At inspection zoom the selection rings follow the individual people. **Space** frames the group, not the empty command point.
 
+Loaded walkers keep a supporting boot on the ground as the next one passes. A fitted helicopter's main disc can incline about its mast independently of the cabin, and a tracked vehicle's two sides travel different distances around a bend. The [loaded-walk study](references/gait-study/CREDITS.txt) and [vehicle footage](references/motion/CREDITS.md) are observational references, not motion capture.
+
 Tanks have a separate machine-gun mount for visible enemy infantry. It can turn and fire a short burst while the main turret stays on another target. A wall blocks it; losing sight of a squad does not grant a shot through cover.
 
 The archived `captures\model-audition\tank-comparison.jpg` sheet compares a text-only model, a reconstruction from three museum photos, and the shipped artist model, all drawn from the same game cameras. The museum subject was the early XM1 *Thunderbolt*; its [source-photo record](references/photo-pilot/manifest.json) is included. The pilot GLB, pilot renders and audition captures are not included in the clone or needed to build. See the [motion reference credits](references/motion/CREDITS.md) for the separate movement studies.
@@ -80,7 +87,9 @@ Run the commands below from the project root after building. The raw `captures\`
 
 New captures show **this build**. The split-screen and historical galleries also require archived frames or films from the earlier builds; running a check twice today does not reproduce those baselines. For example, `python -B tools\field_photos.py` assembles the field photography gallery from `captures\field-realism\before` and `after` plus the older matched views in `captures\relief`.
 
-`build\bin\FieldglassDisplay.exe` reports each monitor’s active resolution and refresh rate, plus the adapter’s D3D12 ray-tracing and variable-rate shading capabilities. The renderer uses D3D11 shader rays through the editable volume for direct shadows, short-range single-bounce diffuse light and local flash illumination. Animated parts contribute a separate shadow map. This is hybrid lighting, not hardware DXR or full path tracing. Move the game to the desired monitor before pressing F11.
+The latest neighborhood comparison opens at `captures\streetlight\index.html` on the developer checkout. To assemble it, keep the previous build's `street-study` output under `captures\streetlight\before`. Under `captures\streetlight\after`, run `street-study`, `specular-study`, and `review_habitat.py films` with `--clip kinetic --clip fieldwalk --clip field-photos`. Then run `python -B tools\printworks.py --baseline-film <previous-gait-film-folder>`. The two halves of the walking comparison are recordings from different builds; neither is generated from the other.
+
+`build\bin\FieldglassDisplay.exe` reports each monitor’s active resolution and refresh rate, plus the adapter’s D3D12 ray-tracing capabilities. The game itself uses D3D11. Smooth water, pooled road film, glass and polished parts can reflect nearby, even offscreen, geometry in the editable field. Standing water can also reflect visible moving units; a nearer wall blocks the reflection. Rough or snowy surfaces scatter the light instead of becoming mirrors. These are bounded one-bounce shader rays plus a posed-mesh reflection view, not hardware DXR or full path tracing. The same world supplies the sun shadows and local diffuse bounce. Move the game to the desired monitor before pressing F11.
 
 `build\bin\FieldglassCheck.exe` accepts `world`, `maps`, `game`, `models`, `materials`, `audio`, `scenarios`, `animation` or `orbital`. In a Windows desktop session:
 - `map-extents` checks the exact playable footprint, placement and starting access in all five sizes of both Teams and FFA. `maps` additionally generates playable theaters and traverses their freight lanes.
@@ -92,6 +101,7 @@ New captures show **this build**. The split-screen and historical galleries also
 - `resolution` follows a computer opponent from deployment through the after-action screen and a fresh match.
 - `atlas` deploys to all five biomes. `art` captures north-up maps, oblique terrain and vehicle studies with the shipping renderer.
 - `view` checks whether fog actually conceals edits in the framebuffer. `bench` compares the same 5v5 city camera with sun rays on and off.
+- `specular-study` changes an off-camera sender and an actual unit while holding the receiver, view and light fixed. `view` also photographs a printed panel before and after shaving its front off. `gait-study` checks the loaded walk from rest. For the neighborhood photographs use `street-study captures\current`; `city-printed-frontage-4k.bmp` is a 3840×2160 battle frame, not an artist render.
 - `meshimport`, `kinetic` and `aftermath` check the shipped art, idle and travel animation, discharge signatures, wrecks and bodies. `siteworks` compares active, finished and interrupted construction.
 - `squadwalk` exercises a narrow gate, a newly blocked passage, edited cover, regrouping and footing. `roster-pose` checks fitted joints and ground contact. `fieldwalk` drives a fresh half-speed skirmish using only player controls; `python -B tools/review_roster.py film` also saves it as a video in `captures/roster`.
 - `facade-life`, `street-life` and `paper-weather` check exterior damage, placement, wind, rain and cover. `tank-secondary` checks the independent mount. `street-study` captures generated streets and a controlled weather comparison; `field-contact` records a playable contact. After `art captures\habitat`, run `python -B tools\review_habitat.py films` to record the current scenes. With the earlier `captures\roster\art` baseline, `python -B tools\review_habitat.py gallery` assembles the street-level gallery.

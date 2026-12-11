@@ -148,15 +148,55 @@ Contact foot(const Frame& f,const World* w,const Bones& b,int k,Foot step){
     // Both neutral boots fit inside a walkable member station. Keep the
     // longest clear part of this same stride (including a heel-first
     // backward contact); don't snap the boot all the way to the hip.
-    const float reach=step.fore;step.fore=0;
+    const float reach=step.fore,gather=step.gather;step.fore=step.gather=0;
     Contact best=footSupport(f,w,m,step);
     float clear=0,blocked=1;
     for(int i=0;i<6;++i){
-        const float t=(clear+blocked)*.5f;step.fore=reach*t;
+        const float t=(clear+blocked)*.5f;step.fore=reach*t;step.gather=gather*t;
         auto candidate=footSupport(f,w,m,step);
         if(bootInSolid(f,*w,m,candidate))blocked=t;else{clear=t;best=candidate;}
     }
     return best;
+}
+Contact plantedFoot(const Frame& f,const World* w,const Bones& b,int k,Foot step,float travel,float moving,const SolePlant* soles){
+    if(!soles||soles[k].travel<0||!step.hold)return foot(f,w,b,k,step);
+    const auto& plant=soles[k];const V2 delta=plant.root-xz(f.p);
+    float angle=plant.yaw-f.yaw;if(std::abs(angle)>Pi)angle=std::remainder(angle,2*Pi);
+    if(!angle&&!delta.x&&!delta.z&&travel==plant.travel)return foot(f,w,b,k,step);
+    const auto& m=*b.m[Ankle+k];
+    const float s=angle?std::sin(angle):0,c=angle?std::cos(angle):1;
+    const V2 p{m.pivot.x,m.pivot.z+step.plant};
+    // Separate the strike root from the boot's offset about that root.
+    // The same interpolation transports the clipping frame during swing;
+    // in stance its origin and heading remain exactly the ones at strike.
+    const V2 root{f.c*delta.x-f.s*delta.z,f.s*delta.x+f.c*delta.z};
+    const V2 offset{(c-1)*p.x+s*p.z,-s*p.x+(c-1)*p.z+(travel-plant.travel)};
+    const V2 normal{p.x-m.side*step.gather,m.pivot.z+step.fore};
+    float hold=step.hold;
+    // A tight U-turn can put the old print on the far side of the leg's
+    // reach. Peel away progressively instead of stretching the trouser
+    // or sinking the whole pelvis to keep an impossible contact.
+    const V2 reach=normal+(root+offset)*hold-xz(b.at(Hip+k));
+    const float release=std::max(ease((dot(reach,reach)-.240f*.240f)/(.305f*.305f-.240f*.240f)),
+                                 ease((std::abs(angle)-2.10f)/.94f));
+    step.lift+=.048f*release*hold*moving;hold*=1-release;
+    const V2 target=normal+offset*hold;
+    const float twist=angle*hold;
+    const float sn=twist==angle?s:twist?std::sin(twist):0,cs=twist==angle?c:twist?std::cos(twist):1;
+    // Test the actual boot corners against the live ground and walls in
+    // that frame, not by pulling a blocked toe toward the moving pelvis.
+    if(hold==1){step.fore=step.plant;step.gather=0;}
+    else{step.gather=(m.pivot.x-cs*target.x+sn*target.z)*m.side;step.fore=sn*target.x+cs*target.z-m.pivot.z;}
+    Frame oriented=f;
+    V2 station=hold==1?plant.root:xz(f.p)+delta*hold;
+    oriented.p={station.x,w?figureSupportHeight(*w,station):f.p.y,station.z};
+    oriented.c=f.c*cs-f.s*sn;oriented.s=f.s*cs+f.c*sn;oriented.yaw+=twist;
+    auto at=foot(oriented,w,b,k,step);
+    if(twist){
+        const RigidPose rot{{cs,0,-sn},{0,1,0},{sn,0,cs}};
+        at={rot.dir(at.ankle),rot.then(at.orientation)};
+    }
+    at.ankle=at.ankle+V3{root.x*hold,oriented.p.y-f.p.y,root.z*hold};return at;
 }
 // Shoulder set, forward lean and the across/down angles of carried weight.
 // These are differences between wearers, not new motions or unit states.
@@ -174,9 +214,9 @@ float lookAlongWalk(float travel,float seed,int i){
 }
 
 void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& u,int i,float now,float seed,bool support,
-          float travel,float moving,float cover,const World* world,float transfer){
+          float travel,float moving,float cover,const World* world,float transfer,const SolePlant* soles){
     Bones b(rig);const bool loaded=support&&i==0;
-    const float stride=gait::stride(i,loaded),cycle=travel/stride+seed,stance=gait::stance(loaded);
+    const float stride=gait::stride(i,loaded),elapsed=travel/stride,cycle=elapsed+seed,stance=gait::stance(loaded);
     const float phase=cycle*(2*Pi),sway=spring(moving,phase-.18f),trail=spring(moving,phase-.82f);
     const float beat=2*cycle-std::floor(2*cycle);
     // The pelvis sinks *after* heel contact. The loaded leg straightens
@@ -184,22 +224,27 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // peaks too early and makes both legs look equally spring-loaded.
     const float accept=moving*window(beat,0,.18f,.23f,.54f);
     const float rise=moving*window(beat,.24f,.58f,.65f,1.f);
+    // The lower pack is still settling while the hip starts to rise. Both
+    // responses are sampled from the SAME contact, including a frozen pose.
+    const float delayed=moving*window(beat,.11f,.37f,.46f,.84f);
+    const float bearing=cycle-std::floor(cycle)<.5f?1.f:-1.f;
     Gesture g=gesture(u,now);
     float rest=(1-moving)*(1-.78f*std::max({g.kick,g.reload,g.toss}));
     float rhythm=now*(1.22f+.061f*i)+seed*8.f,breath=spring(rest,rhythm*1.46f),weight=spring(rest,rhythm*.64f+.4f);
     float low=std::max(cover,(loaded?.42f:(i==3?.25f:0.f))*(1-moving));
     Contact feet[2];Foot steps[2];
     for(int k=0;k<2;++k){
-        auto& step=steps[k];step=footfall(cycle+(k==0?.5f:0.f),moving,stride,stance);
-        step.lift*=loaded?.78f:1.f;feet[k]=foot(f,world,b,k,step);
+        auto& step=steps[k];step=footfall(elapsed,seed+(k==0?.5f:0),moving,stride,stance);
+        step.lift*=loaded?.78f:1.f;feet[k]=plantedFoot(f,world,b,k,step,travel,moving,soles);
     }
     // The reaching hip leads its foot; the opposite shoulder advances.
     // Derive that shape from actual stride extension rather than making
     // the shoulders and pelvis two delayed copies of one lateral sway.
     const float lead=moving*(steps[1].fore-steps[0].fore)/(stride*stance);
     const V3 hips=b.at(Pelvis);float yaw=-.22f*lead-.055f*weight;
-    const float lateral=(loaded?.024f:.021f)*sway+.010f*weight;
-    auto pelvis=aligned(turn(yaw).then(bank(-.087f*sway+.026f*weight)),hips,
+    const float stand=rest*bearing*(2*ease(beat/.24f)-1);
+    const float lateral=(loaded?.026f:.024f)*sway+.016f*stand+.010f*weight;
+    auto pelvis=aligned(turn(yaw).then(bank(-.087f*sway+.040f*stand+.026f*weight)),hips,
         hips+V3{lateral,-.017f-.108f*low+.004f*breath+.018f*rise-.023f*accept-.018f*std::abs(transfer),
                 -.037f*low+.011f*moving-.025f*transfer});
     // Fit hip height to both supporting legs. Long steps compress the body
@@ -214,23 +259,25 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // A short recoil beat must not yank the free glove across the chest.
     // Re-gripping belongs to slowing, taking shelter or a longer hand clip.
     const float relaxed=(1-std::max(g.reload,g.toss))*(1-low);
-    const float freeHand=!loaded&&(i==1||i==4)?relaxed*ease(moving/.68f):0.f;
+    const float freeHand=relaxed*(!loaded&&i==4?1.f:!loaded&&i==1?ease(moving/.68f):0.f);
     const Carriage habit=loaded?Carriage{.16f,.04f,.19f,.07f}:walkers[i];
-    const float acting=moving*relaxed,lookOut=acting?acting*lookAlongWalk(travel,seed,i):0.f;
-    // As in the rear pack study: the shoulder under the load leads the
-    // belt a little. Let the upper chest follow only part of a head turn.
-    const float chestYaw=(loaded?.15f:.24f)*lead+acting*habit.shoulder+.15f*lookOut+
+    const float acting=moving*relaxed,habitWeight=relaxed*(.74f+.26f*moving);
+    const float lookOut=acting?acting*lookAlongWalk(travel,seed,i):0.f;
+    // Individual shoulder sets don't disappear when a person stops. As
+    // weight comes over a planted leg the vest tilts back toward balance.
+    const float chestYaw=(loaded?.15f:.24f)*lead+habitWeight*habit.shoulder+.15f*lookOut+
         .095f*weight+.45f*g.draw-.34f*g.release+.14f*g.reload;
-    const float lean=.057f+.27f*low+(loaded?.28f:.20f)*moving+acting*habit.lean+.10f*transfer+
-        .023f*breath+.044f*accept-.13f*g.kick+.15f*g.release;
-    const float shoulderSet=.078f*sway-.021f*weight+.46f*acting*habit.shoulder;
+    const float lean=.093f+.27f*low+(loaded?.25f:.17f)*moving+habitWeight*habit.lean+.10f*transfer+
+        .023f*breath+.055f*accept-.13f*g.kick+.15f*g.release;
+    const float shoulderSet=.078f*sway-.039f*stand-.021f*weight+.59f*habitWeight*habit.shoulder;
     auto chest=aligned(turn(chestYaw).then(tilt(lean)).then(bank(shoulderSet)),b.at(Chest),
         pelvis.point(b.at(Chest))+V3{0,0,-.010f*g.kick});
     b.pose[Chest]=chest;
     // The top straps stay put. The lower load rolls a little after the
     // wearer changes support; receiver and bedroll hang off this same bag.
-    const V3 harness=b.at(Chest)+V3{0,.173f,-.048f};
-    const auto bagR=bank(.095f*trail+.030f*weight).then(tilt(.067f*(rise-accept)-.14f*transfer));
+    const V3 harness=b.at(Chest)+V3{habit.shoulder*.13f,.173f,-.048f};
+    const auto bagR=bank(.11f*trail-.10f*bearing*delayed+.035f*weight)
+        .then(tilt(.15f*delayed-.072f*rise-.14f*transfer));
     const auto pack=chest.then(aligned(bagR,harness,harness));
     float look=rhythm*.152f;look-=std::floor(look);
     const float glance=rest*(i%2?-1.f:1.f)*(window(look,.02f,.19f,.40f,.55f)-.63f*window(look,.58f,.72f,.86f,.99f));
@@ -242,22 +289,26 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // at shoulder height. Across-body yaw brings the stock past the outer
     // sleeve; the dominant glove and all fitted accessories share the grip.
     const float drape=relaxed*(.62f+.38f*moving);
-    const float diagonal=loaded?.18f:(i==3?.83f:.62f),down=loaded?.08f:.34f;
+    const float diagonal=habit.across,down=habit.down;
     // Hands and equipment share a cradle, but its inertia differs from
     // the pack. The low single grip swings from the carrying shoulder;
     // two forearms cushion the landing; the heavier load travels least.
     const float swing=(.68f*lead-.32f*trail)*relaxed;
     const float cushion=(accept-.66f*rise)*relaxed;
     const float pitchSwing=loaded?.065f:.12f+.07f*freeHand;
-    const float lift=down*drape+(habit.down-down)*acting+.49f*freeHand+.035f*breath
+    const float lift=down*drape+.49f*freeHand+.035f*breath
         +pitchSwing*swing+.10f*cushion+.62f*g.reload+.84f*g.toss-.24f*g.kick;
-    auto cradle=turn(-diagonal*drape+(diagonal-habit.across)*acting+.084f*trail-.10f*swing)
+    auto cradle=turn(-diagonal*drape+.084f*trail-.10f*swing)
         .then(tilt(lift-.10f*transfer)).then(bank(.12f*drape-.065f*sway+.075f*swing));
     auto carry=chest.then(aligned(cradle,b.at(Carry),b.at(Carry)+
         V3{.024f*drape+.005f*swing,-.026f*drape-.022f*freeHand-.009f*cushion-.012f*g.reload,
            .012f*drape-(loaded?.009f:.021f)*swing-.038f*g.kick-.030f*g.reload}));
     b.pose[Carry]=carry;
-    for(int k=0;k<2;++k){int side=k?1:-1;V3 base=b.at(Upper+k),shoulder=chest.point(base);
+    for(int k=0;k<2;++k){int side=k?1:-1;V3 base=b.at(Upper+k);
+        // A strap takes up against one shoulder while the opposite sleeve
+        // swings forward. Keep the socket inside the fitted shoulder cap.
+        V3 shoulder=chest.point(base+V3{0,side*(.006f*habitWeight*habit.shoulder-.007f*bearing*delayed),
+            -side*.010f*lead});
         V3 grip=carry.point(b.at(Carry)+(k?V3{.002f,0,.001f}:V3{-.004f,.015f,.044f}));
         if(!k){
             // Let the elbow pass behind the ribs, not the glove. A hanging
@@ -335,8 +386,8 @@ void fallen(const Frame& f,const Paint& p,const RosterRig& rig,const Casualty& c
 } // namespace figure
 
 void soldier(const Frame& f,const Paint& p,const SoldierCues& u,int i,float now,float seed,bool support,
-             float travel,float moving,float cover,const World* world,float transfer){
-    if(const auto* rig=rosterRig(u.kind,p.f))figure::live(f,p,*rig,u,i,now,seed,support,travel,moving,cover,world,transfer);
+             float travel,float moving,float cover,const World* world,float transfer,const SolePlant* soles){
+    if(const auto* rig=rosterRig(u.kind,p.f))figure::live(f,p,*rig,u,i,now,seed,support,travel,moving,cover,world,transfer,soles);
     else originalSoldier(f,p,u,i,now,seed,support,travel,moving,cover);
 }
 void fallenSoldier(const Frame& f,const Paint& p,const Casualty& c){

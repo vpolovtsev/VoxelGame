@@ -140,8 +140,19 @@ struct Game::Impl {
 };
 Game::Game():impl(std::make_unique<Impl>()){} Game::~Game()=default;
 const Unit* Game::unit(Id id)const{return locate(units,id);} const Building* Game::building(Id id)const{return locate(buildings,id);}
+#include "surface_marks.inl"
 namespace {
-Pose snapshot(const Unit& u){return {u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend,u.secondaryYaw,u.secondaryPitch};}
+// The centre traverses a chord while its local forward rotates uniformly.
+// Integrate only rolling motion, then add each fitted rail's signed turn arc.
+// Bias is measured relative to the chassis odometer, which includes side slip.
+V2 treadBiasStep(Kind k,Faction f,V2 chord,float distance,float yaw,float sweep){
+ const float half=.5f*sweep;
+ const float sinc=std::abs(half)<.01f?1.f-half*half/6.f:std::sin(half)/half;
+ const float slip=dot(chord,front(yaw+half))*sinc-distance;
+ const auto& rail=(k==Kind::Tank?tankPatch:artilleryPatch)[int(f)];
+ return {slip-rail.left*sweep,slip-rail.right*sweep};
+}
+Pose snapshot(const Unit& u){return {u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive};}
 }
 const std::vector<uint16_t>& Game::visionMask()const{return impl->fog;}
 float Game::presentationTime()const{
@@ -151,16 +162,24 @@ float Game::presentationTime()const{
 Pose Game::pose(const Unit& u)const {
  const float t=sat(float(impl->remainder/tick));
  const auto& p=u.previous;
- auto angle=[t](float a,float b){float delta=b-a;if(std::abs(delta)>Pi)delta=std::remainder(delta,2*Pi);return a+t*delta;};
- return {p.pos+(u.pos-p.pos)*t,p.y+(u.y-p.y)*t,angle(p.yaw,u.yaw),angle(p.turret,u.turret),
+ auto sweep=[](float a,float b){float d=b-a;return std::abs(d)>Pi?std::remainder(d,2*Pi):d;};
+ auto angle=[&](float a,float b){return a+t*sweep(a,b);};
+ const V2 chord=u.pos-p.pos;const float dy=sweep(p.yaw,u.yaw);
+ V2 bias=t==1?u.treadBias:p.treadBias+(u.treadBias-p.treadBias)*t;
+ if(t>0&&t<1&&dy!=0&&(chord.x!=0||chord.z!=0)&&spec(u.kind).tracked){
+  // Straight travel and pure pivots are linear. In a translating turn the
+  // instantaneous forward projection changes *within* the displayed tick.
+  bias=p.treadBias+treadBiasStep(u.kind,players[u.owner].faction,chord*t,len(chord)*t,p.yaw,dy*t);
+ }
+ return {p.pos+chord*t,p.y+(u.y-p.y)*t,p.yaw+t*dy,angle(p.turret,u.turret),
          p.travelPhase+(u.travelPhase-p.travelPhase)*t,p.cover+(u.cover-p.cover)*t,
          p.driveBlend+(u.driveBlend-p.driveBlend)*t,p.turnBlend+(u.turnBlend-p.turnBlend)*t,angle(p.secondaryYaw,u.secondaryYaw),
-         p.secondaryPitch+(u.secondaryPitch-p.secondaryPitch)*t};
+         p.secondaryPitch+(u.secondaryPitch-p.secondaryPitch)*t,
+         bias,p.discDrive+(u.discDrive-p.discDrive)*t};
 }
 bool Game::presentVisible(int viewer,const Unit& u,const Pose& display)const{
  return players[u.owner].team==players[viewer].team || (visibleTo(viewer,u.pos) && visibleTo(viewer,display.pos));
 }
-#include "surface_marks.inl"
 #include "squad_walk.inl"
 bool Game::Impl::space(const Game& g,Build k,V2 p,float yaw)const {
  if(!inside(g,p)||!std::isfinite(yaw))return false;

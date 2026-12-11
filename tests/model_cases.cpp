@@ -254,10 +254,33 @@ bool testModels(std::ostream& out) {
         u.members=(k==Kind::Rifle?5:3);
         auto left=mesh(u,blue,.24f);u.turret+=Pi*.5f;auto right=mesh(u,blue,.24f);
         auto* rig=rosterRig(k,blue);if(!rig)return fail("missing clothed figure source",int(k));
-        for(auto& previous:left)if(std::any_of(rig->mounts.begin(),rig->mounts.end(),[&](const auto& m){return m.mesh==previous.mesh&&m.joint==RosterJoint::Head;})){
-            bool sameStation=false;
-            for(auto& next:right)if(next.mesh==previous.mesh&&len(next.center-previous.center)<.10f)sameStation=true;
-            if(!sameStation)return fail("aim rotated the entire squad formation",int(k));
+        // A leaned head draws an arc around the station; its world centre
+        // is not the formation pivot. Measure both visible shoes at every
+        // slot and the shirt's facing and offset from their midpoint.
+        const RosterMount *sole[2]{},*shirt=nullptr;
+        for(const auto& m:rig->mounts){
+            if(m.joint==RosterJoint::Foot)sole[m.side>0]=&m;
+            if(m.joint==RosterJoint::Spine&&(!shirt||m.center.z>shirt->center.z))shirt=&m;
+        }
+        if(!sole[0]||!sole[1]||!shirt)return fail("missing shoes or shirt for formation check",int(k));
+        const V2 f{std::sin(u.yaw),std::cos(u.yaw)};
+        auto quarter=[](V2 v){return V2{v.z,-v.x};};
+        for(int i=0;i<u.members;++i){
+            const V2 slot=formationSlot(k,u.members,i),station=u.pos+quarter(f)*slot.x+f*slot.z;
+            auto at=[&](const std::vector<Part>& parts,const RosterMount& m){
+                const Part* closest=nullptr;float distance=.15f;
+                for(const auto& p:parts)if(p.mesh==m.mesh){
+                    float d=len(xz(p.center)-station);if(d<distance){distance=d;closest=&p;}
+                }return closest;
+            };
+            const auto *a=at(left,*sole[0]),*b=at(left,*sole[1]),*c=at(left,*shirt);
+            const auto *d=at(right,*sole[0]),*e=at(right,*sole[1]),*h=at(right,*shirt);
+            if(!a||!b||!c||!d||!e||!h)return fail("aim left a formation station unoccupied",int(k));
+            V2 beforeFeet=xz((a->center+b->center)*.5f),afterFeet=xz((d->center+e->center)*.5f);
+            if(len(afterFeet-station-quarter(beforeFeet-station))>.001f)return fail("aim displaced a soldier from its own station",int(k));
+            if(len(xz(h->center)-afterFeet-quarter(xz(c->center)-beforeFeet))>.001f||
+               std::abs(std::remainder(h->yaw-c->yaw-Pi*.5f,2*Pi))>.001f)
+                return fail("soldier torso failed to turn relative to its station",int(k));
         }
     }
     for(Kind k:{Kind::AntiTank,Kind::Rifle}) {

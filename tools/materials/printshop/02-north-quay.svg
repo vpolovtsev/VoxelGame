@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="600" viewBox="0 0 450 600">
+  <title>North Quay — River Ferry</title>
+  <desc>Evening sun, a low-headland town and a river ferry turning across the current. Original Fieldglass artwork.</desc>
+  <rect width="450" height="600" fill="#ece4c9"/>
+  <rect x="16" y="16" width="418" height="486" fill="#31586c"/>
+  <!-- Discrete ink bands, not a photographic sky gradient. -->
+  <path fill="#406f7d" d="M16 243Q89 243 140 237Q220 226 292 235Q378 239 434 229V337H16Z"/>
+  <path fill="#669295" d="M16 297Q112 282 219 286T434 264V352H16Z"/>
+  <circle cx="341" cy="231" r="64" fill="#edbd7c"/>
+  <path fill="#b6c0ae" d="M277 251h125l-14 4h-109z M298 263h85l-16 4h-70z"/>
+  <path fill="#95aaa5" d="M16 278h54l12-3h66l34 3h22l16 3H16z M250 295l62-4 72 2-15 3z M348 198h36l12-3h38v5h-86z"/>
+  <g fill="#eae1bf">
+    <text x="35" y="51" font-family="DejaVu Sans" font-weight="bold" font-size="12.5" letter-spacing="2.6">THE RIVER CROSSING</text>
+    <text x="30" y="127" font-family="DejaVu Sans" font-weight="bold" font-size="92" textLength="364" lengthAdjust="spacingAndGlyphs">NORTH</text>
+    <text x="27" y="209" font-family="DejaVu Sans" font-weight="bold" font-size="108" textLength="268" lengthAdjust="spacingAndGlyphs">QUAY</text>
+  </g>
+  <!-- Individual gulls are compound sweeps with a light underwing. -->
+  <path fill="#283f4d" d="M320 158q9-4 17 1q5-9 17-10q-11 5-16 15q-8-6-18-6z M378 168q5-5 12-3q4-8 11-10q-7 8-10 14q-7-2-13-1z"/>
+  <!-- Moored wharf buildings set off the low sun. -->
+  <path fill="#406b77" d="M16 315l30-8 22 2 20-7 16 3 41-11 17 4 28-5 34 2 29-11 17 1 31-9 19 4 22-9 17 4 32-11 23 3 30-8v59H16z"/>
+  <path fill="#2e5363" d="M16 326l41-5 42 2 39-9 27 2 28-7 23 3 31-5 23-1 20 3 28-11 27 3 25-7 64-3v47H16z"/>
+  <path fill="#dbcb9e" d="M47 316v-10l9-7 9 7v10z M74 316v-13h12v13z M122 312v-15l11-7 12 7v15z M318 298v-11l8-5 8 5v10z"/>
+  <g fill="#233d4b"><path d="M44 307l12-10 12 10z M71 304l5-5h11l4 5z M118 298l15-10 15 10z M315 288l11-9 12 9z M151 311l3-38h5l2 38z M351 296l2-28h4l2 28z"/></g>
+  <path fill="#89a6a1" d="M16 328l418-29v203H16z"/>
+  <path fill="#4c8189" d="M16 349l243-17-44 7-143 15 309-34 53-2v184H16z"/>
+  <path fill="#e8d4a8" d="M259 326l117-11-42 8-74 7z M282 334l121-12-27 7-104 10z M316 341l98-9-33 7-71 6z"/>
+  <!-- The distant hairline rail falls away first. The two decks, bow sheer and warm waterline remain. -->
+  <path fill="#284858" d="M75 409l8-18 143-22 81-7 77 11-13 22-103 39-115 3z"/>
+  <path fill="#ded6b8" d="M103 383l139-18 77 5 18 10-229 36-26-13z"/>
+  <path fill="#b0b6a4" d="M121 368l95-12 41 1-1 18-138 19z"/>
+  <path fill="#e5d9ba" d="M136 355l79-12 69 4-1 17-148 19z"/>
+  <path fill="#223b4c" d="M128 355l87-15 73 4-3 5-69-3-86 13z M141 363l13-2v6l-13 2z M159 360l13-2v7l-13 2z M178 357l12-2v8l-12 2z M197 353l13-2v8l-13 2z M219 350l17 1v8h-17z M242 352l14 1v6l-14-1z M262 353h13v6h-13z"/>
+  <path fill="#c66b4c" d="M181 347l-4-25 16-3 5 26z"/>
+  <path fill="#233d4b" d="M176 325l-1-8 17-3 2 8z M233 344l-2-30 3-1 3 31z"/>
+  <path fill="#e8d6ab" d="M233 313l20 2-17 7z"/>
+  <path fill="#456573" d="M110 384l110-15 84 2 8 6-201 29z"/>
+  <g fill="#254655"><path d="M124 385l10-1v8l-11 1z M143 382l10-1v8l-10 1z M163 380l10-2v8l-10 2z M185 377l11-1v8l-11 1z M207 374l11-1v7l-11 2z M231 373h11v6l-11 1z M251 373l12 1-1 5-11 1z"/></g>
+  <path fill="#233d4b" d="M59 400q29 7 78 2l164-23q48-7 90-19q-5 29-25 44q-47 30-118 42l-116-2q-43-9-73-44z"/>
+  <path fill="#ede0be" d="M63 402q24 4 72 0l163-23q47-6 91-18l-2 5q-37 12-90 19l-163 22q-47 4-67-1z"/>
+  <path fill="#c96e4f" d="M82 423q33 10 79 9l100-1q58-8 111-31q-19 23-90 41q-80 15-152 5q-26-7-48-23z"/>
+  <circle cx="365" cy="379" r="3.5" fill="#a7b4a7"/>
+  <!-- Broken positive/negative wake makes the bow cut, rather than float above, the water. -->
+  <path fill="#d5d4b8" d="M16 424q62-4 112 13q73 17 157-2q53-12 95-39q-22 28-78 46q-101 33-188 9q-61-19-98-14z M313 451q41-15 66-34q-13 18-48 33z M89 459q40-1 71 5l54 3q-84 1-125-8z"/>
+  <path fill="#315969" d="M16 447q41-2 81 11q-47-8-81-3z M233 465q65-4 139-35q-49 31-139 35z M335 465q53-11 99-38v10q-45 22-99 28z M16 479q41-4 77 1q-51 1-77 4z M113 488q74 7 156-7q-66 18-156 7z"/>
+  <g fill="#274b5b">
+    <text x="20" y="541" font-family="DejaVu Serif" font-weight="bold" font-size="43" textLength="305" lengthAdjust="spacingAndGlyphs">RIVER FERRY</text>
+    <path d="M21 552h408v2H21z"/>
+    <text x="21" y="578" font-family="DejaVu Sans" font-weight="bold" font-size="13" letter-spacing=".8">EAST BANK TO NORTH QUAY</text>
+    <text x="429" y="578" text-anchor="end" font-family="DejaVu Sans" font-weight="bold" font-size="12" letter-spacing="1.4">SAILS DAILY</text>
+    <path d="M351 523h64l-8-8 3-3 15 13-15 13-3-3 8-8h-64z"/>
+  </g>
+</svg>

@@ -24,6 +24,54 @@ Profile profile(const World& w,V2 center,float floor) {
         }
     return p;
 }
+void inspectCase(Checks& c,World& w,V2 stop,float yaw,float floor,StreetPrint edition) {
+    V3 front{std::sin(yaw),0,std::cos(yaw)},along{front.z,0,-front.x};
+    auto ray=[&](float x,float y,float z,float dir=-1.f){
+        return Ray{V3{stop.x,floor+y,stop.z}+along*x+front*z,front*dir};
+    };
+    auto view=[&](Ray r,bool old=false){return w.castView(r,1.5f,old,{},Biome::City,0);};
+    Ray lower=ray(-.72f,1.015f,1.30f),upper=ray(-.72f,1.34f,1.30f);
+    Hit face=view(lower),reverse=view(ray(-.72f,1.015f,-.04f,1)),above=view(upper);
+    // A horizontal pick alone also passes for a case buried under a deep
+    // canopy. At normal three-quarter play elevation its face must win.
+    V3 eye=norm(front+along*-.40f+V3{0,.83f,0});
+    Hit oblique=w.castView({face.point+eye*2.f,eye*(-1)},2.1f,false,{},Biome::City,0);
+    bool printed=false;
+    for(const auto& s:w.shellShapes)if(s.streetPrint()==edition) {
+        V3 across{s.axisXMat[0],s.axisXMat[1],s.axisXMat[2]},up{s.axisYSurvey[0],s.axisYSurvey[1],s.axisYSurvey[2]};
+        V3 out{s.axisZ[0],s.axisZ[1],s.axisZ[2]},center{s.centerKind[0],s.centerKind[1],s.centerKind[2]};
+        V3 delta=face.point-center;
+        if(dot(norm(out),front)>.999f && dot(norm(across),along)>.999f &&
+           std::abs(len(across)/len(up)-.75f)<.001f && std::abs(dot(delta,front)-len(out)*s.boxExtent().z)<.008f &&
+           std::abs(dot(delta,along))<len(across) && std::abs(delta.y)<len(up))printed=true;
+    }
+    c.require(printed && face.material==Mat::Steel && above.material==Mat::Steel &&
+              dot(face.normal,front)>.99f && reverse.material==Mat::Steel && dot(reverse.normal,front)<-.99f &&
+              len(reverse.point-face.point)<.05f && oblique.material==Mat::Steel && len(oblique.point-face.point)<.012f,
+              "kerb-side case has no readable portrait on the street face, or no plain carrier on the reverse");
+    c.require(!w.cast(ray(.32f,.95f,1.32f),1.5f).hit &&
+              view(ray(1.52f,.99f,1.31f)).material==Mat::Steel &&
+              view(ray(1.52f,1.58f,1.31f)).material==Mat::MarkGold,
+              "the return case or its mounting masks boarding, the timetable or the bus flag");
+    auto fromAbove=[&](float z){return Ray{ray(.19f,.82f,z).origin,{0,-1,0}};};
+    auto seat=view(fromAbove(-.025f)),drain=view(fromAbove(.055f));
+    auto back=view(ray(.19f,.55f,.40f)),slot=view(ray(.19f,.630f,.40f));
+    c.require(seat.material==Mat::Wood && drain.hit && drain.point.y<floor+.08f &&
+              back.material==Mat::Wood && slot.material==Mat::Glass,
+              "daylight must pass between the seat boards to the paving and between the back slats to the screen");
+    if(face.material!=Mat::Steel)return;
+    int x=int(face.cellCenter.x*BrickEdge),y=int(face.cellCenter.y*BrickEdge),z=int(face.cellCenter.z*BrickEdge);
+    for(int j=y-1;j<=y+1;++j)for(int k=z-1;k<=z+1;++k)for(int i=x-1;i<=x+1;++i)
+        if(w.get(i,j,k)==Mat::Steel)w.set(i,j,k,Mat::Air);
+    Hit cut=w.castView(lower,2.1f,false,{},Biome::City,0),intact=view(upper),survey=view(lower,true);
+    Hit retainer=view(ray(-.72f,1.455f,1.30f));
+    c.require(cut.material==Mat::Glass && cut.distance>face.distance+.35f &&
+              intact.material==Mat::Steel && std::abs(intact.distance-above.distance)<.008f &&
+              retainer.material==Mat::Steel && retainer.distance<face.distance &&
+              survey.material==Mat::Steel && std::abs(survey.distance-face.distance)<.008f,
+              "a puncture must open through the thin insert without removing the end rail, adjacent stock or survey");
+}
+
 void yard(Checks& c) {
     World w;constexpr int n=27;constexpr float grade=2.f;
     w.reset(n);w.fillTerrain(std::vector<Tile>(n*n,{grade,Mat::Aggregate}));
@@ -57,6 +105,7 @@ void yard(Checks& c) {
               "burned body lost the sightline across the empty cabin or the open well above the loaded steel rim");
     V2 stop{5,12};constexpr float yaw=.35f;V2 front{std::sin(yaw),std::cos(yaw)},right{front.z,-front.x};
     w.prop(Prop::BusStop,stop,yaw,9);w.prop(Prop::Refuse,{11,12},.21f,31);w.prop(Prop::Crates,{16,12},-.34f,94);
+    V2 otherStop{22,12};w.prop(Prop::BusStop,otherStop,-1.19f,0);
     c.require(w.ground(stop)==grade && w.passable(stop+front*1.30f,true),"the shelter blocks the boarding approach");
     auto crate=profile(w,{16,12},grade),bin=profile(w,{11,12},grade);
     c.require(crate.material[int(Mat::Wood)]>0 && bin.material[int(Mat::Char)]>0 && bin.material[int(Mat::Fabric)]>0,
@@ -69,6 +118,8 @@ void yard(Checks& c) {
     w.ignite(hedge,1);w.ignite(heath,1);
     c.require(w.conditions(hedge).fire>0 && !w.conditions(heath).fire,"dry hedge is inert or a saturated heath ignites on bare aggregate");
     w.freezeSurvey();
+    inspectCase(c,w,stop,yaw,grade,StreetPrint::Market);
+    inspectCase(c,w,otherStop,-1.19f,grade,StreetPrint::Ferry);
     Ray through{{stop.x+front.x*1.6f,grade+1.09f,stop.z+front.z*1.6f},{-front.x,0,-front.z}};
     // Clear only the material controlling the near front barrel. Its analytic
     // face must disappear with it; the opposite wheel and original survey stay.
@@ -108,19 +159,23 @@ void yard(Checks& c) {
          <<h.height<<'/'<<d.height<<", latched/open widths "<<h.width()<<'/'<<o.width()<<", bare rim depth "<<barrel.distance<<".\n";
 }
 struct Stop {V2 at,front;};
-std::vector<Stop> stops(const World& w) {
+std::vector<Stop> stops(const World& w,Biome biome) {
     std::vector<Stop> result;
     // Discover a long blue fascia in the authored world, then demand an open
     // entrance facing its bench and windscreen. No generation-side fixture IDs.
     for(const ShellShape& shape:w.shellShapes) {
-        if(int(shape.axisXMat[3])!=int(Mat::MarkBlue) || shape.centerKind[3]!=0)continue;
+        if(shape.ink()!=CivicInk::Transit)continue;
         V2 across{shape.axisXMat[0],shape.axisXMat[2]},front=norm(V2{shape.axisZ[0],shape.axisZ[2]});
         float half=len(across);if(half<1.f || half>1.45f)continue;
-        V2 q{shape.centerKind[0],shape.centerKind[2]};q=q-front*.535f;float g=w.ground(q);
+        V2 q{shape.centerKind[0],shape.centerKind[2]};q=q-front*.602f;float g=w.ground(q);
         if(shape.centerKind[1]<g+1.45f || shape.centerKind[1]>g+2.f)continue;
         Ray pane{{q.x+front.x,g+1.03f,q.z+front.z},{-front.x,0,-front.z}};
-        Ray seat{{q.x,g+.77f,q.z},{0,-1,0}};
-        if(w.cast(pane,1.8f).material==Mat::Glass && w.cast(seat,.69f).material==Mat::Wood)result.push_back({q,front});
+        // Aim at the middle seat board itself. The gap beside it is intentional;
+        // a raw collision-cell ray at the shelter origin can fall between boards.
+        V2 board=q-front*.025f;
+        Ray seat{{board.x,g+.77f,board.z},{0,-1,0}};
+        if(w.cast(pane,1.8f).material==Mat::Glass && w.castView(seat,.69f,false,{},biome,0).material==Mat::Wood)
+            result.push_back({q,front});
     }
     return result;
 }
@@ -137,9 +192,100 @@ int countCurbBins(const World& w,const std::vector<Stop>& sites,int& adjacent) {
     }
     return bins;
 }
+struct Gutter { V2 low{},kerb{};float depth=-1; };
+// Take a section through a real painted street, out from its crown until the
+// asphalt actually gives way to the shoulder. No route IDs or grade formula.
+Gutter gutter(const World& w,V2 crown,V2 outward) {
+    float top=w.surveyedGround(crown),bottom=top;V2 low=crown;
+    for(int j=1;j<=24;++j) {
+        V2 p=crown+outward*(j*Pitch);
+        int x=int(p.x*BrickEdge),z=int(p.z*BrickEdge);
+        uint32_t skin=w.surveySkin[x+z*w.size*BrickEdge];
+        float h=w.surveyedGround(p);
+        if(!(skin&LandTrafficBit))break;
+        if(skinMaterial(skin)!=Mat::Asphalt) {
+            if(skinMaterial(skin)!=Mat::Concrete && skinMaterial(skin)!=Mat::Rock)break;
+            return {low,p,std::min(top,h)-bottom};
+        }
+        if(h<bottom){bottom=h;low={(x+.5f)*Pitch,(z+.5f)*Pitch};}
+    }
+    return {};
+}
+void drainage(Checks& c,const World& w) {
+    for(const RoadMark& line:w.roadMarks) {
+        V2 crown=line.center,n={line.along.z,-line.along.x};
+        if(line.half.z<.55f || crown.x<16 || crown.z<16 || crown.x>w.size-16 || crown.z>w.size-16)continue;
+        Gutter a=gutter(w,crown,n),b=gutter(w,crown,n*-1.f);
+        if(a.depth<.028f || b.depth<.028f || w.ground(crown)<=w.ground(a.low) || w.ground(crown)<=w.ground(b.low))continue;
+        // Follow this same kerb to where the seal recovers. Reject a lost
+        // kerb or a widening at a crossing rather than counting it as dry.
+        float recovered=0;
+        for(float sign:{-1.f,1.f}) {
+            for(int j=1;j<=12;++j) {
+                V2 offset=line.along*(sign*j);
+                Gutter next=gutter(w,crown+offset,n);
+                if(next.depth<0 || len(next.kerb-(a.kerb+offset))>.27f)break;
+                if(next.depth<.008f){recovered=sign*j;break;}
+            }
+            if(recovered!=0)break;
+        }
+        if(recovered==0)continue;
+        for(const Gutter& side:{a,b}) {
+            int x=int(side.low.x*BrickEdge),z=int(side.low.z*BrickEdge),cap=int(w.ground(side.low)*BrickEdge)-1;
+            int i=x+z*w.size*BrickEdge;
+            c.require(w.landSkin[i]==w.surveySkin[i] && w.terrainSupport(side.low)==w.surveyedGround(side.low) &&
+                      w.get(x,cap+1,z)==Mat::Air && w.get(x,cap,z)==Mat::Asphalt &&
+                      w.get(x,cap-1,z)==Mat::Asphalt && w.get(x,cap-2,z)==Mat::Aggregate,
+                      "the surveyed gutter does not coincide with live support and its two sealed courses over aggregate");
+            c.require(side.depth<.075f && w.ground(crown)-w.ground(side.low)<=Pitch,
+                      "the edge drain has become a step or ditch");
+        }
+        bool open=true;
+        for(int k=0;k<=24;++k) {
+            V2 p=a.low+(b.low-a.low)*(k/24.f);
+            open=open && w.passable(p,true) && w.passable(p,false);
+        }
+        for(float d=-2.f;d<=2.f;d+=.25f)open=open && w.passable(crown+line.along*d,true) && w.passable(crown+line.along*d,false);
+        c.require(open,"a vehicle or walker cannot traverse the drained carriageway");
+        c.out<<"  Asphalt section XZ ("<<crown.x<<", "<<crown.z<<"): lower than crown and kerb by "
+             <<a.depth<<" / "<<b.depth<<" units; crown/inverts "<<w.surveyedGround(crown)<<" / "
+             <<w.surveyedGround(a.low)<<" / "<<w.surveyedGround(b.low)<<"; intact kerb run at "<<recovered<<" units along.\n";
+        return;
+    }
+    c.require(false,"no generated street has two physically lowered asphalt inverts and recovers to an intact run");
+}
+void approachCrossings(Checks& c,const World& w,const MapInfo& map) {
+    // Teams 1v1 has a straight vehicle easement from each home flag to the
+    // central objective. Inspect its two wheel paths at actual mid-block
+    // crossings, away from the already protected objectives and freight yard.
+    int samples=0;float deepest=0,step=0;
+    for(size_t i=0;i<map.starts.size();++i) {
+        V2 run=map.nodes[i]-map.launchPad,dir=norm(run),across{dir.z,-dir.x};
+        float end=len(run)-32.f;
+        for(float side:{-.85f,.85f})for(float d=32.f;d<end;d+=Pitch) {
+            V2 at=map.launchPad+dir*d+across*side;
+            int index=int(at.x*BrickEdge)+int(at.z*BrickEdge)*w.size*BrickEdge;
+            if(skinMaterial(w.surveySkin[index])!=Mat::Asphalt)continue;
+            if(std::any_of(map.nodes.begin(),map.nodes.end(),[&](V2 n){return dot(n-at,n-at)<64.f;}))continue;
+            Gutter a=gutter(w,at,dir),b=gutter(w,at,dir*-1.f);
+            if(a.depth<0 || b.depth<0)continue;
+            // Only compare level kerbs and crown. An ordinary sloping street
+            // is not a stair; an intervening lowered course between them is.
+            float crown=w.surveyedGround(at);
+            if(std::abs(w.surveyedGround(a.kerb)-crown)>.002f || std::abs(w.surveyedGround(b.kerb)-crown)>.002f)continue;
+            ++samples;deepest=std::max({deepest,a.depth,b.depth});
+            step=std::max(step,w.ground(at)-std::min(w.ground(a.low),w.ground(b.low)));
+        }
+    }
+    c.require(samples>0,"found no paved road crossing the home-to-centre vehicle easements");
+    c.require(deepest<.010f && step==0.f,"a mid-block street gutter removes the intact grade under an objective approach");
+    c.out<<"  Mid-block objective approaches: "<<samples<<" level asphalt wheel-path samples; deepest cut "
+         <<deepest<<", solid step "<<step<<" units.\n";
+}
 void street(Checks& c,Biome biome) {
     Config cfg;cfg.biome=biome;cfg.mode=Mode::Teams;cfg.side=1;cfg.seed=17091;
-    World w;MapInfo map=generate(w,cfg);auto sites=stops(w);
+    World w;MapInfo map=generate(w,cfg);auto sites=stops(w,biome);
+    if(biome==Biome::City){drainage(c,w);approachCrossings(c,w,map);}
     c.require(!sites.empty(),"generated town has no physical public stop with a bench and rear screen");
     if(sites.empty())return;
     V2 start=map.starts.front();auto close=*std::min_element(sites.begin(),sites.end(),[&](const Stop& a,const Stop& b){return dot(a.at-start,a.at-start)<dot(b.at-start,b.at-start);});

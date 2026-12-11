@@ -30,6 +30,8 @@ bool localFlash(const fs::path&,std::ostream&);
 bool artAudition(const fs::path&,std::ostream&);
 bool squadWalk(const fs::path&,std::ostream&);
 bool rosterPose(std::ostream&);
+bool gaitStudy(std::ostream&);
+bool specularStudy(const fs::path&,std::ostream&);
 bool fieldWalk(const fs::path&,std::ostream&);
 bool soundField(const fs::path&,std::ostream&);
 bool spawnClearance(std::ostream&);
@@ -513,7 +515,7 @@ int wmain(int argc, wchar_t** argv) {
         std::cerr << "FieldglassCheck world|maps|game|models|materials|audio|scenarios|journey|engagement|"
                      "resolution|atlas|art|view|bench|load|orbital|animation|orbitart|expansion|displayperf|"
                      "meshimport|roster-pose|kinetic|aftermath|siteworks|scalepace|squadwalk|spawn-clearance|fieldwalk|soundfield|solar|deploymentlight|lightspill|audition|"
-                     "facade-life|street-life|paper-weather|tank-secondary|street-study|field-photos|field-contact|map-extents|terrain-relief|surface-marks|relief-study [capture directory]\n";
+                     "facade-life|street-life|paper-weather|tank-secondary|street-study|field-photos|field-contact|map-extents|terrain-relief|surface-marks|relief-study|specular-study|gait-study [capture directory]\n";
         return 2;
     }
     try {
@@ -592,6 +594,10 @@ int wmain(int argc, wchar_t** argv) {
             ok = vf::testMeshImports(std::cout);
         else if (domain == L"roster-pose")
             ok = fgcheck::rosterPose(std::cout);
+        else if (domain == L"gait-study")
+            ok = fgcheck::gaitStudy(std::cout);
+        else if (domain == L"specular-study")
+            ok = fgcheck::specularStudy(dir,std::cout);
         else if (domain == L"fieldwalk")
             ok = fgcheck::fieldWalk(dir,std::cout);
         else if (domain == L"kinetic")

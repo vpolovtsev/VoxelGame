@@ -127,10 +127,12 @@ void incline(const Frame& f,size_t first,V3 pivot,float pitch,float roll) {
 struct Vehicle {
     Kind kind;Id id;
     float yaw,turret,travelPhase,motion,turnBlend,mud,firedAt,secondaryYaw,secondaryPitch,secondaryFiredAt,load;
+    V2 tread,discDrive;
     Vehicle(const Unit& u,const Pose& p):kind(u.kind),id(u.id),yaw(p.yaw),turret(p.turret),
         travelPhase(p.travelPhase),motion(p.driveBlend),turnBlend(p.turnBlend),mud(u.mud),firedAt(u.firedAt),
         secondaryYaw(p.secondaryYaw),secondaryPitch(p.secondaryPitch),secondaryFiredAt(u.secondaryFiredAt),
-        load(loadAccent(u.previous.driveBlend,u.driveBlend,p.driveBlend)){}
+        load(loadAccent(u.previous.driveBlend,u.driveBlend,p.driveBlend)),
+        tread{p.travelPhase+p.treadBias.x,p.travelPhase+p.treadBias.z},discDrive(p.discDrive){}
 };
 struct Ride {float heave,pitch,roll,whip;};
 Ride ride(const Vehicle& u,float time,float phase,float scale,float settled=1.f){
@@ -150,9 +152,10 @@ void aerialWhip(const Frame& a,V3 base,V3 tip,float flex,float width){
 void runningGear(const Frame& f,const Paint& p,const Vehicle& u,float phase,float length,float width) {
     float x=width*.402f, tireWidth=width*.178f;
     int wheels=u.kind==Kind::Artillery?6:(p.index==2 || p.index==1?6:7);
-    float pitch=length*.81f/18,shift=std::fmod(u.travelPhase+pitch*.5f,pitch)-pitch*.5f;
+    float pitch=length*.81f/18;
     Ink shoe=blend(p.tire,p.hub,.29f);
     for(int s : {-1,1}) {
+        const float travel=s<0?u.tread.x:u.tread.z,shift=std::remainder(travel,pitch);
         float facing=s<0?Pi:0;
         f.put(S::Track,{s*x,.170f,0},{tireWidth,.325f,length},p.tire,F::Rubber);
         for(int top:{-1,1})
@@ -162,13 +165,13 @@ void runningGear(const Frame& f,const Paint& p,const Vehicle& u,float phase,floa
             float edge=(j==0 || j==wheels-1)?1.f:0.f;
             float dia=length*(wheels==7?.110f:.127f);
             float y=dia*.5f+.027f+edge*.006f+spring(.006f*u.motion,phase+1.3f*j+s*.7f);
-            float spin=s*u.travelPhase*(2.f/dia)+j*.83f;
+            float spin=s*travel*(2.f/dia)+j*.83f;
             f.put(S::Wheel,{s*x,y,z},{tireWidth*1.02f,dia,dia},p.tire,F::Rubber,facing,spin);
             f.put(S::Hub,{s*(x+.495f*tireWidth),y,z},{tireWidth*.27f,dia*.86f,dia*.86f},p.hub,F::Paint,facing,spin);
         }
         for(int e : {-1,1}) {
             float z=e*length*.402f, dia=.270f;
-            f.put(e<0?S::Sprocket:S::Hub,{s*(x+tireWidth*.113f),.176f,z},{tireWidth*.94f,dia,dia},p.hub,F::Metal,facing,s*u.travelPhase*(2.f/dia));
+            f.put(e<0?S::Sprocket:S::Hub,{s*(x+tireWidth*.113f),.176f,z},{tireWidth*.94f,dia,dia},p.hub,F::Metal,facing,s*travel*(2.f/dia));
         }
     }
 }
@@ -213,14 +216,15 @@ void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const
         if(m.joint==J::Hull){hull=&m;continue;}
         if(m.joint!=J::Wheel && m.joint!=J::Belt)continue;
         gear=true;
+        const float travel=m.side<0?u.tread.x:u.tread.z;
         if(m.joint==J::Belt){
             if(m.frames>1){
-                float loops=u.travelPhase/m.cycle;
+                float loops=travel/m.cycle;
                 if(m.frame!=std::min<int>(m.frames-1,int((loops-std::floor(loops))*m.frames)))continue;
             }
             f.put(S(m.mesh),m.center,m.size,stain,F::Rubber,m.yaw);
         }else{
-            float spin=m.spinSign*u.travelPhase*(2.f/m.size.y);
+            float spin=m.spinSign*travel*(2.f/m.size.y);
             auto axle=f.at(m.pivot,m.yaw);
             size_t wheel=f.out.size();
             axle.put(S(m.mesh),yawed(m.center-m.pivot,-m.yaw),m.size,stain);
@@ -638,7 +642,7 @@ void unitParts(const Unit& u,Faction faction,uint32_t mark,float time,std::vecto
     Frame f(out,{u.pos.x,u.y,u.pos.z},u.yaw,int(faction),u.kind);
     Paint paint(faction,mark,sat(u.mud));
     if(afx::infantry(u.kind)){squad(f,paint,u,time,gait::actorOffset(u.id));return;}
-    vehicleAt(f,paint,Vehicle(u,{u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.motion,u.turnBlend,u.secondaryYaw,u.secondaryPitch}),time,nullptr);
+    vehicleAt(f,paint,Vehicle(u,{u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.motion,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive}),time,nullptr);
 }
 void squadParts(const Game& g,const Unit& u,Faction faction,uint32_t mark,float time,std::vector<Part>& append,bool preview){
     const bool support=u.kind==Kind::AntiTank;
@@ -651,7 +655,7 @@ void squadParts(const Game& g,const Unit& u,Faction faction,uint32_t mark,float 
         const auto& stride=u.squadState.walk.members[i];
         const int identity=stride.identity<0?i:stride.identity;
         soldier(f,paint,SoldierCues(u,i),identity,time,gait::memberOffset(offset,identity),support,member.travelPhase,member.speed,member.cover,&g.world,
-                loadAccent(stride.previous.speed,stride.current.speed,member.speed));
+                loadAccent(stride.previous.speed,stride.current.speed,member.speed),member.soles.data());
     }
 }
 
@@ -817,7 +821,7 @@ void departingMember(const Game& g,const Casualty& c,const MemberPose& member,fl
     const auto mark=teamColor(loss.owner,g.players[loss.owner].team,g.players[0].team);
     soldier(f,Paint(c.faction,mark,sat(loss.mud)),SoldierCues{c.kind,loss.weapon,loss.radio,loss.mud,loss.firedAt,loss.reloadAt,loss.throwAt},
             loss.member,time,gait::memberOffset(gait::actorOffset(loss.actor),loss.member),c.kind==Kind::AntiTank,member.travelPhase,member.speed,member.cover,&g.world,
-            loadAccent(loss.previous.speed,loss.current.speed,member.speed));
+            loadAccent(loss.previous.speed,loss.current.speed,member.speed),member.soles.data());
 }
 bool sourceRemnant(const Casualty& c,V3 at,float pitch,float bank,float time,bool inbound,std::vector<Part>& out,float unitsPerPixel,const World* bed){
     Frame f(out,at,c.yaw,int(c.faction),c.kind);const size_t first=out.size();

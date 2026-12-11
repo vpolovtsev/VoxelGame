@@ -32,10 +32,11 @@ constexpr UINT sliceBytes() {
     return size;
 }
 using Header = std::array<uint32_t, 37>; // DDS magic + 124-byte DDS_HEADER + 20-byte DDS_HEADER_DXT10
-// The last slot has independent uses in the two arrays: albedo for wreck
-// sheetwork; linear optical depth/lighting for particles. Neither needs a binding.
-constexpr UINT uploadCount = count + levels;
-constexpr UINT cloudProbes = 8 * 5, probeCount = count + cloudProbes + levels;
+// Layer 18 carries wreck sheetwork in albedo and plumes in detail. Only
+// albedo needs the four printed sheets: no blank normal maps or extra binding.
+constexpr UINT printLayers = 4, uploadCount = count + (1 + printLayers) * levels;
+constexpr UINT cloudProbes = 8 * 5, printBase = count + cloudProbes + levels;
+constexpr UINT probeCount = printBase + printLayers * levels;
 
 bool succeeded(HRESULT hr, const char* operation, std::string& why) {
     if (SUCCEEDED(hr)) return true;
@@ -100,16 +101,20 @@ uint32_t checksum(const uint8_t* p, UINT bytes) {
 }
 
 bool readArray(ID3D11Device* dev, unsigned kind, const Reference* reference, ComPtr<View>& srv, std::string& why) {
-    Mapping photos, supplement;
+    Mapping photos, supplement, prints;
     if (!photos.open(paths[kind], layers, formats[kind], why)) return false;
     if (!supplement.open(kind ? L"assets/materials/plumes.dds" : L"assets/materials/wreck-metal.dds", 1, formats[kind], why)) {
         why = std::string(kind ? "plumes.dds: " : "wreck-metal.dds: ") + why; return false;
     }
-    const UINT slices = layers + 1;
+    if (!kind && !prints.open(L"assets/materials/civic-prints.dds", printLayers, formats[0], why)) {
+        why = "civic-prints.dds: " + why; return false;
+    }
+    const UINT slices = layers + 1 + (kind ? 0 : printLayers);
     std::array<D3D11_SUBRESOURCE_DATA, uploadCount> init;
     const uint8_t* src = photos.data + sizeof(Header);
     for (UINT layer = 0; layer < slices; ++layer) {
         if (layer == layers) src = supplement.data + sizeof(Header);
+        if (layer == layers + 1) src = prints.data + sizeof(Header);
         for (UINT mip = 0; mip < levels; ++mip) {
             const UINT row = D3D11CalcSubresource(mip, layer, levels);
             const UINT pitch = blocks(mip) * 16, bytes = pitch * blocks(mip);
@@ -184,8 +189,26 @@ float4 cloudProbe(uint variant, uint key, uint layer) {
 }
 [numthreads(1,1,1)] void main(uint3 id : SV_DispatchThreadID) {
     uint w,h,total,mips; baseMap.GetDimensions(id.x,w,h,total,mips);
-    uint layers=total-1;
+    uint dw,dh,slices,dm; detailMap.GetDimensions(0,dw,dh,slices,dm);
+    uint layers=slices-1;
     Result r; r.color = 0; r.detail = 0;
+    const uint printRow=layers+(40+mips-1)/mips;
+    if(id.y>=printRow){
+        uint edition=id.y-printRow;
+        float low=1,high=0;
+        for(uint y=0;y<16;++y)for(uint x=0;x<16;++x){
+            uint2 p=(2*uint2(x,y)+1)*uint2(w,h)/32;
+            float4 s=baseMap.Load(int4(p,layers+1+edition,id.x));
+            r.color+=s/256.;float value=dot(s.rgb,float3(.2126,.7152,.0722));
+            low=min(low,value);high=max(high,value);
+        }
+        // Source-art landmarks: market tomato, ferry sky, cycle-service
+        // vermilion panel and the coffee shop's plum enamel (top-left UVs).
+        static const float2 landmark[4]={float2(.22,.57),float2(.75,.07),float2(.86,.175),float2(.93,.667)};
+        float4 mark=baseMap.Load(int4(uint2(landmark[edition]*uint2(w,h)),layers+1+edition,id.x));
+        r.detail=float4(low,high,mark.r,mark.b);
+        outputData[layers*mips+40+mips+edition*mips+id.x]=r;return;
+    }
     if(id.y>=layers) {
         uint key=(id.y-layers)*mips+id.x;
         if(key<40){
@@ -235,7 +258,7 @@ float4 cloudProbe(uint variant, uint key, uint layer) {
     View* inputs[] = {views[0].Get(), views[1].Get()};
     ctx->CSSetShaderResources(0, 2, inputs); ctx->CSSetShader(shader.Get(), nullptr, 0);
     ctx->CSSetUnorderedAccessViews(0, 1, uav.GetAddressOf(), nullptr);
-    ctx->Dispatch(levels, layers + (cloudProbes + levels - 1) / levels, 1);
+    ctx->Dispatch(levels, layers + (cloudProbes + levels - 1) / levels + printLayers, 1);
     ID3D11UnorderedAccessView* unbind = nullptr;
     ctx->CSSetUnorderedAccessViews(0, 1, &unbind, nullptr); ctx->CopyResource(readback.Get(), results.Get());
     D3D11_MAPPED_SUBRESOURCE data{};
@@ -273,6 +296,22 @@ float4 cloudProbe(uint variant, uint key, uint layer) {
         for (int c=0;c<3;++c) valid &= std::abs(v[c]-tail[c]) < .085f;
         if (!valid) why = "burned-metal photograph: invalid sampled color or mip chain at mip " + std::to_string(mip);
     }
+    constexpr float paintMarks[4][2]={{.6172f,.0395f},{.0307f,.1500f},{.5776f,.0666f},{.0865f,.0452f}};
+    constexpr float paintMeans[4][3]={{.63745f,.46831f,.26482f},{.36597f,.38113f,.31774f},
+                                      {.53260f,.37813f,.27265f},{.19903f,.12891f,.09939f}};
+    for (UINT edition=0; edition<printLayers && valid; ++edition) {
+        const float* ink = values + (printBase + edition*levels)*8;
+        const float* mean = ink + (levels-1)*8;
+        valid = std::abs(ink[6]-paintMarks[edition][0])<.025f && std::abs(ink[7]-paintMarks[edition][1])<.025f;
+        for(int c=0;c<3;++c)valid &= std::abs(mean[c]-paintMeans[edition][c])<.018f;
+        if(!valid)why="civic print "+std::to_string(edition+1)+": art edition, UV orientation or linear color does not match the source";
+        for (UINT mip=0; mip<levels && valid; ++mip) {
+            const float* v = ink + mip*8;
+            valid = v[3]>.99f && (mip!=0 || v[5]-v[4]>.20f);
+            for (int c=0;c<3;++c) valid &= std::abs(v[c]-mean[c]) < .105f;
+            if (!valid) why="civic print "+std::to_string(edition+1)+": missing ink, transparent stock or lost linear pigment at mip "+std::to_string(mip);
+        }
+    }
     ctx->Unmap(readback.Get(), 0);
     return valid;
 }
@@ -290,7 +329,7 @@ bool testMaterials(std::ostream& out) {
     std::string error;
     if (!probeLibrary(error)) { out << "Material library: " << error << '\n'; return false; }
     out << "Material library: " << layers << " paired photographic stocks, " << count * 2 << " BC7 slice/mips checked; "
-        << "WARP sampled burned steel at all " << levels << " mips and both animated optical-depth clouds.\n";
+        << "WARP sampled burned steel, four opaque civic prints at all " << levels << " mips and both animated optical-depth clouds.\n";
     return true;
 }
 } // namespace vf

@@ -59,22 +59,14 @@ bool SurfaceMarks::press(World& w,ContactKind kind,V2 p,float yaw,float halfWidt
 }
 
 void SurfaceMarks::memberStep(World& w,Id actor,Kind kind,int identity,const MemberPose& a,const MemberPose& b,float start,float dt){
-    if(b.travelPhase<=a.travelPhase||(a.pos.x==b.pos.x&&a.pos.z==b.pos.z))return;
-    const bool loaded=kind==Kind::AntiTank&&identity==0;
-    const float stride=gait::stride(identity,loaded),seed=gait::memberOffset(gait::actorOffset(actor),identity);
-    // Exactly the same half-cycle boundaries as the two fitted heels, not
-    // timer-based steps. Crossing a boundary is (start,end], including on a
-    // fractional final stride; Stop or a blocked member cannot replant it.
-    const double first=2*(double(a.travelPhase)/stride+seed),last=2*(double(b.travelPhase)/stride+seed);
-    for(int beat=int(std::floor(first))+1;beat<=last;++beat){
-        const float t=float((beat-first)/(last-first)),yaw=a.yaw+t*std::remainder(b.yaw-a.yaw,2*Pi);
-        const V2 f=front(yaw),root=a.pos+(b.pos-a.pos)*t;const bool left=beat%2!=0;
-        const float x=left?-.064f:.067f,reach=.5f*stride*gait::stance(loaded);
+    gait::eachHeel(actor,kind,identity,a,b,[&](int side,float t,SolePlant plant,float reach){
+        const bool left=side==0;const float yaw=plant.yaw,x=left?-.064f:.067f;
+        const V2 f=front(yaw),root=plant.root;
         const auto foot=left?ContactKind::LeftBoot:ContactKind::RightBoot;
         const float halfWidth=left?.023f:.0245f,halfLength=left?.057f:.0585f,load=a.y+(b.y-a.y)*t;
         if(!press(w,foot,atPatch(root,f,x,reach),yaw,halfWidth,halfLength,load,start+t*dt))
             press(w,foot,atPatch(root,f,x,0),yaw,halfWidth,halfLength,load,start+t*dt);
-    }
+    });
 }
 
 void SurfaceMarks::vehicleStep(World& w,Kind k,Faction faction,Wheelpaths& carry,V2 a,V2 b,float ay,float by,float start,float dt){

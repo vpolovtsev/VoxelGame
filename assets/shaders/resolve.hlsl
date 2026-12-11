@@ -68,10 +68,11 @@ float4 weights(float2 f) {
     return float4((1-f.x)*f.y,f.x*f.y,f.x*(1-f.y),(1-f.x)*(1-f.y));
 }
 struct Rebuilt {float4 color:SV_Target;float depth:SV_Depth;};
-float4 raySample(int2 p,int2 extent){
+float4 raySample(int2 p,int2 extent,out float reusable){
     // Mirror the first/last support instead of clamping onto a missing parity.
     p=extent-1-abs(extent-1-abs(p));int2 q=int2(p.x>>1,p.y);
-    return float4(fieldColor.Load(int3(q,0)).rgb,sceneDepth.Load(int3(q,0)));
+    float4 color=fieldColor.Load(int3(q,0));reusable=color.a;
+    return float4(color.rgb,sceneDepth.Load(int3(q,0)));
 }
 float supportScore(float4 z,float k,float band){return dot(saturate(1-abs(z-k)/band),1);}
 bool reusableReceiver(float2 pixel,float z){
@@ -91,10 +92,11 @@ bool reusableReceiver(float2 pixel,float z){
 }
 Rebuilt prepareTerrainPS(float4 pixel:SV_Position) {
     int2 p=int2(pixel.xy),extent=int2(lattice.zw),end=int2(extent.x>>1,extent.y)-1;int phase=int(lattice.x)-1;
-    float4 value;
-    if(((p.x+p.y+phase)&1)==0)value=raySample(p,extent);
+    float4 value;float4 reuse;
+    if(((p.x+p.y+phase)&1)==0)value=raySample(p,extent,reuse.x);
     else {
-        float4 a=raySample(p-int2(1,0),extent),b=raySample(p+int2(1,0),extent),c=raySample(p-int2(0,1),extent),d=raySample(p+int2(0,1),extent);
+        float4 a=raySample(p-int2(1,0),extent,reuse.x),b=raySample(p+int2(1,0),extent,reuse.y);
+        float4 c=raySample(p-int2(0,1),extent,reuse.z),d=raySample(p+int2(0,1),extent,reuse.w);
         float band=max(.075,2*centerSpan.w/extent.y)/depthSpan();
         // Current-frame fallback is edge-directed. Interpolate along, not across,
         // a depth break. Four unrelated depths cannot describe a continuous plane.
@@ -118,7 +120,10 @@ Rebuilt prepareTerrainPS(float4 pixel:SV_Position) {
             if(scores.z==best&&c.w<chosen){value=c;chosen=c.w;}
             if(scores.w==best&&d.w<chosen)value=d;
         }
-        [branch] if(lattice.y!=0 && reusableReceiver(pixel.xy,value.w)){
+        // A reflection depends on the sender as well as the first hit. A
+        // moving unit or off-camera breach need not change the receiver depth.
+        // Reconstruct that layer from this exposure, never yesterday's light.
+        [branch] if(lattice.y!=0 && all(reuse>.5) && reusableReceiver(pixel.xy,value.w)){
             float2 xy=(pixel.xy/lattice.zw-.5)*centerSpan.w;
             float3 oldRelative=centerSpan.xyz-oldCenter.xyz+viewRight.xyz*(xy.x*viewRight.w)-viewUp.xyz*xy.y+viewBack.xyz*((.5-value.w)*depthSpan());
             float2 old=(.5+float2(dot(oldRelative,oldRight.xyz)/oldRight.w,-dot(oldRelative,oldUp.xyz))/oldCenter.w)*lattice.zw-.5;
@@ -132,7 +137,8 @@ Rebuilt prepareTerrainPS(float4 pixel:SV_Position) {
                     int2 q=int2(int(floor(x))+i,y);if(any(q<0)||any(q>end))continue;
                     float z=priorDepth.Load(int3(q,0));
                     float w=(1-abs(x-q.x))*(1-abs(old.y-y))*(1-smoothstep(band*.35,band,abs(z-expected)*ratio));
-                    sum+=w*float4(priorColor.Load(int3(q,0)).rgb,value.w+(z-expected)*ratio*dot(oldBack.xyz,viewBack.xyz));total+=w;
+                    float4 oldColor=priorColor.Load(int3(q,0));w*=oldColor.a;
+                    sum+=w*float4(oldColor.rgb,value.w+(z-expected)*ratio*dot(oldBack.xyz,viewBack.xyz));total+=w;
                 }
             }
             float4 previous=sum/max(.00001,total);

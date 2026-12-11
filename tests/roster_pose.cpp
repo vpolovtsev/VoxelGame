@@ -161,7 +161,9 @@ void vehicles(const Atlas& a,Kind k,Faction f,const RosterRig& rig){
         if(m.joint==J::Rotor||m.joint==J::Prop||m.joint==J::TailRotor||m.joint==J::Control||m.joint==J::Dish){
             // A translated spin about AABB centre also changes blade pixels,
             // but the physical bore must remain exactly attached to its shaft.
-            need(len(placed(*after,m,m.pivot)-placed(*chassis,*body,m.pivot))<.001f,"animated hinge walks away from its shaft");
+            const bool mainHead=m.joint==J::Rotor&&k==Kind::Heli;
+            const V3 seat=m.pivot+V3{0,mainHead&&f==Faction::China?.0075f:0,0};
+            need(len(placed(*after,m,m.pivot)-placed(*chassis,*body,seat))<.001f,"animated hinge walks away from its shaft");
             V3 lever=norm(cross(m.axis,std::abs(m.axis.y)>.8f?V3{1,0,0}:V3{0,1,0}));
             Unit v;v.kind=k;auto t0=sample(v,f,.37f),t1=sample(v,f,.401f);
             auto p0=part(t0,m.mesh),p1=part(t1,m.mesh);
@@ -339,7 +341,9 @@ void stoppedAtWall(const Atlas& atlas,const RosterRig& rig){
     Game g;g.world.reset(10);g.world.fillTerrain(std::vector<Tile>(100,{2,Mat::Clay}));
     Unit u;u.kind=Kind::Rifle;u.members=1;u.pos={5.2f,5.80f};u.y=2;
     auto& walk=u.squadState.walk;walk.kind=u.kind;walk.count=1;walk.anchor=u.pos;
-    auto& person=walk.members[0];person.current.pos=u.pos;person.current.y=2;person.current.yaw=.27f;person.previous=person.current;
+    auto& person=walk.members[0];person.current.pos=u.pos;person.current.y=2;person.current.yaw=.27f;
+    person.current.travelPhase=(2.f-gait::memberOffset(gait::actorOffset(u.id),0))*gait::stride(0,false);
+    person.previous=person.current;
     const auto leg=std::find_if(rig.mounts.begin(),rig.mounts.end(),[](const auto& m){return m.joint==J::Foot&&m.side==1;});
     auto boot=[&](float time){std::vector<Part> p;squadParts(g,u,Faction::NATO,0,time,p,true);return *part(p,leg->mesh);};
     auto toe=[&](const Part& p){
@@ -449,6 +453,172 @@ void remains(const Atlas& a){
     std::vector<Part> onRoof;afx::sourceRemnant(c,{6,deck,6},0,0,1,false,onRoof,.05f,&w);
     float y=1.e5f;for(auto& p:onRoof)y=std::min(y,floor(a,p));need(std::abs(y-deck)<.020f,"far casualty left its roof support layer");
 }
+// Enclose the FULL blade sweep, rather than checking just a particular azimuth
+// of the tip. The radial bands include the entire measured inclination cone.
+void rotorEnvelope(const Atlas& a,const RosterRig& rig,Faction f){
+    Unit u;u.kind=Kind::Heli;auto neutral=sample(u,f,0);
+    const auto& rotor=*joint(rig,J::Rotor);const auto& tail=*joint(rig,J::TailRotor);
+    const V3 hub=placed(*part(neutral,rotor.mesh),rotor,rotor.pivot);
+    float maxTilt=0;
+    for(int dir=0;dir<8;++dir){
+        const float v=dir*Pi/4;u.discDrive={std::sin(v),std::cos(v)};
+        auto tipped=sample(u,f,0);const auto& head=*part(tipped,rotor.mesh);
+        const V3 axis=rotate(head,rotor.axis);
+        need(dot(xz(axis),u.discDrive)>.019f&&len(placed(head,rotor,rotor.pivot)-hub)<.0002f,"disc fails to lead or the mast bore walks");
+        maxTilt=std::max(maxTilt,std::acos(std::clamp(axis.y,-1.f,1.f)));
+        for(const auto& m:rig.mounts)if(m.joint!=J::Rotor){
+            const auto& before=*part(neutral,m.mesh);const auto& after=*part(tipped,m.mesh);
+            need(len(before.center-after.center)<.0001f&&len(rotate(before,{0,1,0})-rotate(after,{0,1,0}))<.0001f,
+                 "disc lead pulled fuselage, gear or tail off body attitude");
+        }
+    }
+    struct Band{float low=1.e5f,high=-1.e5f;};
+    constexpr float bin=.004f,collar=.10f; // the shaft and its cap intentionally mesh inside the collar
+    std::vector<Band> swept;
+    const float sn=std::sin(maxTilt+.0001f),vers=1-std::cos(maxTilt+.0001f);
+    auto bounds=[](V3 p,V3 q,V3 t){
+        V2 low{std::min({p.x,q.x,t.x}),std::min({p.z,q.z,t.z})},high{std::max({p.x,q.x,t.x}),std::max({p.z,q.z,t.z})};
+        return V2{len(V2{std::max({0.f,low.x,-high.x}),std::max({0.f,low.z,-high.z})}),
+                  std::sqrt(std::max({dot(xz(p),xz(p)),dot(xz(q),xz(q)),dot(xz(t),xz(t))}))};
+    };
+    auto triangles=[&](const RosterMount& m,V3 origin,auto apply){
+        const auto range=a.r[m.mesh];auto vertex=[&](unsigned n){return m.center-origin+scaled(a.v[a.i[n]].pos,m.size*.5f);};
+        for(unsigned n=range.first;n<range.first+range.count;n+=3)apply(vertex(n),vertex(n+1),vertex(n+2));
+    };
+    float tailRadius=0;
+    for(const auto& m:rig.mounts)if(m.joint==J::TailRotor){
+        triangles(m,tail.pivot,[&](V3 p,V3 q,V3 t){tailRadius=std::max({tailRadius,len(p),len(q),len(t)});});
+    }else if(m.joint==J::Rotor){
+        triangles(m,m.pivot,[&](V3 p,V3 q,V3 t){
+            auto r=bounds(p,q,t);const float h0=std::min({p.y,q.y,t.y}),h1=std::max({p.y,q.y,t.y}),h=std::max(-h0,h1);
+            const float dr=r.z*vers+h*sn;
+            int end=int((r.z+dr)/bin);if(end>=int(swept.size()))swept.resize(size_t(end)+1);
+            for(int i=int(std::max(0.f,r.x-dr)/bin);i<=end;++i){
+                float dh=std::min(r.z,(i+1)*bin+dr)*sn+h*vers;
+                swept[i].low=std::min(swept[i].low,h0-dh);swept[i].high=std::max(swept[i].high,h1+dh);
+            }
+        });
+    }
+    V3 tailDelta=tail.pivot-hub;const float tr=len(xz(tailDelta));
+    for(int i=0;i<int(swept.size());++i){
+        const auto b=swept[i];if(b.low>b.high)continue;
+        need(len(V2{std::max({0.f,i*bin-tr,tr-(i+1)*bin}),std::max({0.f,b.low-tailDelta.y,tailDelta.y-b.high})})>tailRadius,
+             "tilted main disc can enter swept tail fan");
+    }
+    auto shell=[&](auto&& visit,V3 p,V3 q,V3 t,int depth)->void{
+        const auto r=bounds(p,q,t);int end=std::min(int(swept.size())-1,int(r.z/bin));
+        for(int i=int(std::max(collar,r.x)/bin);i<=end;++i){
+            if(swept[i].low>std::max({p.y,q.y,t.y})||swept[i].high<std::min({p.y,q.y,t.y}))continue;
+            // A long cowl face's conservative box can reach the disc without
+            // the actual triangle touching it. Refine only ambiguous faces.
+            need(depth<16,"swept main blade intersects fitted shell outside the bearing");
+            if(dot(q-t,q-t)>dot(p-q,p-q))std::swap(t,p);
+            if(dot(t-p,t-p)>dot(p-q,p-q))std::swap(t,q);
+            const auto mid=(p+q)*.5f;visit(visit,p,mid,t,depth+1);visit(visit,mid,q,t,depth+1);break;
+        }
+    };
+    for(const auto& m:rig.mounts)if(m.joint==J::Body)triangles(m,hub,[&](V3 p,V3 q,V3 t){shell(shell,p,q,t,0);});
+}
+
+// A left and right belt each register against their own road wheels, including
+// negative travel. Exercise the separate studio assembly as well as roster kits.
+void pairedGear(Kind k,Faction f){
+    const auto* rig=rosterRig(k,f);const auto* studio=studioTankRig();
+    float cycle=0;
+    if(rig){if(const auto* belt=joint(*rig,J::Track))cycle=belt->cycle;}
+    else if(studio)for(const auto& m:studio->mounts)if(m.joint==StudioJoint::Belt){cycle=m.cycle;break;}
+    need(cycle>0,"missing two-track fitting");
+    Unit u;u.kind=k;
+    for(float sign:{-1.f,1.f}){
+        u.treadBias={sign*cycle*.31f,-sign*cycle*.31f};auto p=sample(u,f,7);
+        auto check=[&](const auto& m,bool belt,float radius){
+            float d=m.side<0?u.treadBias.x:u.treadBias.z;
+            if(belt){
+                const int frame=int((d/m.cycle-std::floor(d/m.cycle))*m.frames);
+                need((part(p,m.mesh)!=nullptr)==(m.frame==frame),"wrong belt direction or linked left/right shoes");return;
+            }
+            const Part* wheel=nullptr;float nearest=1.e5f;
+            for(const auto& v:p)if(v.mesh==m.mesh&&len(v.center-m.center)<nearest){wheel=&v;nearest=len(v.center-m.center);}
+            need(wheel&&len(rotate(*wheel,{0,-1,0})-V3{0,-std::cos(d/radius),-std::sin(d/radius)})<.001f,
+                 "wheel/spoke advances against its own belt");
+        };
+        if(rig){for(const auto& m:rig->mounts)if(m.joint==J::Track||m.joint==J::Wheel)check(m,m.joint==J::Track,m.radius);}
+        else for(const auto& m:studio->mounts)if(m.joint==StudioJoint::Belt||m.joint==StudioJoint::Wheel)check(m,m.joint==StudioJoint::Belt,m.size.y*.5f);
+    }
+}
+
+void acceptedMotion(std::ostream& out){
+    Game g;Config cfg;cfg.side=1;cfg.faction=Faction::China;cfg.climate=Climate::Clear;
+    // Keep both HQs on their live stamps: this yard needs no restored lanes
+    // over the opening pads, and integrity is checked during the manoeuvre.
+    g.world.reset(96);g.world.fillTerrain(std::vector<Tile>(96*96,{2,Mat::Clay}));g.world.freezeSurvey();
+    g.deploy(cfg,{"Vehicle yard",{{48,80},{48,16}}});
+    g.players[1].credits=0;
+    auto it=std::find_if(g.units.begin(),g.units.end(),[](const auto& u){return u.owner==0&&u.kind==Kind::Tank;});
+    need(it!=g.units.end(),"yard has no vehicle");auto& u=*it;u.pos=u.goal={43,74};u.y=2;u.yaw=u.turret=0;
+    auto order=[&](Action action,V2 delta){
+        Order o;o.action=action;o.units={u.id};o.point=u.pos+delta;
+        const auto reply=g.issue(0,o);
+        if(!reply.ok){
+            out<<"  Yard "<<(action==Action::Move?"Move":"Stop")<<" at "<<g.time<<" s to ("<<o.point.x<<", "<<o.point.z<<"): ";
+            throw std::runtime_error(reply.message);
+        }
+    };
+    auto travel=[](float phase,V2 bias){return bias+V2{phase,phase};};
+    const auto& rig=*rosterRig(u.kind,cfg.faction);V2 rails{};
+    for(const auto& m:rig.mounts)if(m.joint==J::Track)(m.side<0?rails.x:rails.z)=m.pivot.x;
+    g.step(.05f);
+    auto tick=[&](V2 goal){
+        order(Action::Move,goal);g.step(SimulationStep);auto before=u.previous,mid=g.pose(u);
+        const auto delta=u.pos-before.pos;const float sweep=u.yaw-before.yaw;
+        // Independently walk each fitted rail through the accepted poses and
+        // measure longitudinal displacement on the ground at each substep.
+        auto path=[&](float rail,float until){
+            float sum=0;V2 last=V2{std::cos(before.yaw),-std::sin(before.yaw)}*rail;
+            for(int n=1;n<=16;++n){float t=until*(n/16.f),a=before.yaw+sweep*t,am=a-sweep*until/32;
+                V2 at=delta*t+V2{std::cos(a),-std::sin(a)}*rail;
+                sum+=dot(at-last,{std::sin(am),std::cos(am)});last=at;}
+            return sum;
+        };
+        V2 expected{path(rails.x,1),path(rails.z,1)},half{path(rails.x,.5f),path(rails.z,.5f)};
+        V2 start=travel(before.travelPhase,before.treadBias);
+        V2 got=travel(u.travelPhase,u.treadBias)-start;
+        need(len(got-expected)<.0006f&&len(travel(mid.travelPhase,mid.treadBias)-start-half)<.0006f,
+             "track travel or midtick interpolation disagrees with accepted hull poses");
+        // Measure a spoke on the actual mid-tick Battle instance, against
+        // its unrolled axle on the same sampled contact plane.
+        Pose level=mid;level.travelPhase=0;level.treadBias={};
+        std::vector<Part> actual,rest;
+        vehicleParts(g.world,u,mid,cfg.faction,0,g.presentationTime(),actual);
+        vehicleParts(g.world,u,level,cfg.faction,0,g.presentationTime(),rest);
+        for(const auto& m:rig.mounts)if(m.joint==J::Wheel){
+            const float d=m.side<0?start.x+half.x:start.z+half.z,angle=d/m.radius;
+            const auto* shown=part(actual,m.mesh);const auto* axle=part(rest,m.mesh);
+            need(shown&&axle&&len(rotate(*shown,{0,-1,0})-rotate(*axle,{0,-std::cos(angle),-std::sin(angle)}))<.006f,
+                 "presented wheel is a tick ahead of its contact");
+        }
+        return got;
+    };
+    const V2 straight=tick({0,4}),right=tick({4,0}),left=tick({-4,0});
+    need(straight.x>.15f&&std::abs(straight.x-straight.z)<.001f&&right.x>0&&right.z<0&&left.x<0&&left.z>0,
+         "straight or opposed turns did not produce distinct signed travel");
+    order(Action::Stop,{});g.step(SimulationStep);const auto parked=g.pose(u);
+    need(parked.travelPhase==u.travelPhase&&len(parked.treadBias-u.treadBias)<.00001f,"stopped belts crept");
+    // A newly collapsed beam occupies the swept clearance, not the ground.
+    const int x=int(u.pos.x*BrickEdge),z=int(u.pos.z*BrickEdge);
+    for(int dz=-9;dz<=9;++dz)for(int dx=-9;dx<=9;++dx)g.world.set(x+dx,22,z+dz,Mat::Concrete);
+    need(len(tick({0,4}))==0&&len(u.pos-parked.pos)==0,"rejected stride wound a belt");
+    // Restore a hovering aircraft into the same live controller for departure.
+    u.kind=Kind::Heli;u.y=10;u.yaw=u.motion=u.driveBlend=u.turnBlend=0;
+    order(Action::Move,{4,0});g.step(SimulationStep);
+    const auto flying=g.pose(u);const float frozen=g.presentationTime();
+    need(u.pos.x>u.previous.pos.x&&flying.discDrive.x>flying.driveBlend&&std::abs(flying.discDrive.z)<.001f,
+         "head did not lead cabin on actual sideways departure");
+    g.step(0);need(g.presentationTime()==frozen&&len(g.pose(u).discDrive-flying.discDrive)==0,"paused head advances");
+    order(Action::Stop,{});g.step(2);need(len(g.pose(u).discDrive)==0,"halted head kept its translating lean");
+    out<<"  Accepted tread distances (L/R): straight "<<straight.x<<"/"<<straight.z<<", right "<<right.x<<"/"<<right.z
+       <<", left "<<left.x<<"/"<<left.z<<"; bridge rejection and pause held.\n";
+}
 } // namespace
 bool rosterPose(std::ostream& out){
     int kind=0,faction=0;
@@ -456,13 +626,16 @@ bool rosterPose(std::ostream& out){
         Atlas atlas;
         for(faction=0;faction<int(Faction::Count);++faction)for(kind=0;kind<int(Kind::Count);++kind){
             auto k=Kind(kind);auto f=Faction(faction);
+            if(k==Kind::Tank||k==Kind::Artillery)pairedGear(k,f);
             if(k==Kind::Tank&&f==Faction::NATO){need(studioTankRig()!=nullptr,"original M1 unavailable");continue;}
             auto* rig=rosterRig(k,f);need(rig,"required source kit absent");
+            if(k==Kind::Heli)rotorEnvelope(atlas,*rig,f);
             if(afx::infantry(k)){
                 need(joint(*rig,J::Foot)&&joint(*rig,J::Head),"figure lacks independent boots or head");
                 if(k==Kind::Rifle&&f==Faction::NATO){stations(atlas,*rig);stoppedAtWall(atlas,*rig);survivorKit(*rig);}
             }else vehicles(atlas,k,f,*rig);
         }
+        acceptedMotion(out);
         slope(atlas);
         independentMounts(atlas,out);plantedStride(atlas,out);
         remains(atlas);

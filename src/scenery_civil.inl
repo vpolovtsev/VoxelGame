@@ -126,28 +126,52 @@ void roadsideCar(Painter& p,bool wreck,uint32_t seed) {
     p.box(-width+.096f,.165f,nose-.126f,width-.096f,.282f,nose+.02f,soot);
 }
 
-void busStop(Painter& p) {
+void busStop(Painter& p,uint32_t seed) {
     constexpr Mat steel=Mat::Steel,blue=Mat::MarkBlue;
     for(float x:{-1.025f,1.025f}) {
         p.box(x-.145f,-.25f,-.55f,x+.145f,.12f,-.24f,Mat::Concrete);
-        p.pole({x,.08f,-.395f},{x,1.66f,-.395f},.10f,steel);
-        p.pole({x,1.31f,-.395f},{x,1.73f,.38f},.093f,steel);
+        formedBar(p,{x,.87f,-.395f},{.10f,.79f,.10f},{.5f,1,.5f},steel);
+        civilPanel(p,{x,1.52f,-.0075f},{.092f,0,0},{0,.080f,0},{0,.21f,.3875f},
+                   steel,CivicInk::None,{.5625f,.625f,1});
     }
     p.box(-1.015f,.36f,-.49f,.98f,1.53f,-.33f,Mat::Glass);
     p.box(-1.11f,.38f,-.38f,-.95f,1.49f,.26f,Mat::Glass);
-    p.box(-1.10f,.28f,-.525f,1.10f,.435f,-.294f,steel);
+    formedBar(p,{0,.358f,-.405f},{1.10f,.079f,.108f},{1,.625f,.625f},steel);
+    formedBar(p,{0,1.50f,-.397f},{1.085f,.081f,.088f},{1,.5625f,.625f},steel);
     // Sloping sheet drains behind the bench. Header and separate route flag
     // face the kerb; leave enough headroom and a genuinely open boarding side.
-    civilPanel(p,{0,1.72f,-.005f},{1.17f,0,0},{0,.078f,0},{0,.085f,.60f},Mat::RoofSheet);
-    p.box(-1.17f,1.66f,.46f,1.17f,1.83f,.61f,blue,Painter::Ink::Transit);
-    for(float x:{-.58f,.48f})p.box(x-.105f,-.19f,-.26f,x+.105f,.35f,.055f,steel);
-    p.box(-.83f,.31f,-.28f,.74f,.465f,.125f,Mat::Wood);
-    p.box(-.83f,.455f,-.31f,.74f,.695f,-.15f,Mat::Wood);
-    p.pole({1.52f,-.26f,.17f},{1.52f,1.62f,.17f},.091f,steel);
-    p.box(1.33f,.78f,.03f,1.71f,.96f,.19f,steel);
-    p.box(1.305f,1.39f,.098f,1.735f,1.80f,.255f,blue);
-    p.box(1.385f,1.48f,.24f,1.655f,1.635f,.37f,Mat::MarkGold,Painter::Ink::Bus);
-    p.box(1.36f,.735f,.10f,1.68f,1.155f,.25f,Mat::RoofSheet,Painter::Ink::Timetable);
+    civilPanel(p,{0,1.72f,-.005f},{1.17f,0,0},{0,.078f,0},{0,.085f,.60f},Mat::RoofSheet,
+               CivicInk::None,{1,.6875f,1});
+    // Folded rear gutter; runoff is behind the bench, not over the reader.
+    formedBar(p,{0,1.625f,-.603f},{1.17f,.085f,.082f},{1,.8125f,.8125f},steel);
+    p.hull(ShellShape::backedBox({1,1,.25f}),{0,1.71f,.602f},{1.17f,0,0},
+           {0,.084f,0},{0,0,.089f},blue,Painter::Ink::Transit);
+    // The raked legs continue up behind the two back slats. Each carries
+    // one cross-arm below the seat. No pedestal or full seat-width plinth.
+    for(float x:{-.58f,.48f}){
+        formedBar(p,{x,.020f,-.165f},{.119f,.078f,.113f},{1,.3125f,1},steel);
+        p.hull(ShellShape::backedBox({.5f,1,.5f}),{x,.31f,-.232f},{.087f,0,0},
+               {0,.435f,-.071f},{0,0,.088f},steel);
+        formedBar(p,{x,.352f,-.045f},{.084f,.078f,.224f},{.5625f,.375f,1},steel);
+    }
+    for(float z:{-.186f,-.025f,.136f})
+        formedBar(p,{-.045f,.398f,z},{.785f,.074f,.079f},{1,.25f,.6875f},Mat::Wood);
+    for(float y:{.550f,.709f})
+        p.hull(ShellShape::backedBox({1,.6875f,.25f}),{-.045f,y,-.236f-.16f*(y-.55f)},
+               {.785f,0,0},{0,.080f,-.013f},{0,0,.085f},Mat::Wood);
+    // Short return facing the kerb, clamped to the nose of the windscreen.
+    // A standing reader is out of the boarding gap and the pole timetable
+    // is still visible on the opposite end. No support across that gap.
+    formedBar(p,{-1.025f,.87f,.207f},{.093f,.825f,.093f},{.5f,1,.5f},steel);
+    printTray(p,{-.836f,1.015f,.266f},.624f,.832f,
+              (mix(seed)&1u)?StreetPrint::Market:StreetPrint::Ferry,steel);
+    // Enamel flag and timetable are single slim plates on the same mast.
+    // Keep the pictogram, not a second block attached to the flag's face.
+    formedBar(p,{1.52f,.707f,.146f},{.094f,.907f,.094f},{.3125f,1,.3125f},steel);
+    p.hull(ShellShape::backedBox({1,1,.1875f}),{1.52f,1.57f,.186f},{.182f,0,0},
+           {0,.125f,0},{0,0,.089f},Mat::MarkGold,Painter::Ink::Bus);
+    p.hull(ShellShape::backedBox({1,1,.25f}),{1.52f,.945f,.186f},{.16f,0,0},
+           {0,.210f,0},{0,0,.089f},steel,Painter::Ink::Timetable);
 }
 
 void refuse(Painter& p,Dice& rng) {

@@ -239,6 +239,7 @@ struct Renderer::Impl {
  std::vector<Part> parts;std::vector<uint32_t> scratch;std::vector<CachedEmitter> active;std::vector<Emitter> opaque,translucent,shots;
  const World* source=nullptr;uint64_t generation=0,surfaceVersion=0,visionRevision=0;float lastTime=0,leafCredit=0;uint32_t leafRng=1;int width=0,height=0,shadowSize=0;std::string adapterName;
  bool warpDevice=false;int sceneWidth=0,sceneHeight=0,activeSampling=-1;
+#include "renderer_mirror.inl"
  ~Impl(){if(completed)CloseHandle(completed);}
  void create(HWND window,int w,int h){
   ComPtr<IDXGIFactory1> factory;check(CreateDXGIFactory1(IID_PPV_ARGS(&factory)),"Create DXGI factory");
@@ -283,6 +284,7 @@ struct Renderer::Impl {
   {auto b=shaderCode("coverCS");check(dev->CreateComputeShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&coverCS),"coverCS");}
   createSurfaceFill();
   auto model=vs("modelVS",modelVS);vs("castVS",castVS);ps("modelPS",modelPS);
+  vs("mirrorVS",mirrorVS);ps("mirrorPS",mirrorPS);mirrorCB=constants(dev.Get(),sizeof(F4));
   D3D11_INPUT_ELEMENT_DESC modelFields[]={
    vertex("POSITION",DXGI_FORMAT_R32G32B32_FLOAT,0),vertex("NORMAL",DXGI_FORMAT_R32G32B32_FLOAT,12),vertex("TEXCOORD",DXGI_FORMAT_R32G32_FLOAT,24),vertex("OCCLUSION",DXGI_FORMAT_R32_FLOAT,32),
    field("AX",DXGI_FORMAT_R32G32B32A32_FLOAT,0,1),field("AY",DXGI_FORMAT_R32G32B32A32_FLOAT,16,1),field("AZ",DXGI_FORMAT_R32G32B32A32_FLOAT,32,1),
@@ -514,11 +516,15 @@ struct Renderer::Impl {
           {side,float(occupiedHeight),float(g.config.biome),g.air.temperature},pack(right,extent),pack(up,parts.empty()&&!paperCount?0.f:1.f/(maxZ-minZ)),pack(center,c.span/height),
           {uint32_t(g.world.size+2)/3,v.screen==Screen::Setup?0u:1u<<g.players[0].team,1.f/sceneWidth,roadRefs.logical?1.f:0.f},{},fieldOptics(solar,cloud)};
  }
- void models(const Game& g,const View& v,float t,const Footprint& visible,V3 light){
+ void models(const Game& g,const View& v,float t,const Footprint& visible,V3 light,bool reflected){
   parts.clear();int myTeam=g.players.empty()?0:g.players[0].team;
   // A low moving light can put a flyer's shadow on screen while the flyer is
   // off camera. Test its swept projection down to the lowest possible ground.
-  auto inFrame=[&](V3 p,float radius=4.f){return v.shadows?visible.crosses(p,p-light*((p.y+radius)/light.y),radius):visible.covers(p,radius);};
+  const V3 back=v.camera.back(),reflection={-back.x,back.y,-back.z};
+  auto inFrame=[&](V3 p,float radius=4.f){
+   return visible.covers(p,radius)||(v.shadows&&visible.crosses(p,p-light*((p.y+radius)/light.y),radius))
+          ||(reflected&&visible.crosses(p,p-reflection*10.f,radius));
+  };
   const bool preview=v.screen==Screen::Setup;
   for(const Unit& u:g.units){
    if(u.hp<=0)continue;
@@ -756,13 +762,23 @@ struct Renderer::Impl {
   const bool changedIntel=g.visionRevision!=visionRevision;
   bool fresh=sync(g);const float simulationTime=g.presentationTime();float t=v.screen==Screen::Setup?v.realTime:simulationTime;float elapsed=fresh?0:v.screen==Screen::Setup?dt:std::max(0.f,t-lastTime);lastTime=t;
   const SolarLight solar=solarAt(simulationTime,g.config.startHour);
-  Footprint visible(v.camera,float(width)/height);models(g,v,t,visible,solar.direction);effects(g,v,t,elapsed,visible);
+  Footprint visible(v.camera,float(width)/height);const F4 mirrorView=mirrorSettings(v.camera);
+  models(g,v,t,visible,solar.direction,mirrorView.z>0);effects(g,v,t,elapsed,visible);
   preparePaper(g,v,visible,solar.direction);
   FrameCB f=frame(g,v,t,solar);f.activity=collectActivityLights(g,v,translucent);
   ctx->UpdateSubresource(cb.Get(),0,nullptr,&f,0,0);Buffer* c=cb.Get();ctx->VSSetConstantBuffers(0,1,&c);ctx->PSSetConstantBuffers(0,1,&c);
   ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);ctx->OMSetBlendState(nullptr,nullptr,~0u);ctx->OMSetDepthStencilState(writeDepth.Get(),0);
   mark(1);
   if(v.shadows&&(!parts.empty()||paperCount)){auto vp=viewport(shadowSize,shadowSize);ctx->RSSetViewports(1,&vp);ctx->OMSetRenderTargets(0,nullptr,sunDepth.Get());ctx->ClearDepthStencilView(sunDepth.Get(),D3D11_CLEAR_DEPTH,1,0);drawParts(castVS.Get(),nullptr);drawPaper(true);}
+  // Unbind the solar DSV before sampling it from the secondary mesh view.
+  ctx->OMSetRenderTargets(0,nullptr,nullptr);
+  SRV* views[47]={directory.view.Get(),payload.bank[0].view.Get(),surface.view.Get(),sunView.Get(),vision.view.Get(),surveyDirectory.view?surveyDirectory.view.Get():directory.view.Get(),photoBase.Get(),photoDetail.Get(),liveLand.view.Get(),surveyLand.view?surveyLand.view.Get():liveLand.view.Get(),skylight.Get(),livery.Get(),roadBins.view.Get(),roadRefs.view.Get(),roadMarks.view.Get(),shellShapes.view.Get(),shellHeads.view.Get(),shellLinks.view.Get(),shellLossHeads.view.Get(),shellLoss.bank[0].view.Get(),surveyLossHeads.view.Get(),shellBlocks.view.Get(),importPaint.Get(),importDetail.Get(),surveySnow.view.Get()};
+  views[45]=reliefBoxes.view.Get();
+  static_assert(RawPool::Banks==10);
+  for(size_t i=1;i<RawPool::Banks;++i){views[26+i]=payload.bank[i].view.Get();views[35+i]=shellLoss.bank[i].view.Get();}
+  Buffer* banks=bankCB.Get();ctx->PSSetConstantBuffers(3,1,&banks);ctx->CSSetConstantBuffers(3,1,&banks);
+  ctx->PSSetShaderResources(0,UINT(std::size(views)),views);ID3D11SamplerState* samplers[]={sunSampler.Get(),photoSampler.Get(),resolveSampler.Get()};ctx->PSSetSamplers(0,3,samplers);
+  drawMirror(mirrorView);views[46]=mirrorView.z>0&&!parts.empty()?mirror.scene.Get():nullptr;
   mark(2);
   const bool checker=bool(samples[0].color);
   if(checker){
@@ -785,13 +801,6 @@ struct Renderer::Impl {
   auto& raw=checker?samples[phase]:terrain;auto vp=viewport(checker?sceneWidth/2:sceneWidth,sceneHeight);
   ctx->RSSetViewports(1,&vp);auto* target=raw.colorTarget.Get();ctx->OMSetRenderTargets(1,&target,raw.depthTarget.Get());
   ctx->OMSetDepthStencilState(replaceDepth.Get(),0);
-  // t25..26 belong to the mark window; t27..35 and t36..44 are spill banks.
-  SRV* views[46]={directory.view.Get(),payload.bank[0].view.Get(),surface.view.Get(),sunView.Get(),vision.view.Get(),surveyDirectory.view?surveyDirectory.view.Get():directory.view.Get(),photoBase.Get(),photoDetail.Get(),liveLand.view.Get(),surveyLand.view?surveyLand.view.Get():liveLand.view.Get(),skylight.Get(),livery.Get(),roadBins.view.Get(),roadRefs.view.Get(),roadMarks.view.Get(),shellShapes.view.Get(),shellHeads.view.Get(),shellLinks.view.Get(),shellLossHeads.view.Get(),shellLoss.bank[0].view.Get(),surveyLossHeads.view.Get(),shellBlocks.view.Get(),importPaint.Get(),importDetail.Get(),surveySnow.view.Get()};
-  views[45]=reliefBoxes.view.Get();
-  static_assert(RawPool::Banks==10);
-  for(size_t i=1;i<RawPool::Banks;++i){views[26+i]=payload.bank[i].view.Get();views[35+i]=shellLoss.bank[i].view.Get();}
-  Buffer* banks=bankCB.Get();ctx->PSSetConstantBuffers(3,1,&banks);ctx->CSSetConstantBuffers(3,1,&banks);
-  ctx->PSSetShaderResources(0,UINT(std::size(views)),views);ID3D11SamplerState* samplers[]={sunSampler.Get(),photoSampler.Get(),resolveSampler.Get()};ctx->PSSetSamplers(0,3,samplers);
   bindImprints(g,v,visible,t);
   lastSceneBytes=sceneBytes;sceneBytes=0;
   // Both pools were synchronized above, including records allocated by the

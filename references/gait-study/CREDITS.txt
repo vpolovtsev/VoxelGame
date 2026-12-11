@@ -1,0 +1,20 @@
+GEAR IN MOTION — observational plates, not game assets
+
+Hike with NASA (2026 GEMx field work, Mojave Desert, California), released June 16, 2026. Source: NASA / Scientific Visualization Studio, ID 15045. Producer Katie Jepson (eMITS); project support Sally Younger (NASA/JPL). Publisher's film, credits and original download:
+https://svs.gsfc.nasa.gov/15045/
+https://svs.gsfc.nasa.gov/vis/a010000/a015000/a015045/GEMx_Final_Hike.mp4
+
+NASA permits factual educational/informational use with acknowledgment, subject to the agency's media guidelines; no agency endorsement is implied. This study is not promotional artwork. No emblems, likenesses, dialogue, soundtrack or pixels are used by the game. In particular the separately credited Universal Production Music is NOT redistributed.
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+Local adaptation: gemx-steps.jpg is eight crops of successive moments within ONE continuous shot of the same person walking uphill. Left to right, top to bottom. Frames 1191, 1197, 1203, 1209, 1215, 1221, 1227, 1233 of the Commons 1080p VP9 rendition (30 frames/s); displayed times are the decoder's actual presentation timestamps. Crop: top 608 x 668 of each 608 x 1080 frame, resized and arranged with timestamp and credit; no interpolation, redrawing or retiming. Rendition record:
+https://commons.wikimedia.org/wiki/File:2026_GEMx_Field_Work_(SVS15045_-_Hike).webm
+
+39.71–40.31 s: follow the near walker's left shoe. Its sole is visible behind, the knee folds and then the shoe drops out of view onto the slope. The other leg is under the load. 40.31–40.91 s: the other heel peels away, that sole turns toward the camera and then disappears as the legs pass. The lower bag sits across the trouser waistband, not in line with either shin; watch the gap between the outside elbow and the bag change shape. 41.11 s: the first sole shows again. The body stays inclined rather than rocking through the full leg arc. The moving camera, slope and unknown load rule out inferring speed, load mass or a prescribed step length.
+
+Halt contrast: Old Noto Hike, recreational group at Noto Antica, Sicily. U.S. Navy video by Mass Communication Specialist 2nd Class Richard E. Anglin, AFN Sigonella, via DVIDS. Video ID 988658; VIRIN 251129-N-AH435-1001. The primary publisher labels it PUBLIC DOMAIN subject to the linked usage conditions. Linked only; no audio or frames from this film are redistributed. The appearance of US Department of Defense visual information does not imply or constitute DoD endorsement.
+https://www.dvidshub.net/video/988658/old-noto-hike
+https://www.dvidshub.net/about/copyright
+03.50–04.75 s: as the camera pans, the nearest hikers remain standing with both feet beneath them. One keeps a raised hand while the person in the middle faces away with arms down; the line of shoulders need not follow the belt or both shoes. This is a rest observation, not footage of those particular people starting or stopping.
+
+In Fieldglass: compare the five people in fieldwalk/02b-inspection-open.bmp with their first strides (03-first-strides.bmp) at the same inspection zoom. Look for a compact opening stance, different arm silhouettes and a first shoe actually passing the planted shoe. At command zoom individual palms are too small to judge; compare the opening silhouette and its shadow, not an isolated gloved finger. Heel locations are taken from game travel and fixed-tick marks, not the video's timings.
