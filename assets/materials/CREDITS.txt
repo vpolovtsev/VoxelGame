@@ -1,0 +1,160 @@
+FIELDGLASS | PHOTOGRAPHIC SURFACE LIBRARY
+
+Slices 00–17 are derivatives of tiling PBR surface captures. Each uses the
+source's base color, DirectX normal, roughness and ambient-occlusion maps from
+the same capture. Wreck metal (color slice 18 only) is credited separately below.
+
+Slice  Surface     Original and creator(s)                          Tile width
+00     Turf        Ground 037 — ambientCG (Lennart Demes)                 2.1 m
+                   https://ambientcg.com/a/Ground037
+                   Woodland turf and moss; listed as Surface Photogrammetry.
+01     Earth       Farm Soil — Amal Kumar                               2.0 m
+                   https://polyhaven.com/a/farm_soil
+02     Sand        Sand 01 — Rob Tuytel                                 1.5 m
+                   https://polyhaven.com/a/sand_01
+03     Rock        Rock Boulder Dry — Dimitrios Savva (photography),    1.8 m
+                   Rico Cilliers (processing)
+                   https://polyhaven.com/a/rock_boulder_dry
+04     Asphalt     Asphalt 02 — Rob Tuytel                              3.0 m
+                   https://polyhaven.com/a/asphalt_02
+05     Concrete    Concrete Wall 009 — Charlotte Baglioni               1.8 m
+                   https://polyhaven.com/a/concrete_wall_009
+06     Brick       Brick Wall 005 — Dimitrios Savva (photography),     1.44 m
+                   Dario Barresi (processing)
+                   https://polyhaven.com/a/brick_wall_005
+07     Boards      Weathered Brown Planks — Dimitrios Savva             1.8 m
+                   (photography), Rico Cilliers (processing)
+                   https://polyhaven.com/a/weathered_brown_planks
+08     Bark        Pine Bark — Dimitrios Savva                          2.0 m
+                   https://polyhaven.com/a/pine_bark
+09     Metal       Metal Plate 02 — Rob Tuytel                          2.0 m
+                   https://polyhaven.com/a/metal_plate_02
+10     Snow        Snow 014 — ambientCG (Lennart Demes)           not supplied
+                   https://ambientcg.com/a/Snow014
+                   Soft, lightly icy snow; listed as Surface Photogrammetry.
+11     Roof        Grey Roof Tiles 02 — Rob Tuytel                      1.5 m
+                   https://polyhaven.com/a/grey_roof_tiles_02
+12     Meadow      Grass Ground — Charlotte Baglioni                   2.51 m
+                   https://polyhaven.com/a/grass_ground
+                   Dense fine blades, tufts and worn turf. Cool-season variant
+                   of the warmer source, not the mossy woodland turf in slot 00.
+13     Duff        Forest Leaves 04 — Rob Tuytel                        1.5 m
+                   https://polyhaven.com/a/forest_leaves_04
+                   Dry fallen leaves, needles, twigs and woodland debris.
+14     Stubble     Withered Grass — Charlotte Baglioni                 2.0 m
+                   https://polyhaven.com/a/withered_grass
+                   Pale dead grass, straw and patches of exposed soil.
+15     Gravel      Ganges River Pebbles — Amal Kumar                  2.16 m
+                   https://polyhaven.com/a/ganges_river_pebbles
+                   Pale and charcoal rounded river stones in sand and grit.
+16     Plaster     Painted Plaster Wall — Amal Kumar                   2.0 m
+                   https://polyhaven.com/a/painted_plaster_wall
+                   Worn, lightly stained exterior finish.
+17     Sheet roof  Worn Corrugated Iron — Dimitrios Savva               1.8 m
+                   (photography), Jenelle van Heerden (processing)
+                   https://polyhaven.com/a/worn_corrugated_iron
+                   Galvanized roofing sheets with old, peeling paint.
+
+LICENSE EVIDENCE
+The eighteen PBR sources listed above are licensed CC0 1.0 Universal.
+Poly Haven's asset license covers textures and permits modification and
+redistribution, including inclusion in a commercial product:
+  https://polyhaven.com/license
+ambientCG licenses the downloadable assets CC0 and explicitly permits bundling
+raw files in games:
+  https://docs.ambientcg.com/license/
+  https://docs.ambientcg.com/legal/ (publisher)
+License/deed: https://creativecommons.org/publicdomain/zero/1.0/
+Full legal text accompanies this library in CC0-1.0.txt (SPDX text copy from
+https://github.com/spdx/license-list-data/blob/main/text/CC0-1.0.txt).
+No preview artwork, logos, example renders or author portraits are included.
+
+TRANSFORMS AND SAMPLING (PBR slices 00–17)
+- Lossless 1024 x 1024 PNG source maps from masters available at 8K or 16K.
+  The entire source tile is used without crops, mirroring or rescaling. The
+  published Diffuse/Color map supplies albedo. We do not multiply it by AO,
+  normal shading, specular highlights or roughness. Only two tiles are graded:
+  #12 uses linear RGB gains (0.58, 1.20, 1.44) for cool-season green; #15 uses
+  (1.45, 1.42, 1.36) for a lighter dry bank. Both clip at 1 before mip filtering;
+  the scans retain their original spatial and color variation.
+- albedo.dds: BC7_UNORM_SRGB; RGB base color, opaque A. Sample through the
+  typed sRGB array view with wrap addressing; the hardware returns linear RGB.
+  Mips average the original colors in linear light and re-encode to sRGB.
+- detail.dds: BC7_UNORM (never sRGB). RG encodes tangent-space DirectX normal
+  XY, signed XY = 2*RG-1; Z = sqrt(saturate(1-dot(XY,XY))). The DX source is
+  not green-flipped. Use tangent/bitangent for increasing projected U/V. B is
+  perceptual roughness (not smoothness or metallic). A is cavity/AO (1=open),
+  not transparency. This is an independent four-channel map, never premultiplied.
+- Normalize source normals, average their signed XYZ vectors and renormalize
+  when encoding each mip. Roughness is filtered in squared-roughness space and
+  square-rooted for storage; occlusion is averaged linearly. Mips use a 2x2
+  box, down to 1x1; small sub-block mips repeat to fill one BC7 block. Color
+  uses the encoder's slow BC7 profile, data uses the four-channel alpha_slow
+  profile. Original height, metallic and other optional maps are not baked in.
+- The two PBR files contain 18 slices x 11 mips each; each DDS is 25,166,452
+  bytes. Wreck metal extends only the immutable color array; the original
+  cloud layer extends only the detail array. Both use slot 18 independently.
+  No runtime decoding, mip generation, download or fallback texture.
+
+PHOTO-DERIVED WRECK METAL — CC BY 3.0 (not CC0)
+wreck-metal.dds, base-color slice 18 (opaque sRGB, approx. 1.72 m per tile).
+Adapted from “A burnt-out car at Kinglake after the 'Black Saturday' bushfires”
+by Nick Pitsas, CSIRO. Credit: Nick Pitsas / CSIRO, ScienceImage 10659.
+Record: http://www.scienceimage.csiro.au/image/10659
+Source: https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10659_A_burntout_car_at_Kinglake_after_the_Black_Saturday_bushfires.jpg
+Licensed under Creative Commons Attribution 3.0 Unported:
+https://creativecommons.org/licenses/by/3.0/
+Changes: rectified clean bonnet, front wing and door patches; corrected
+illumination and exposure in linear RGB; quilted rotated patches across both
+tile edges using photographed flake coverage; linear-light mips compressed to BC7. This is an
+adaptation, not the original photograph. No endorsement is implied. The four
+Beige Alert comparison photographs contribute no pixels to the game materials.
+Offline rebuild from the repository root and the same Python environment below:
+  py -3.14 -B tools\materials\bake_wreck_metal.py
+Add --preview <folder> to decode the cooked 1024, 512 and 128 px mips to PNG.
+The bake pins the original JPEG by SHA-256; original file and rights links in
+references/field-realism/wrecks/SOURCES.md.
+
+ORIGINAL AIRBORNE VOLUMES
+plumes.dds is original Fieldglass artwork, not a photograph or third-party
+particle pack. Editable source: tools/materials/bake_plumes.py. Independent
+seeded volume lobes roll through a moving 3D density field. Forty depth
+samples per texel integrate transmitted light and front depth. The atlas holds
+two sequences of eight 256-pixel frames (four columns). Each frame retains
+an empty guard texel at every playback mip. Linear BC7 alpha stores half the
+integrated optical depth; RGB stores the projected normal XY and fold exposure
+multiplied by alpha, recovered only after filtering and interpolation between
+frames. No fixed light direction or colour is baked in. File
+size is 1,398,276 bytes; the SHA-256 is locked in sources.json.
+
+REPRODUCTION
+sources.json records the exact source IDs, author roles, licenses, tile sizes
+where published, source filenames/URLs or ZIP members, byte counts and SHA-256
+hashes. Poly Haven entries also give the publisher MD5 and listing URL. The
+manifest locks both finished arrays and the 3,184-byte self-test reference.
+That reference stores the checksum of each compressed mip and independent
+source-domain property means at 64 texels per mip; the D3D self-test compares
+actual decoded samples, not just filenames or the DDS header.
+
+From the project root on Windows x64, use an installed Python with Pillow
+11.3.0, NumPy 2.2.6, and ispc_texcomp 1.0.1 (MIT, Rudolf Kolbe; bindings for
+Intel ISPCTextureCompressor). None are runtime dependencies or game assets.
+For example, with a preinstalled Python 3.13 and PowerShell, keep all downloaded
+packages, temporary files and the source cache inside the project:
+
+  $w = Join-Path $PWD '.cache\material-import'
+  New-Item -Force -ItemType Directory "$w\tmp", "$w\packages" | Out-Null
+  $env:TEMP = $env:TMP = $env:TMPDIR = "$w\tmp"
+  $env:PYTHONDONTWRITEBYTECODE = '1'
+  py -3.13 -B -m pip --disable-pip-version-check install --no-cache-dir --no-compile --only-binary=:all: --target "$w\packages" Pillow==11.3.0 numpy==2.2.6 ispc_texcomp==1.0.1
+  py -3.13 -B tools\materials\import_materials.py --download
+
+If the sources are already in .cache/material-import/cache, omit --download
+for an entirely offline import. Cached, downloaded and generated data must match
+the manifest; changed source URLs cannot silently substitute different artwork.
+
+For the original smoke/dust layer, run the following in the same local
+environment (the shipped bake used installed Python 3.14 and NumPy 2.2.6):
+  py -3.14 -B tools\materials\bake_plumes.py
+The materials check samples both animated sequences on D3D, including their
+optical mass, transparent borders, rolling motion, fold lighting and mips.

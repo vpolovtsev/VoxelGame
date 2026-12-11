@@ -1,0 +1,1117 @@
+{
+  "format": "FGR2",
+  "sha256": "e493b0a29bac87b87c8cfc5c0db25013a23e415db3b0c1b5f1a226e761c807aa",
+  "resources": {
+    "rigs": 28,
+    "mounts": 352,
+    "ranges": 323,
+    "vertices": 310661,
+    "indices": 678987,
+    "material_pages": 24,
+    "bytes": 56694914
+  },
+  "recipe": "python -B tools/roster/cook.py",
+  "changes": "Preserved prepared exterior scenes and material charts; packed, quantized and budgeted each articulated node. Kept the painted sides of creases facing out after fitting each rigid part to game proportions. Separated the painted tank roof stations from their turret skins. Fitted faction marking sockets to the exposed cooked vehicle skin. The Russian tank and NATO helicopter use editable Blender workshop exteriors.",
+  "base_atlas": "NATO Tank remains the Goyko studio assembly. See atlas.CREDITS.txt.",
+  "assignments": [
+    {
+      "kind": "Rifle",
+      "faction": "NATO",
+      "depiction": "NATO rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/nato-field.glb",
+      "rig": 24,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "Rifle",
+      "faction": "China",
+      "depiction": "China rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/china-field.glb",
+      "rig": 25,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "Rifle",
+      "faction": "Russia",
+      "depiction": "Russia rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/russia-field.glb",
+      "rig": 26,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "Rifle",
+      "faction": "Iran",
+      "depiction": "Iran rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/iran-field.glb",
+      "rig": 27,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "AntiTank",
+      "faction": "NATO",
+      "depiction": "NATO support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/nato-field.glb",
+      "rig": 24,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "AntiTank",
+      "faction": "China",
+      "depiction": "China support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/china-field.glb",
+      "rig": 25,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "AntiTank",
+      "faction": "Russia",
+      "depiction": "Russia support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/russia-field.glb",
+      "rig": 26,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "AntiTank",
+      "faction": "Iran",
+      "depiction": "Iran support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "credits": [
+        "infantry/britdawgmasterfunk-rts-mercenaries-1",
+        "infantry/liam3d-rucksack"
+      ],
+      "asset": "references/asset-library/roster/infantry/iran-field.glb",
+      "rig": 27,
+      "parts": 17,
+      "rest_triangles": 3992
+    },
+    {
+      "kind": "Tank",
+      "faction": "China",
+      "depiction": "T98 Main Battle Tank by Risama; Chinese family stand-in for Type 99A, not the A variant.",
+      "credits": [
+        "ground/type98"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/type98.glb",
+      "rig": 0,
+      "parts": 41,
+      "rest_triangles": 16786
+    },
+    {
+      "kind": "Tank",
+      "faction": "Russia",
+      "depiction": "Authored T-90 family exterior, not a verified T-90A subvariant.",
+      "credits": [
+        "ground/t90"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/workshop/t90.glb",
+      "rig": 1,
+      "parts": 30,
+      "rest_triangles": 16393
+    },
+    {
+      "kind": "Tank",
+      "faction": "Iran",
+      "depiction": "T-72 family exterior with a muted olive-sand finish over its original shaded maps. Family proxy for Karrar, not a Karrar model.",
+      "credits": [
+        "ground/t72"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/t72.glb",
+      "rig": 2,
+      "parts": 30,
+      "rest_triangles": 14993
+    },
+    {
+      "kind": "Artillery",
+      "faction": "NATO",
+      "depiction": "Belgian Lys memorial tracked howitzer scan; tracked box-turret class proxy for M109, variant unverified. Restored rolling gear from the T-90 art.",
+      "credits": [
+        "ground/lys",
+        "ground/t90"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/lys.glb",
+      "rig": 3,
+      "parts": 29,
+      "rest_triangles": 14993
+    },
+    {
+      "kind": "Artillery",
+      "faction": "China",
+      "depiction": "2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model.",
+      "credits": [
+        "ground/msta"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/msta-olive.glb",
+      "rig": 6,
+      "parts": 28,
+      "rest_triangles": 6409
+    },
+    {
+      "kind": "Artillery",
+      "faction": "Russia",
+      "depiction": "2S19 Msta-S exterior.",
+      "credits": [
+        "ground/msta"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/msta.glb",
+      "rig": 5,
+      "parts": 28,
+      "rest_triangles": 6409
+    },
+    {
+      "kind": "Artillery",
+      "faction": "Iran",
+      "depiction": "Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art.",
+      "credits": [
+        "ground/lys",
+        "ground/t90"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/lys-ochre.glb",
+      "rig": 4,
+      "parts": 29,
+      "rest_triangles": 14993
+    },
+    {
+      "kind": "Recon",
+      "faction": "NATO",
+      "depiction": "Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe.",
+      "credits": [
+        "drones/twinboom"
+      ],
+      "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
+      "rig": 19,
+      "parts": 2,
+      "rest_triangles": 928
+    },
+    {
+      "kind": "Recon",
+      "faction": "China",
+      "depiction": "Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller.",
+      "credits": [
+        "drones/wildfire"
+      ],
+      "asset": "references/asset-library/roster/drones/scout-vtail.glb",
+      "rig": 20,
+      "parts": 1,
+      "rest_triangles": 900
+    },
+    {
+      "kind": "Recon",
+      "faction": "Russia",
+      "depiction": "Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller.",
+      "credits": [
+        "drones/wildfire"
+      ],
+      "asset": "references/asset-library/roster/drones/scout-vtail.glb",
+      "rig": 20,
+      "parts": 1,
+      "rest_triangles": 900
+    },
+    {
+      "kind": "Recon",
+      "faction": "Iran",
+      "depiction": "Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe.",
+      "credits": [
+        "drones/twinboom"
+      ],
+      "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
+      "rig": 19,
+      "parts": 2,
+      "rest_triangles": 928
+    },
+    {
+      "kind": "Loiter",
+      "faction": "NATO",
+      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "credits": [
+        "drones/zephyr"
+      ],
+      "asset": "references/asset-library/roster/drones/loiter-delta.glb",
+      "rig": 21,
+      "parts": 4,
+      "rest_triangles": 476
+    },
+    {
+      "kind": "Loiter",
+      "faction": "China",
+      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "credits": [
+        "drones/zephyr"
+      ],
+      "asset": "references/asset-library/roster/drones/loiter-delta.glb",
+      "rig": 21,
+      "parts": 4,
+      "rest_triangles": 476
+    },
+    {
+      "kind": "Loiter",
+      "faction": "Russia",
+      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "credits": [
+        "drones/zephyr"
+      ],
+      "asset": "references/asset-library/roster/drones/loiter-delta.glb",
+      "rig": 21,
+      "parts": 4,
+      "rest_triangles": 476
+    },
+    {
+      "kind": "Loiter",
+      "faction": "Iran",
+      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "credits": [
+        "drones/zephyr"
+      ],
+      "asset": "references/asset-library/roster/drones/loiter-delta.glb",
+      "rig": 21,
+      "parts": 4,
+      "rest_triangles": 476
+    },
+    {
+      "kind": "FPV",
+      "faction": "NATO",
+      "depiction": "Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "credits": [
+        "drones/racing-duo"
+      ],
+      "asset": "references/asset-library/roster/drones/fpv-violet.glb",
+      "rig": 22,
+      "parts": 5,
+      "rest_triangles": 1965
+    },
+    {
+      "kind": "FPV",
+      "faction": "China",
+      "depiction": "Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "credits": [
+        "drones/racing-duo"
+      ],
+      "asset": "references/asset-library/roster/drones/fpv-ember.glb",
+      "rig": 23,
+      "parts": 5,
+      "rest_triangles": 1972
+    },
+    {
+      "kind": "FPV",
+      "faction": "Russia",
+      "depiction": "Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "credits": [
+        "drones/racing-duo"
+      ],
+      "asset": "references/asset-library/roster/drones/fpv-violet.glb",
+      "rig": 22,
+      "parts": 5,
+      "rest_triangles": 1965
+    },
+    {
+      "kind": "FPV",
+      "faction": "Iran",
+      "depiction": "Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "credits": [
+        "drones/racing-duo"
+      ],
+      "asset": "references/asset-library/roster/drones/fpv-ember.glb",
+      "rig": 23,
+      "parts": 5,
+      "rest_triangles": 1972
+    },
+    {
+      "kind": "Plane",
+      "faction": "NATO",
+      "depiction": "F-16 family; single-fin Falcon with the donor’s grey, amber and yellow-accented finish.",
+      "credits": [
+        "aviation/aviation-falcon"
+      ],
+      "asset": "references/asset-library/roster/aviation/falcon.glb",
+      "rig": 11,
+      "parts": 5,
+      "rest_triangles": 8428
+    },
+    {
+      "kind": "Plane",
+      "faction": "China",
+      "depiction": "J-10 slot: JAS 39 Gripen class proxy, not a Chengdu model. Single engine, forward canards, delta wing; fictional blue-grey finish.",
+      "credits": [
+        "aviation/aviation-gripen"
+      ],
+      "asset": "references/asset-library/roster/aviation/gripen.glb",
+      "rig": 12,
+      "parts": 3,
+      "rest_triangles": 17930
+    },
+    {
+      "kind": "Plane",
+      "faction": "Russia",
+      "depiction": "Su-27 Flanker family; one airframe extracted from the artist’s formation, retaining its twin fins and twin nacelles.",
+      "credits": [
+        "aviation/aviation-flanker"
+      ],
+      "asset": "references/asset-library/roster/aviation/flanker.glb",
+      "rig": 13,
+      "parts": 3,
+      "rest_triangles": 13814
+    },
+    {
+      "kind": "Plane",
+      "faction": "Iran",
+      "depiction": "F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained.",
+      "credits": [
+        "aviation/aviation-phantom"
+      ],
+      "asset": "references/asset-library/roster/aviation/phantom.glb",
+      "rig": 14,
+      "parts": 3,
+      "rest_triangles": 6408
+    },
+    {
+      "kind": "Heli",
+      "faction": "NATO",
+      "depiction": "AH-64 Apache family, four main blades, tandem cabin and tail wheel; artist’s olive exterior.",
+      "credits": [
+        "aviation/aviation-apache"
+      ],
+      "asset": "references/asset-library/roster/aviation/workshop/apache.glb",
+      "rig": 15,
+      "parts": 3,
+      "rest_triangles": 8916
+    },
+    {
+      "kind": "Heli",
+      "faction": "China",
+      "depiction": "Z-10 slot: EC665 Tiger tandem-attack-helicopter class proxy, not a Chinese Z-10. Artist’s hand-painted camouflage and four-blade rotor.",
+      "credits": [
+        "aviation/aviation-tiger"
+      ],
+      "asset": "references/asset-library/roster/aviation/tiger.glb",
+      "rig": 16,
+      "parts": 3,
+      "rest_triangles": 8502
+    },
+    {
+      "kind": "Heli",
+      "faction": "Russia",
+      "depiction": "Mi-24 Hind family; broad fuselage, painted glazing and five-blade main rotor. No claim of a particular Russian subvariant.",
+      "credits": [
+        "aviation/aviation-hind"
+      ],
+      "asset": "references/asset-library/roster/aviation/hind.glb",
+      "rig": 17,
+      "parts": 3,
+      "rest_triangles": 8730
+    },
+    {
+      "kind": "Heli",
+      "faction": "Iran",
+      "depiction": "AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Skids and olive camouflage from the artist.",
+      "credits": [
+        "aviation/aviation-cobra"
+      ],
+      "asset": "references/asset-library/roster/aviation/cobra.glb",
+      "rig": 18,
+      "parts": 3,
+      "rest_triangles": 12532
+    },
+    {
+      "kind": "Jammer",
+      "faction": "NATO",
+      "depiction": "Humvee-family light truck carrying a separate licensed dish; fictional NATO signal-carrier fit.",
+      "credits": [
+        "ground/humvee",
+        "ground/dish"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/humvee-signal.glb",
+      "rig": 7,
+      "parts": 6,
+      "rest_triangles": 6851
+    },
+    {
+      "kind": "Jammer",
+      "faction": "China",
+      "depiction": "Pindad Komodo 4×4 command vehicle and separate licensed dish; Indonesian wheeled-carrier class proxy, not a PLA variant.",
+      "credits": [
+        "ground/komodo",
+        "ground/dish"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/komodo-signal.glb",
+      "rig": 8,
+      "parts": 6,
+      "rest_triangles": 7629
+    },
+    {
+      "kind": "Jammer",
+      "faction": "Russia",
+      "depiction": "Ural-4320-31 6×6 truck and separate licensed dish; fictional Russian signal-carrier fit.",
+      "credits": [
+        "ground/ural",
+        "ground/dish"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/ural-signal.glb",
+      "rig": 9,
+      "parts": 8,
+      "rest_triangles": 8441
+    },
+    {
+      "kind": "Jammer",
+      "faction": "Iran",
+      "depiction": "GAZ-66 4×4 cab-over truck and separate licensed dish; vehicle-class proxy, not an Iranian equipment variant.",
+      "credits": [
+        "ground/gaz",
+        "ground/dish"
+      ],
+      "asset": "references/asset-library/roster/ground/rigs/gaz-signal.glb",
+      "rig": 10,
+      "parts": 6,
+      "rest_triangles": 7135
+    }
+  ],
+  "credits": {
+    "aviation/aviation-apache": {
+      "title": "AH-64 Apache",
+      "author": "Araon",
+      "source": "https://sketchfab.com/3d-models/ah-64-apache-df0993ee21e74a759cd0519f6fc51cf8",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the authored main-rotor and tail-rotor assemblies. Converted the diffuse/specular material to rough PBR and made the transparent canopy an opaque shaded exterior; hidden cabin interior omitted. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility. Lifted the original olive paint while retaining its normal and occlusion maps. Fitted physical gaskets to the original tandem glazing, graded the panes, and added vent banks and side steps to the fixed cabin shell.",
+      "original": "references/asset-library/roster/aviation/originals/apache.glb",
+      "original_sha256": "45279ea9c9191c6cfaa949bd2546ebe0a8fcc817af09e69f01f7649419628363",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-124/df0993ee21e74a759cd0519f6fc51cf8.glb",
+      "creator_profile": "https://sketchfab.com/araon",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Araon (https://sketchfab.com/araon)",
+        "source": "https://sketchfab.com/3d-models/ah-64-apache-df0993ee21e74a759cd0519f6fc51cf8",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "AH-64 Apache"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/apache.json": "9b858eac1611b63a1bd8081866f56c583768b7229518913a6dc9029715ba5d78"
+      }
+    },
+    "aviation/aviation-cobra": {
+      "title": "Bell AH1 Cobra",
+      "author": "Shreyash",
+      "source": "https://sketchfab.com/3d-models/bell-ah1-cobra-ee0cee657d8b4ba8a9cd32e48159f367",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the modeled main blades and tail rotor from the body, kept the nonrotating mast support and landing skids fixed. Simplified the dense donor without replacing its exterior geometry or camouflage. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility.",
+      "original": "references/asset-library/roster/aviation/originals/cobra.glb",
+      "original_sha256": "a6c5d27a0f1635a9689589413a9b6dc7ac13de0667c3c0886c9198b714e79513",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-129/ee0cee657d8b4ba8a9cd32e48159f367.glb",
+      "creator_profile": "https://sketchfab.com/Shreyaxh",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Shreyash (https://sketchfab.com/Shreyash1)",
+        "source": "https://sketchfab.com/3d-models/bell-ah1-cobra-ee0cee657d8b4ba8a9cd32e48159f367",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Bell AH1 Cobra"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/cobra.json": "804f9c1bf72a9d45d6e17b83cab3a99980ab64d67226d1de9e7b96fb6c42251c"
+      }
+    },
+    "aviation/aviation-falcon": {
+      "title": "F-16 Fighter Jet",
+      "author": "iedalton",
+      "source": "https://sketchfab.com/3d-models/f-16-fighter-jet-d84491f443384ee488593cc6f0f0839e",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated both trailing-edge flaps and both tailplanes along existing component boundaries. Retained original authored material colors. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
+      "original": "references/asset-library/roster/aviation/originals/falcon.glb",
+      "original_sha256": "befc09d643bb534b2741f9b455e8216969bb07cbc9ca88796021d732f11dc711",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-033/d84491f443384ee488593cc6f0f0839e.glb",
+      "creator_profile": "https://sketchfab.com/iedalton",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "iedalton (https://sketchfab.com/iedalton)",
+        "source": "https://sketchfab.com/3d-models/f-16-fighter-jet-d84491f443384ee488593cc6f0f0839e",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "F-16 Fighter Jet"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/falcon.json": "911381f4b0c844230b3ab7c1719db8cde1eb5f6d061fa5771078a66c2915fd7f"
+      }
+    },
+    "aviation/aviation-flanker": {
+      "title": "Sukhoi Su-27 Flanker",
+      "author": "Abang Asyraaf (credited in original as Astral)",
+      "source": "https://sketchfab.com/3d-models/sukhoi-su-27-flanker-1ad34bf074b041ddb7416d011abc5aed",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Selected the central neutral aircraft, removed the four other formation aircraft and underwing accessories. Isolated both rear horizontal control surfaces at their roots, recolored the original camouflage in slate-blue shades and collapsed fine geometry.",
+      "original": "references/asset-library/roster/aviation/originals/flanker.glb",
+      "original_sha256": "45b69cd0c5e6f6c9fab4e20f4e84327b35cce8b395dfac25ed204e9d5a034fc5",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-101/1ad34bf074b041ddb7416d011abc5aed.glb",
+      "creator_profile": "https://sketchfab.com/AbgAsyraaf",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Astral (https://sketchfab.com/Astral_27)",
+        "source": "https://sketchfab.com/3d-models/sukhoi-su-27-flanker-1ad34bf074b041ddb7416d011abc5aed",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Sukhoi Su-27 Flanker"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/flanker.json": "d169c87afdee29ede88094e8cb8ef3f6affa8a5e85cfd2704ff67c9872e127da"
+      }
+    },
+    "aviation/aviation-gripen": {
+      "title": "JAS 39 Gripen",
+      "author": "Emanuelb",
+      "source": "https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Detached the two complete modeled foreplanes. Added local slate, steel and canopy material swatches to the source’s untextured neutral finish. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
+      "original": "references/asset-library/roster/aviation/originals/gripen.glb",
+      "original_sha256": "24984ca45f6d02b525f3a82955820a2bee783b2375a7a76ee5db0202c61c3e23",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-151/d0bd590a518643fd9780ac067737b7ab.glb",
+      "creator_profile": "https://sketchfab.com/Emanuelb",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Emanuelb (https://sketchfab.com/Emanuelb)",
+        "source": "https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "JAS 39 Gripen"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/gripen.json": "a4deb0f708efab3eeac4bf0e2ec796445f55fd053f7aed42e673a4c3a7db7fac"
+      }
+    },
+    "aviation/aviation-hind": {
+      "title": "Mi-24 Hind",
+      "author": "Duane's Mind",
+      "source": "https://sketchfab.com/3d-models/mi-24-hind-004d68143e1a4df88e136dbc0a05f181",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated both original rotors. Preserved authored wheel assemblies and covers in the fixed rest model, without importing the Wheels and Rotor animation clip. Rendered the artist’s original painted finish. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility.",
+      "original": "references/asset-library/roster/aviation/originals/hind.glb",
+      "original_sha256": "041289805cad6ac427a42db8c0029ef08814980c43ade2afa43c2e788309bba4",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-069/004d68143e1a4df88e136dbc0a05f181.glb",
+      "creator_profile": "https://sketchfab.com/duanesmind",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Duane's Mind (https://sketchfab.com/duanesmind)",
+        "source": "https://sketchfab.com/3d-models/mi-24-hind-004d68143e1a4df88e136dbc0a05f181",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Mi-24 Hind"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/hind.json": "eec4ed74dcf2669e1d0a709c2350cda7e1724469e8b5fd6cb8ac1ba4f3b4b4b9"
+      }
+    },
+    "aviation/aviation-phantom": {
+      "title": "Low-Poly F-4 Phantom FGR.2 (Free Download)",
+      "author": "Harri Jones",
+      "source": "https://sketchfab.com/3d-models/low-poly-f-4-phantom-fgr2-free-download-2d5150495ca2470f81a4d7b0256d276c",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated both original downturned tailplanes; applied a fictional olive, ochre and sand finish in place of the original RAF display colors, retaining the original UVs and surface detail. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
+      "original": "references/asset-library/roster/aviation/originals/phantom.glb",
+      "original_sha256": "a9465b69f7a83151e052cd17619b92ddf79471909985c22447e28dbf0af6f719",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-044/2d5150495ca2470f81a4d7b0256d276c.glb",
+      "creator_profile": "https://sketchfab.com/HarriJones23",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Harri Jones (https://sketchfab.com/HarriJones23)",
+        "source": "https://sketchfab.com/3d-models/low-poly-f-4-phantom-fgr2-free-download-2d5150495ca2470f81a4d7b0256d276c",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Low-Poly F-4 Phantom FGR.2 (Free Download)"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/phantom.json": "dcec5dbf87dcb1bfbed123fd3b29344503af82f08bb2eb24b910d10d04f3ada5"
+      }
+    },
+    "aviation/aviation-tiger": {
+      "title": "Tiger Helicopter Low Poly",
+      "author": "Dreyx",
+      "source": "https://sketchfab.com/3d-models/tiger-helicopter-low-poly-55890e9ec4cd4c6d82ea0ef9b4a50d11",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the authored rotors; retained the fixed tail support and original hand paint. Omitted seating behind the opaque shaded canopy. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
+      "original": "references/asset-library/roster/aviation/originals/tiger.glb",
+      "original_sha256": "f8c3e5d8bd02520e8274b6788db89a89da333976cff1431993cda233d8a397b9",
+      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-110/55890e9ec4cd4c6d82ea0ef9b4a50d11.glb",
+      "creator_profile": "https://sketchfab.com/Dreyx",
+      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
+      "embedded_notice": {
+        "author": "Dreyx (https://sketchfab.com/Dreyx)",
+        "source": "https://sketchfab.com/3d-models/tiger-helicopter-low-poly-55890e9ec4cd4c6d82ea0ef9b4a50d11",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Tiger Helicopter Low Poly"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/tiger.json": "47f66ca687ad9b14ec64f149e96ced96735b219bd40c072a182de7c7481dab5b"
+      }
+    },
+    "drones/racing-duo": {
+      "title": "Unlit racing Drones",
+      "author": "Pedro B. Goulart (Pebegou)",
+      "source": "https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Separated the two authored sport liveries from their staged scene, recovered neutral fit, retained the painted body and carbon UV charts in opaque PBR, omitted the transparent camera cover and subpixel hardware, reduced geometry and isolated four independently spinning propellers. No original animation distributed.",
+      "original": "references/asset-library/roster/drones/originals/racing-duo/original.glb",
+      "original_sha256": "167783758199e232b4a6ef9c5fb559a8bcc8fb1d27a51744b0bb0ab48c890d12",
+      "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-049/8dad3a7b70e14b8eac8db34e96006029.glb",
+      "rights_record": "originals/racing-duo/listing.json",
+      "embedded_notice": {
+        "author": "Pebegou (https://sketchfab.com/Pebegou)",
+        "source": "https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Unlit racing Drones"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/drones/originals/racing-duo/listing.json": "917db4d6db35791eaaa3a686a430cf3719d82325cc355da9e20ce0ca7c4bd549"
+      }
+    },
+    "drones/twinboom": {
+      "title": "UAV Low Poly",
+      "author": "Shivansh Singh (credited in the original GLB as DoobiDooba)",
+      "source": "https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Scaled and recentered for game presentation; retained the artist's twin-boom exterior, separate pusher, UVs and original base/normal/metallic-roughness maps, reduced map resolution. No original animation distributed.",
+      "original": "references/asset-library/roster/drones/originals/twinboom/original.glb",
+      "original_sha256": "5b3656cc3350a05fb5ad7efafce6adcf4aae43dc2419d9690de6d9bbd4027f00",
+      "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-087/5ab5afa6881646c082aa0171353316e8.glb",
+      "rights_record": "originals/twinboom/listing.json",
+      "embedded_notice": {
+        "author": "DoobiDooba (https://sketchfab.com/DoobiDooba)",
+        "source": "https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "UAV Low Poly"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/drones/originals/twinboom/listing.json": "a20b969d112d42d5a28a00ca367fa920fbcb30b3b83d09d7ef518e6753c005cd"
+      }
+    },
+    "drones/wildfire": {
+      "title": "Automated Wildfire Detecting Drone Model",
+      "author": "amadaraju",
+      "source": "https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Simplified and oriented the civilian survey shell and V tail; original uniform vertex pigment carried into the PBR base color. No exposed propeller in the artwork; no moving geometry invented. No maps or authored animations in the original.",
+      "original": "references/asset-library/roster/drones/originals/wildfire/original.glb",
+      "original_sha256": "9b93d4c77423e471a6e149f7942c954956c704cc2b6a7b5e3b1a290c240e24fa",
+      "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-066/0de76ed4ae1b4bc7a2e34cc9309c5c64.glb",
+      "rights_record": "originals/wildfire/listing.json",
+      "embedded_notice": {
+        "author": "amadaraju (https://sketchfab.com/amadaraju)",
+        "source": "https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Automated Wildfire Detecting Drone Model"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/drones/originals/wildfire/listing.json": "e8cf7d710fe0ef8904ce29d269bcb9a852ce0f65f4dfc0c3bf26b1400066cfe3"
+      }
+    },
+    "drones/zephyr": {
+      "title": "Zephyr Delta Wing (version 3)",
+      "author": "Cole Biesemeyer and Nate Koenig, published by Open Robotics",
+      "source": "https://app.gazebosim.org/OpenRobotics/fuel/models/Zephyr%20Delta%20Wing",
+      "license": "Creative Commons Zero v1.0 Universal (CC0-1.0)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": "Converted the original exterior COLLADA mesh and accompanying wing paint to glTF; triangulated surfaces, retained separate author-positioned elevons and pusher propeller, folded repeated UV islands into the same map, oriented and scaled for presentation. No simulation data or animations used.",
+      "original": "references/asset-library/roster/drones/originals/zephyr/wing.dae",
+      "original_sha256": "14775bcd5dd2b610a128e73d35979f5434d94cc923dd7955e8ea1be3d92aadf1",
+      "distribution": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Zephyr%20Delta%20Wing/3/files/meshes/wing.dae",
+      "texture": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Zephyr%20Delta%20Wing/3/files/materials/textures/wing.png",
+      "rights_record": "originals/zephyr/listing.json",
+      "embedded_notice": {},
+      "supporting_files_sha256": {
+        "references/asset-library/roster/drones/originals/zephyr/listing.json": "c2f2efc85f60a369b8105ef119f8df136da48d6ac20628d72931994d98b4813e",
+        "references/asset-library/roster/drones/originals/zephyr/model.config": "f1d2f58dbdb631f725989dec0450212a8c2d58909ab24da3a80be39264b5f9b9",
+        "references/asset-library/roster/drones/originals/zephyr/wing.png": "c8edac9caac9ce00cdc86f8f69d6fc3a16769f0615d348b605687f556d011b0d"
+      }
+    },
+    "ground/dish": {
+      "title": "Old Scifi satellite dish",
+      "author": "CGKnuenz",
+      "source": "https://sketchfab.com/3d-models/old-scifi-satellite-dish-f01a91e9773e4622b25c4d27903e85c6",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Reduced the mesh and maps, fitted its bracket to four separate vehicle roofs and pivoted the rigid dish about the mount. Fictional game fits, not drawings of actual signal systems.",
+      "original": "references/asset-library/roster/ground/originals/dish.glb",
+      "originalAuthor": "CGKnuenz (https://sketchfab.com/Knuenzj)",
+      "creditLine": "Old Scifi satellite dish by CGKnuenz (https://sketchfab.com/Knuenzj)",
+      "author_url": "https://sketchfab.com/Knuenzj",
+      "record": "references/asset-library/roster/ground/originals/dish.sketchfab.json",
+      "record_sha256": "a7c3829ceaccddb212d16ecf23bcf953c288d85aa01eb9e014db5dd239cdb317",
+      "sha256": "43e2e718c63ac5ce981423fef95170acd8fd46e206e351a96699bdb5fdc8fd9a",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-122/f01a91e9773e4622b25c4d27903e85c6.glb",
+      "original_sha256": "43e2e718c63ac5ce981423fef95170acd8fd46e206e351a96699bdb5fdc8fd9a",
+      "embedded_notice": {
+        "author": "CGKnuenz (https://sketchfab.com/Knuenzj)",
+        "source": "https://sketchfab.com/3d-models/old-scifi-satellite-dish-f01a91e9773e4622b25c4d27903e85c6",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Old Scifi satellite dish"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/dish.sketchfab.json": "a7c3829ceaccddb212d16ecf23bcf953c288d85aa01eb9e014db5dd239cdb317"
+      }
+    },
+    "ground/gaz": {
+      "title": "GAZ-66 Offroad Truck",
+      "author": "Yo.Ri",
+      "source": "https://sketchfab.com/3d-models/gaz-66-offroad-truck-1cc3374ed6874124991c8058ec79c3d3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Detached the four road wheels (not the stowed spare); fitted a separately credited dish to the rear body. Resampled PBR, baked the authored light map and made cab glazing opaque.",
+      "original": "references/asset-library/roster/ground/originals/gaz.glb",
+      "originalAuthor": "Yo.Ri (https://sketchfab.com/grox777)",
+      "creditLine": "GAZ-66 Offroad Truck by Yo.Ri (https://sketchfab.com/grox777)",
+      "author_url": "https://sketchfab.com/grox777",
+      "record": "references/asset-library/roster/ground/originals/gaz.sketchfab.json",
+      "record_sha256": "9c5e0bb866551469519e61b1743dbc4ecc88ac294b3c4dd95bac07f72caaaf3c",
+      "sha256": "5757c58206e09195bbbb7ef57bf734442f052c7e4151d64525b5a9d5c82267ba",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-075/1cc3374ed6874124991c8058ec79c3d3.glb",
+      "original_sha256": "5757c58206e09195bbbb7ef57bf734442f052c7e4151d64525b5a9d5c82267ba",
+      "embedded_notice": {
+        "author": "Yo.Ri (https://sketchfab.com/grox777)",
+        "source": "https://sketchfab.com/3d-models/gaz-66-offroad-truck-1cc3374ed6874124991c8058ec79c3d3",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "GAZ-66 Offroad Truck"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/gaz.sketchfab.json": "9c5e0bb866551469519e61b1743dbc4ecc88ac294b3c4dd95bac07f72caaaf3c"
+      }
+    },
+    "ground/humvee": {
+      "title": "Low Poly Humvee FREE",
+      "author": "MadTrollStudio",
+      "source": "https://sketchfab.com/3d-models/low-poly-humvee-free-c0e2ddcc4ccf4d49a9303303a6307bcf",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Separated the author's wheels from the body, reduced geometry, resampled the paint and fitted a separately credited roof dish.",
+      "original": "references/asset-library/roster/ground/originals/humvee.glb",
+      "originalAuthor": "MadTrollStudio (https://sketchfab.com/madtrollstudio)",
+      "creditLine": "Low Poly Humvee FREE by MadTrollStudio (https://sketchfab.com/madtrollstudio)",
+      "author_url": "https://sketchfab.com/madtrollstudio",
+      "record": "references/asset-library/roster/ground/originals/humvee.sketchfab.json",
+      "record_sha256": "aa218453738fc10d2d87fa222e0c7f70042c155376774e6cfe83551cbec1de64",
+      "sha256": "30d75966a5647c7d9fd3a6aeadc1440b353a434cea2d4a68dfb0d7dbe8ef7d0e",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-157/c0e2ddcc4ccf4d49a9303303a6307bcf.glb",
+      "original_sha256": "30d75966a5647c7d9fd3a6aeadc1440b353a434cea2d4a68dfb0d7dbe8ef7d0e",
+      "embedded_notice": {
+        "author": "MadTrollStudio (https://sketchfab.com/madtrollstudio)",
+        "source": "https://sketchfab.com/3d-models/low-poly-humvee-free-c0e2ddcc4ccf4d49a9303303a6307bcf",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Low Poly Humvee FREE"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/humvee.sketchfab.json": "aa218453738fc10d2d87fa222e0c7f70042c155376774e6cfe83551cbec1de64"
+      }
+    },
+    "ground/komodo": {
+      "title": "Pindad Komodo 4x4 Command Varian",
+      "author": "haykal12321",
+      "source": "https://sketchfab.com/3d-models/pindad-komodo-4x4-command-varian-1b33904a4ff64a43ab528d2ec844680f",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Grouped tires, rims and cleats by actual axle, bounded tiled UVs without replacing painted panels, reduced geometry and fitted a separately credited dish.",
+      "original": "references/asset-library/roster/ground/originals/komodo.glb",
+      "originalAuthor": "haykal12321 (https://sketchfab.com/haykal12321)",
+      "creditLine": "Pindad Komodo 4x4 Command Varian by haykal12321 (https://sketchfab.com/haykal12321)",
+      "author_url": "https://sketchfab.com/haykal12321",
+      "record": "references/asset-library/roster/ground/originals/komodo.sketchfab.json",
+      "record_sha256": "05e9caf112b6a6db566694b3af2c8741255d8b9c1873b335722e8fa6a8f13c36",
+      "sha256": "16124feaf06a400251e3c59315cdf1c61a5a6021218e62bec681f9612283b0c5",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-027/1b33904a4ff64a43ab528d2ec844680f.glb",
+      "original_sha256": "16124feaf06a400251e3c59315cdf1c61a5a6021218e62bec681f9612283b0c5",
+      "embedded_notice": {
+        "author": "haykal12321 (https://sketchfab.com/haykal12321)",
+        "source": "https://sketchfab.com/3d-models/pindad-komodo-4x4-command-varian-1b33904a4ff64a43ab528d2ec844680f",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Pindad Komodo 4x4 Command Varian"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/komodo.sketchfab.json": "05e9caf112b6a6db566694b3af2c8741255d8b9c1873b335722e8fa6a8f13c36"
+      }
+    },
+    "ground/lys": {
+      "title": "Howitzer Artillery Tank",
+      "author": "Mathias",
+      "source": "https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Removed the ground and overgrown/fused lower running gear; separated painted shell, turret and barrel. Closed the hidden deck using sampled paint. Restored wheels and treads from Yantung77's separately credited T 90 tank; ochre tint on the Raad-2 proxy. Resampled color and reduced geometry.",
+      "original": "references/asset-library/roster/ground/originals/lys.glb",
+      "originalAuthor": "Mathias (https://sketchfab.com/lauwersmathias)",
+      "creditLine": "Howitzer Artillery Tank by Mathias (https://sketchfab.com/lauwersmathias)",
+      "author_url": "https://sketchfab.com/lauwersmathias",
+      "record": "references/asset-library/roster/ground/originals/lys.sketchfab.json",
+      "record_sha256": "e95568231d564cf251af9011b588561c505123a082b080cdfa28fd9b29bd39e3",
+      "sha256": "d0c31f9d420af6f42f54f09f88c9ed982c73d224d9585f5f6baec643c42318a4",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-052/3a3fe13e103a490f989e2192b1998d06.glb",
+      "original_sha256": "d0c31f9d420af6f42f54f09f88c9ed982c73d224d9585f5f6baec643c42318a4",
+      "embedded_notice": {
+        "author": "Mathias (https://sketchfab.com/lauwersmathias)",
+        "source": "https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Howitzer Artillery Tank"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/lys.sketchfab.json": "e95568231d564cf251af9011b588561c505123a082b080cdfa28fd9b29bd39e3"
+      }
+    },
+    "ground/msta": {
+      "title": "2S19 MSTA-S (LOW POLY)",
+      "author": "LM3D",
+      "source": "https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Removed display plinth and obscuring belt-side decals; separated wheels, tracks, rotating cluster, barrel and aerial. Bounded tiled UVs, resampled painted maps, baked four belt positions per side. Muted olive tint for the PLZ-05 proxy.",
+      "original": "references/asset-library/roster/ground/originals/msta.glb",
+      "originalAuthor": "lm9241221 (https://sketchfab.com/lm9241221)",
+      "creditLine": "2S19 MSTA-S (LOW POLY) by lm9241221 (https://sketchfab.com/lm9241221)",
+      "author_url": "https://sketchfab.com/lm9241221",
+      "record": "references/asset-library/roster/ground/originals/msta.sketchfab.json",
+      "record_sha256": "d0ec16c1e8ce31d612c3dd489a7a283f15322257ef874e918a372bae28d79822",
+      "sha256": "3957c2f24d25ac0946bbe1f38a7fcec1c29b926bc6a2da2e1edd67617e324c59",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-091/64f3ecce8fb747b08dc99d24b569f02d.glb",
+      "original_sha256": "3957c2f24d25ac0946bbe1f38a7fcec1c29b926bc6a2da2e1edd67617e324c59",
+      "embedded_notice": {
+        "author": "lm9241221 (https://sketchfab.com/lm9241221)",
+        "source": "https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "2S19 MSTA-S (LOW POLY)"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/msta.sketchfab.json": "d0ec16c1e8ce31d612c3dd489a7a283f15322257ef874e918a372bae28d79822"
+      }
+    },
+    "ground/t72": {
+      "title": "T-72",
+      "author": "jorasketch",
+      "source": "https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Separated shell, turret, gun, wheels, aerial and individual track art; reduced geometry, kept original shading maps and used an olive-sand tint. Baked four same-side belt positions.",
+      "original": "references/asset-library/roster/ground/originals/t72.glb",
+      "originalAuthor": "jorasketch (https://sketchfab.com/jorasketch)",
+      "creditLine": "T-72 by jorasketch (https://sketchfab.com/jorasketch)",
+      "author_url": "https://sketchfab.com/jorasketch",
+      "record": "references/asset-library/roster/ground/originals/t72.sketchfab.json",
+      "record_sha256": "1efe28d10985b652ab5df0612f8ce9bf2b7e8aa72b500d2d8d51322b7c39e4f9",
+      "sha256": "227b81b651baff772a7bb1dbd2b0c64c528b21a7d6ec81bd73cc10ed90c6aa9e",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-140/44642db0628240a89c205e9a4c1e334b.glb",
+      "original_sha256": "227b81b651baff772a7bb1dbd2b0c64c528b21a7d6ec81bd73cc10ed90c6aa9e",
+      "embedded_notice": {
+        "author": "jorasketch (https://sketchfab.com/jorasketch)",
+        "source": "https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "T-72"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/t72.sketchfab.json": "1efe28d10985b652ab5df0612f8ce9bf2b7e8aa72b500d2d8d51322b7c39e4f9"
+      }
+    },
+    "ground/t90": {
+      "title": "T 90 tank",
+      "author": "Yantung77",
+      "source": "https://sketchfab.com/3d-models/t-90-tank-d44b337c669145a0b9df9067fbc6349e",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Reoriented and simplified original rigid exterior pieces, lifted black wheel material to dark rubber, baked four belt phases. Wheels/tracks also fitted to the separately credited Lys memorial adaptation. On the Russian tank edition only: regraded the original camouflage in its authored UVs. Added rotating axle caps and radial stamped-metal paint/normal charts, recessed deck louvers, pressed fender lids and a cinched canvas roll on the moving rear turret shelf.",
+      "original": "references/asset-library/roster/ground/originals/t90.glb",
+      "originalAuthor": "Yantung77 (https://sketchfab.com/Yantung77)",
+      "creditLine": "T 90 tank by Yantung77 (https://sketchfab.com/Yantung77)",
+      "author_url": "https://sketchfab.com/Yantung77",
+      "record": "references/asset-library/roster/ground/originals/t90.sketchfab.json",
+      "record_sha256": "a12f63996d909df76c55a593b17c087acfa34596567ef8b3afbe2d95f34cb558",
+      "sha256": "dc2d9fa28caba1f302d9dd1acdf866784f5d102e6824414b39ab1e6888331075",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-082/d44b337c669145a0b9df9067fbc6349e.glb",
+      "original_sha256": "dc2d9fa28caba1f302d9dd1acdf866784f5d102e6824414b39ab1e6888331075",
+      "embedded_notice": {
+        "author": "Yantung77 (https://sketchfab.com/Yantung77)",
+        "source": "https://sketchfab.com/3d-models/t-90-tank-d44b337c669145a0b9df9067fbc6349e",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "T 90 tank"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/t90.sketchfab.json": "a12f63996d909df76c55a593b17c087acfa34596567ef8b3afbe2d95f34cb558"
+      }
+    },
+    "ground/type98": {
+      "title": "T98 Main Battle Tank",
+      "author": "Risama",
+      "source": "https://sketchfab.com/3d-models/t98-main-battle-tank-d75cdec1a34b417fadbb72656664b54a",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Removed diorama base and vegetation; straightened the authored turret pose; separated wheels, tracks, two aerials and gun. Reduced geometry, resampled the camouflage/PBR maps and baked four belt phases.",
+      "original": "references/asset-library/roster/ground/originals/type98.glb",
+      "originalAuthor": "Risama (https://sketchfab.com/Risama)",
+      "creditLine": "T98 Main Battle Tank by Risama (https://sketchfab.com/Risama)",
+      "author_url": "https://sketchfab.com/Risama",
+      "record": "references/asset-library/roster/ground/originals/type98.sketchfab.json",
+      "record_sha256": "43ed51a4ab4774487743f0e190fb0884b2e907b864021406909f4ea9771378ad",
+      "sha256": "7afc568027f20c723e2f035005cf56a4e4185ec833e2ee91a57c8f6f9041b74b",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-004/d75cdec1a34b417fadbb72656664b54a.glb",
+      "original_sha256": "7afc568027f20c723e2f035005cf56a4e4185ec833e2ee91a57c8f6f9041b74b",
+      "embedded_notice": {
+        "author": "Risama (https://sketchfab.com/Risama)",
+        "source": "https://sketchfab.com/3d-models/t98-main-battle-tank-d75cdec1a34b417fadbb72656664b54a",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "T98 Main Battle Tank"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/type98.sketchfab.json": "43ed51a4ab4774487743f0e190fb0884b2e907b864021406909f4ea9771378ad"
+      }
+    },
+    "ground/ural": {
+      "title": "Ural-4320-31 Military truck",
+      "author": "kuwalol93",
+      "source": "https://sketchfab.com/3d-models/ural-4320-31-military-truck-870869cec0a94d7788d4db3861184b1d",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Grouped road wheels and hubs while keeping the spare fixed, retained body colors and fitted a separately credited dish on the rear body. Reduced geometry/resampled the maps.",
+      "original": "references/asset-library/roster/ground/originals/ural.glb",
+      "originalAuthor": "kuwalol93 (https://sketchfab.com/kuwalol93)",
+      "creditLine": "Ural-4320-31 Military truck by kuwalol93 (https://sketchfab.com/kuwalol93)",
+      "author_url": "https://sketchfab.com/kuwalol93",
+      "record": "references/asset-library/roster/ground/originals/ural.sketchfab.json",
+      "record_sha256": "3d19437aad94fc33d0f2bd59cd4aba2945f38385d657e1ae7263e6b7b6c46557",
+      "sha256": "47a8b5c7bc8ef9dc1cc5c3aaacb75765be699384d2325611b6673dc036ad6b2c",
+      "distribution": "Objaverse 1.0 (Allen Institute for AI); individual artwork retains its own license",
+      "pinned_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-060/870869cec0a94d7788d4db3861184b1d.glb",
+      "original_sha256": "47a8b5c7bc8ef9dc1cc5c3aaacb75765be699384d2325611b6673dc036ad6b2c",
+      "embedded_notice": {
+        "author": "kuwalol93 (https://sketchfab.com/kuwalol93)",
+        "source": "https://sketchfab.com/3d-models/ural-4320-31-military-truck-870869cec0a94d7788d4db3861184b1d",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Ural-4320-31 Military truck"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/ground/originals/ural.sketchfab.json": "3d19437aad94fc33d0f2bd59cd4aba2945f38385d657e1ae7263e6b7b6c46557"
+      }
+    },
+    "infantry/britdawgmasterfunk-rts-mercenaries-1": {
+      "title": "RTS Mercenaries 1 (CC0)",
+      "author": "britdawgmasterfunk",
+      "author_url": "https://sketchfab.com/britdawgmasterfunk",
+      "source": "https://sketchfab.com/3d-models/rts-mercenaries-1-cc0-280b03056863466798bcd92dd012432f",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Fieldglass: isolated and simplified the artist's helmeted figures and one exterior hand prop; preserved UVs and the four painted diffuse variants; fitted rounded moving garment seams, scaled and attached game-authored articulation, packs and role markers. No source animations used. Not a replica of any national uniform; no endorsement implied.",
+      "original": "references/asset-library/roster/infantry/original/rts-mercenaries-1.glb",
+      "original_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-132/280b03056863466798bcd92dd012432f.glb",
+      "original_sha256": "27c42335d4f9288ea4a3bc676d4082230015d7b8760d32977eb426a50db6821b",
+      "evidence": "The artist calls this a CC0 Blender 3.0 practice project for strategy games and describes the character meshes and the maps they made, including per-character diffuse maps. Both the asset-specific Sketchfab license and embedded GLB attribution say CC BY 4.0. We retain attribution and use that more restrictive license. No source skin, bones, animations or external dependencies; all poses are game-authored. The API record and license text accompany the original.",
+      "recipe": "python -B tools/roster/infantry_cook.py",
+      "embedded_notice": {
+        "author": "britdawgmasterfunk (https://sketchfab.com/britdawgmasterfunk)",
+        "source": "https://sketchfab.com/3d-models/rts-mercenaries-1-cc0-280b03056863466798bcd92dd012432f",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "RTS Mercenaries 1 (CC0)"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/infantry/original/sketchfab-model.json": "528db69204d8157656db97478d939a7f6f1cc7c25ddecadbc802182ad24a141d"
+      }
+    },
+    "infantry/liam3d-rucksack": {
+      "title": "Military Tactical Backpack",
+      "author": "Liam3D",
+      "source": "https://sketchfab.com/3d-models/military-tactical-backpack-9fa2da2c42234b58896e8d23393cac24",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "Simplified and fitted the exterior rucksack to each figure, dyed its scanned cloth to match the worn load, and mapped parts of the same fabric onto original shoulder tapes and soft belt pockets. Preserved authored scan texture, normals, roughness and occlusion. No endorsement implied.",
+      "original": "references/asset-library/roster/infantry/original/rucksack.glb",
+      "original_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-018/9fa2da2c42234b58896e8d23393cac24.glb",
+      "original_sha256": "0d0932c9bb48092f1659bdaa88d505650976990ab52226da133febcfb5d37080",
+      "evidence": "Liam3D describes their own Agisoft Photoscan capture for a mod, not a game mesh extraction. The original contains a single scan mesh, embedded maps and no animations, skeleton or external resources. Asset-specific API record and matching GLB metadata declare CC BY 4.0.",
+      "recipe": "python -B tools/roster/infantry_cook.py",
+      "embedded_notice": {
+        "author": "Liam3D (https://sketchfab.com/liamch)",
+        "source": "https://sketchfab.com/3d-models/military-tactical-backpack-9fa2da2c42234b58896e8d23393cac24",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "title": "Military Tactical Backpack"
+      },
+      "supporting_files_sha256": {
+        "references/asset-library/roster/infantry/original/sketchfab-pack.json": "9462cf41810b5928350eead6b2ff50716910bcae5e71d1cb97816b5cef3afc3d"
+      }
+    }
+  },
+  "inputs_sha256": {
+    "references/asset-library/roster/ground/rigs.json": "cf6ecc2c774698fa4a6ddaf2cb1db472306b90cfb34d459fa07ec56844c71c4f",
+    "references/asset-library/roster/ground/sources.json": "f4e47768ed17f320768060cffbcb664c5b023c9d141dcf30121a7ebba505d6ed",
+    "references/asset-library/roster/ground/rigs/type98.glb": "53bfd848089d9d9bad4c08749f06087c5e9b6e7f85d88127d65c4ccc10ccbb96",
+    "references/asset-library/roster/ground/rigs/t90.glb": "34c5c62437f58d2239cb13ce471d901c01071aebb98b90ad6b9ce84f59fa6c78",
+    "references/asset-library/roster/ground/rigs/workshop/t90.glb": "dc722e2eafb45d7a6db7fa0ceacec5d7059a4dfe4c6ad239fed531fdaefef624",
+    "references/asset-library/roster/ground/rigs/workshop/t90.receipt.json": "663d9423112b4689a2e96f74e1c247201d887673b2826658e8dfe22f75fd6bf6",
+    "references/asset-library/roster/ground/rigs/t72.glb": "eb14f65e0283d3a5cd26e993b75ff30b7ec5f8c6cf99fe0d7d1dd46ef50065b9",
+    "references/asset-library/roster/ground/rigs/lys.glb": "c65bc97b146bde45907460cba705ba45c91ba5431471088aa7abb07b30213c38",
+    "references/asset-library/roster/ground/rigs/lys-ochre.glb": "32f74da78d3188dc1cc5138e86f12ba09fd506ffe35dc9b7f016fdc741179603",
+    "references/asset-library/roster/ground/rigs/msta.glb": "014ee1ec702df0d2d82263182bac4cf749e2ebc5aa68779e24c5a92bfcbc5454",
+    "references/asset-library/roster/ground/rigs/msta-olive.glb": "1985dc82185655e61d441f27811570ef159bb032e92d9110c59c374743048db7",
+    "references/asset-library/roster/ground/rigs/humvee-signal.glb": "f2ac8a238dbce97471be25012eb150f1945746e68fe7cb91b7ddef48d29f606d",
+    "references/asset-library/roster/ground/rigs/komodo-signal.glb": "37a251bd0a5775df756702f7298ccd28ba0310b0cd4e73904a3d71e9a68fd525",
+    "references/asset-library/roster/ground/rigs/ural-signal.glb": "4a52b472474c5477e7341b69f7e12be1250f3b397fdc6fd5cf01719adceb6e8c",
+    "references/asset-library/roster/ground/rigs/gaz-signal.glb": "a7f45c70a690f3dbc67d539e318f271d618254cd9877d6ff18428045f2e38903",
+    "references/asset-library/roster/aviation/rigs.json": "ebc91dea5bf600e9c3b227734b262d493b9945fe8bf5e9b3b464abf432c43342",
+    "references/asset-library/roster/aviation/sources.json": "c1b9082f35689107655309d7fa69a0fbf47df42c812d63ffd39816a7b1374760",
+    "references/asset-library/roster/aviation/falcon.glb": "59d4e287019534a460532d0cff0650a6ba9e2353c0ae752ff98f52e0c4c7661f",
+    "references/asset-library/roster/aviation/gripen.glb": "5b57aced54c62e38a409fa86d6e1ee1e583c6ddd5a14545519ff3d74242f94c7",
+    "references/asset-library/roster/aviation/flanker.glb": "b410fa36e5886ed9ff3ce6567a6f296cf6de9b369eaa3b93242a9da3883ce42a",
+    "references/asset-library/roster/aviation/phantom.glb": "f4669b347a667c791df5fcb0b7c9fbdb545e2902f57c47cf64988e58aaaaed1d",
+    "references/asset-library/roster/aviation/apache.glb": "dc2ab4f5472100102962e6c413a2cc264328b6cb6e8a593010430cdace063b9c",
+    "references/asset-library/roster/aviation/workshop/apache.glb": "e9da8f2c22758602354b5360578b57b7cc1940c855a58670e98126b1ad1168dc",
+    "references/asset-library/roster/aviation/workshop/apache.receipt.json": "ac2d3e36abfdfd92044891a63fb358bfbe0930390763f44c703a159c68223f7d",
+    "references/asset-library/roster/aviation/tiger.glb": "57929bed9f5e38456daa91a345b6176c6e4e8614bb5d1e98515b524073fc42ff",
+    "references/asset-library/roster/aviation/hind.glb": "18120cd21b81d11087568b44428f2f4ac7ce8e5ba6bb438d461688f67eb3d3f7",
+    "references/asset-library/roster/aviation/cobra.glb": "662d058cb929617a88c14828d52da677f1ec9c5b137e719773f9e529f69ce15a",
+    "references/asset-library/roster/drones/rigs.json": "7643039690b8be9f5415928c2eae596a9779e40f6138a1b5dd6ad4d2b8971fdf",
+    "references/asset-library/roster/drones/sources.json": "f11c1681f1df000380c2e1e35573cdd75bcba0f5265bbddd52a3ff90ce4d3490",
+    "references/asset-library/roster/drones/scout-twinboom.glb": "ba0c625779b12f42c84881adf7ad247062a9792d35f5bfbb88da67501d6ce5bf",
+    "references/asset-library/roster/drones/scout-vtail.glb": "fdf511dc44b17463dcb6cb1503845f9fecb5e50f3cfdea1af68433de6b2e26ea",
+    "references/asset-library/roster/drones/loiter-delta.glb": "2d6f3ac046fca346455fa67ef26da0786dcb17ee9c5311b552d1117a4984ea9a",
+    "references/asset-library/roster/drones/fpv-violet.glb": "2902e36d25f93eab8739058783514b09c795316885b8bafe4d0689fae0939e35",
+    "references/asset-library/roster/drones/fpv-ember.glb": "ea3e75c8c59ff31cd439736306e80cd26b9d9384998374df6a3ef7a6ed21e0cb",
+    "references/asset-library/roster/infantry/rigs.json": "0979cd3c7bdd50627fda8b237e071dcc3ada1b38f8c3f9703d121255f64d3a35",
+    "references/asset-library/roster/infantry/sources.json": "93d5dae8517bba3ce5a62106a5899d2eadf8f8fe471d956a620fa95d0af2e2ae",
+    "references/asset-library/roster/infantry/nato-field.glb": "e60e6211d57a989d6390029bf86af05ba0c2ba5b7ed5e0a4df161d66a83f2fba",
+    "references/asset-library/roster/infantry/china-field.glb": "eeabdf4e4e8c4d177c0f47d804d2cbaa83fbe16172cdd8996bce21a0f43b0499",
+    "references/asset-library/roster/infantry/russia-field.glb": "b3da15a89766a8202bd741aeefa146472bbe4b5c499874b6873759f31aecc3fc",
+    "references/asset-library/roster/infantry/iran-field.glb": "5b63175eebe602eafc69c7e1fafd3fea7a825fd139b218e6313955dfe9f7b60c"
+  }
+}

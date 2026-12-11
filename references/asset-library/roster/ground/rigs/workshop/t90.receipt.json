@@ -1,0 +1,59 @@
+{
+  "source": "references/asset-library/roster/ground/rigs/t90.glb",
+  "source_sha256": "34c5c62437f58d2239cb13ce471d901c01071aebb98b90ad6b9ce84f59fa6c78",
+  "glb_sha256": "dc722e2eafb45d7a6db7fa0ceacec5d7059a4dfe4c6ad239fed531fdaefef624",
+  "editable": "t90.blend",
+  "dcc": "Blender 4.5.17 LTS",
+  "credit": "t90",
+  "changes": "On the Russian tank edition only: regraded the original camouflage in its authored UVs. Added rotating axle caps and radial stamped-metal paint/normal charts, recessed deck louvers, pressed fender lids and a cinched canvas roll on the moving rear turret shelf.",
+  "nodes": [
+    "TrackL0",
+    "TrackL1",
+    "TrackL2",
+    "TrackL3",
+    "WheelR+02352",
+    "WheelL+02951",
+    "WheelR-01833",
+    "WheelL-01833",
+    "WheelL-00996",
+    "WheelR-00996",
+    "WheelR-00159",
+    "WheelL-00159",
+    "WheelL+00678",
+    "WheelR+00678",
+    "WheelR+01515",
+    "WheelL+01515",
+    "WheelL+02352",
+    "WheelR-02718",
+    "WheelL-02718",
+    "Body",
+    "Turret",
+    "Gun",
+    "Aerial",
+    "WheelR+02951",
+    "TrackR0",
+    "TrackR1",
+    "TrackR2",
+    "TrackR3"
+  ],
+  "game_space_aabb": [
+    [
+      -0.470437,
+      0.0,
+      -0.97
+    ],
+    [
+      0.470437,
+      0.712124,
+      1.546616
+    ]
+  ],
+  "channels": [
+    "baseColorTexture",
+    "normalTexture"
+  ],
+  "triangles_including_alternate_frames": {
+    "donor": 18709,
+    "edition": 23281
+  }
+}

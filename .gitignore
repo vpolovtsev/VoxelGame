@@ -1,0 +1,24 @@
+/build/
+/.cache/
+/captures/
+/.tmp/
+/.omp/
+/.vs/
+/VoxelGame OMP.lnk
+/tools/Launch-OMP.cmd
+/tools/presentmon/
+__pycache__/
+*.py[cod]
+*.blend1
+*.part
+.env
+.env.*
+!.env.example
+
+# Unreleased photo-to-model audition; the shipped Abrams uses licensed artist art.
+/references/meshy/pilots/
+/references/photo-pilot/originals/
+/references/photo-pilot/inputs/
+/references/photo-pilot/masks/
+/references/photo-pilot/contact-sheet.jpg
+/references/motion/rig-*-strip.png

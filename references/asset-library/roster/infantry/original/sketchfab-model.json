@@ -1,0 +1,221 @@
+{
+  "animationCount": 0,
+  "categories": [
+    {
+      "uid": "2d643ff5ed03405b9c34ecdffff9d8d8",
+      "name": "Characters & Creatures",
+      "slug": "characters-creatures",
+      "uri": "https://api.sketchfab.com/v3/categories/2d643ff5ed03405b9c34ecdffff9d8d8",
+      "icon": "https://static.sketchfab.com/static/builds/web/dist/static/assets/images/icons/categories/f778c3dbe6efa00a06c257762c0e27ef-v2.svg",
+      "thumbnails": [
+        {
+          "width": "512",
+          "height": "288",
+          "url": "https://static.sketchfab.com/categories/2d643ff5ed03405b9c34ecdffff9d8d8/512x288.png"
+        },
+        {
+          "width": "800",
+          "height": "450",
+          "url": "https://static.sketchfab.com/categories/2d643ff5ed03405b9c34ecdffff9d8d8/800x450.png"
+        }
+      ]
+    },
+    {
+      "uid": "3badf36bd9f549bdba295334d75e04d3",
+      "name": "Weapons & Military",
+      "slug": "weapons-military",
+      "uri": "https://api.sketchfab.com/v3/categories/3badf36bd9f549bdba295334d75e04d3",
+      "icon": "https://static.sketchfab.com/static/builds/web/dist/static/assets/images/icons/categories/6f71af8dadcca706c7404c9a0f82c1a3-v2.svg",
+      "thumbnails": [
+        {
+          "width": "512",
+          "height": "288",
+          "url": "https://static.sketchfab.com/categories/3badf36bd9f549bdba295334d75e04d3/512x288.png"
+        },
+        {
+          "width": "800",
+          "height": "450",
+          "url": "https://static.sketchfab.com/categories/3badf36bd9f549bdba295334d75e04d3/800x450.png"
+        }
+      ]
+    }
+  ],
+  "commentCount": 10,
+  "createdAt": "2022-08-18T17:38:36.099439",
+  "embedUrl": "https://sketchfab.com/models/280b03056863466798bcd92dd012432f/embed",
+  "faceCount": 22134,
+  "isAgeRestricted": false,
+  "license": {
+    "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+    "label": "CC Attribution",
+    "fullName": "Creative Commons Attribution",
+    "requirements": "Author must be credited. Commercial use is allowed.",
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "slug": "by"
+  },
+  "likeCount": 176,
+  "name": "RTS Mercenaries 1 (CC0)",
+  "publishedAt": "2022-08-18T17:57:46.350801",
+  "soundCount": 0,
+  "staffpickedAt": null,
+  "tags": [
+    {
+      "name": "rifle",
+      "slug": "rifle",
+      "uri": "https://api.sketchfab.com/v3/tags/rifle"
+    },
+    {
+      "name": "soldier",
+      "slug": "soldier",
+      "uri": "https://api.sketchfab.com/v3/tags/soldier"
+    },
+    {
+      "name": "army",
+      "slug": "army",
+      "uri": "https://api.sketchfab.com/v3/tags/army"
+    },
+    {
+      "name": "Free3DModel",
+      "slug": "free3dmodel",
+      "uri": "https://api.sketchfab.com/v3/tags/free3dmodel"
+    },
+    {
+      "name": "cc0",
+      "slug": "cc0",
+      "uri": "https://api.sketchfab.com/v3/tags/cc0"
+    },
+    {
+      "name": "mercenaries",
+      "slug": "mercenaries",
+      "uri": "https://api.sketchfab.com/v3/tags/mercenaries"
+    },
+    {
+      "name": "rts-game",
+      "slug": "rts-game",
+      "uri": "https://api.sketchfab.com/v3/tags/rts-game"
+    },
+    {
+      "name": "rts-model",
+      "slug": "rts-model",
+      "uri": "https://api.sketchfab.com/v3/tags/rts-model"
+    },
+    {
+      "name": "character",
+      "slug": "character",
+      "uri": "https://api.sketchfab.com/v3/tags/character"
+    },
+    {
+      "name": "lowpoly",
+      "slug": "lowpoly",
+      "uri": "https://api.sketchfab.com/v3/tags/lowpoly"
+    },
+    {
+      "name": "military",
+      "slug": "military",
+      "uri": "https://api.sketchfab.com/v3/tags/military"
+    },
+    {
+      "name": "gun",
+      "slug": "gun",
+      "uri": "https://api.sketchfab.com/v3/tags/gun"
+    }
+  ],
+  "thumbnails": {
+    "images": [
+      {
+        "uid": "65e07617e39b4868bbaeabf216ef0e31",
+        "width": 64,
+        "height": 36,
+        "size": 1258,
+        "url": "https://media.sketchfab.com/models/280b03056863466798bcd92dd012432f/thumbnails/b5d2da56343349c9b58378bdbef59ce7/aa60092786bf483f8ef281acc89b66be.jpeg"
+      },
+      {
+        "uid": "b966d2af5cad4da9914ce5baf395b1ee",
+        "width": 256,
+        "height": 144,
+        "size": 7252,
+        "url": "https://media.sketchfab.com/models/280b03056863466798bcd92dd012432f/thumbnails/b5d2da56343349c9b58378bdbef59ce7/82e4a95d0b494f4f964f94b1ff67a4bc.jpeg"
+      },
+      {
+        "uid": "106e7966017c4e1dba9084658294aa5b",
+        "width": 720,
+        "height": 405,
+        "size": 50576,
+        "url": "https://media.sketchfab.com/models/280b03056863466798bcd92dd012432f/thumbnails/b5d2da56343349c9b58378bdbef59ce7/69b3a716dfdc45e1acd0404c18fcd6b4.jpeg"
+      },
+      {
+        "uid": "9756d7b5a2334dc282eb8dfa25e1b998",
+        "width": 1024,
+        "height": 576,
+        "size": 105208,
+        "url": "https://media.sketchfab.com/models/280b03056863466798bcd92dd012432f/thumbnails/b5d2da56343349c9b58378bdbef59ce7/ff75314a738c4c048877fb12fb2ca166.jpeg"
+      },
+      {
+        "uid": "094148dc2e094f0eb1414520ff651637",
+        "width": 1920,
+        "height": 1080,
+        "size": 431924,
+        "url": "https://media.sketchfab.com/models/280b03056863466798bcd92dd012432f/thumbnails/b5d2da56343349c9b58378bdbef59ce7/01277defc2ed4f80922872c8f56a5545.jpeg"
+      }
+    ]
+  },
+  "uid": "280b03056863466798bcd92dd012432f",
+  "uri": "https://api.sketchfab.com/v3/models/280b03056863466798bcd92dd012432f",
+  "user": {
+    "uid": "cca5ec02ce26459a8c598a7cf8b1e6f0",
+    "username": "britdawgmasterfunk",
+    "displayName": "britdawgmasterfunk",
+    "account": "basic",
+    "profileUrl": "https://sketchfab.com/britdawgmasterfunk",
+    "avatar": {
+      "uid": "c2924a0cb30d4674b6fa8e15d48dd5e4",
+      "uri": "https://api.sketchfab.com/v3/avatars/c2924a0cb30d4674b6fa8e15d48dd5e4",
+      "images": [
+        {
+          "width": 100,
+          "height": 100,
+          "size": 9148,
+          "url": "https://media.sketchfab.com/avatars/c2924a0cb30d4674b6fa8e15d48dd5e4/ee0d8396841f45f5b13f25d5c0e231bb.png"
+        },
+        {
+          "width": 90,
+          "height": 90,
+          "size": 7900,
+          "url": "https://media.sketchfab.com/avatars/c2924a0cb30d4674b6fa8e15d48dd5e4/c8f5c7a7ca1c4fd4a22c2a1ece1f9361.png"
+        },
+        {
+          "width": 48,
+          "height": 48,
+          "size": 3399,
+          "url": "https://media.sketchfab.com/avatars/c2924a0cb30d4674b6fa8e15d48dd5e4/473f8779f58c4c0ea55d8026a4b935ef.png"
+        },
+        {
+          "width": 32,
+          "height": 32,
+          "size": 2032,
+          "url": "https://media.sketchfab.com/avatars/c2924a0cb30d4674b6fa8e15d48dd5e4/7522aa5b84a645b7984d28037a4114f9.png"
+        }
+      ]
+    },
+    "uri": "https://api.sketchfab.com/v3/users/cca5ec02ce26459a8c598a7cf8b1e6f0"
+  },
+  "vertexCount": 11181,
+  "viewCount": 6117,
+  "viewerUrl": "https://sketchfab.com/3d-models/rts-mercenaries-1-cc0-280b03056863466798bcd92dd012432f",
+  "isDownloadable": true,
+  "isProtected": false,
+  "description": "CC0\n\n\nFree to use in anything you like.\n\nMade in blender 3.0 for practice, intended for use in mobile or strategy games.\n\n1k textures fore the characters and 512 for the weapons, characters share the same normal, roughness and AO maps but use individual diffuse .\n\nNot rigged but very low poly so should be fairly simple to rigg and the proportions are based on the ue4 Mann. \n\n\nIf you find any of my stuff useful you can support me at:\n\nhttps://www.buymeacoffee.com/Britdawgmstrfnk or https://ko-fi.com/britdawgmasterfunk\n\nAny comments or suggestions are welcome :)",
+  "price": null,
+  "downloadCount": 1195,
+  "editorUrl": "https://sketchfab.com/models/280b03056863466798bcd92dd012432f/edit",
+  "status": {
+    "warning": {},
+    "processing": "SUCCEEDED"
+  },
+  "source": "website",
+  "hasCommentsDisabled": false,
+  "updatedAt": "2022-08-29T09:45:58.323125",
+  "pbrType": null,
+  "textureCount": 26,
+  "materialCount": 8
+}

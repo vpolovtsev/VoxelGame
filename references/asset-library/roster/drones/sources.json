@@ -1,0 +1,51 @@
+{
+  "twinboom": {
+    "title": "UAV Low Poly",
+    "author": "Shivansh Singh (credited in the original GLB as DoobiDooba)",
+    "source": "https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Scaled and recentered for game presentation; retained the artist's twin-boom exterior, separate pusher, UVs and original base/normal/metallic-roughness maps, reduced map resolution. No original animation distributed.",
+    "original": "references/asset-library/roster/drones/originals/twinboom/original.glb",
+    "original_sha256": "5b3656cc3350a05fb5ad7efafce6adcf4aae43dc2419d9690de6d9bbd4027f00",
+    "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-087/5ab5afa6881646c082aa0171353316e8.glb",
+    "rights_record": "originals/twinboom/listing.json"
+  },
+  "wildfire": {
+    "title": "Automated Wildfire Detecting Drone Model",
+    "author": "amadaraju",
+    "source": "https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Simplified and oriented the civilian survey shell and V tail; original uniform vertex pigment carried into the PBR base color. No exposed propeller in the artwork; no moving geometry invented. No maps or authored animations in the original.",
+    "original": "references/asset-library/roster/drones/originals/wildfire/original.glb",
+    "original_sha256": "9b93d4c77423e471a6e149f7942c954956c704cc2b6a7b5e3b1a290c240e24fa",
+    "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-066/0de76ed4ae1b4bc7a2e34cc9309c5c64.glb",
+    "rights_record": "originals/wildfire/listing.json"
+  },
+  "zephyr": {
+    "title": "Zephyr Delta Wing (version 3)",
+    "author": "Cole Biesemeyer and Nate Koenig, published by Open Robotics",
+    "source": "https://app.gazebosim.org/OpenRobotics/fuel/models/Zephyr%20Delta%20Wing",
+    "license": "Creative Commons Zero v1.0 Universal (CC0-1.0)",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Converted the original exterior COLLADA mesh and accompanying wing paint to glTF; triangulated surfaces, retained separate author-positioned elevons and pusher propeller, folded repeated UV islands into the same map, oriented and scaled for presentation. No simulation data or animations used.",
+    "original": "references/asset-library/roster/drones/originals/zephyr/wing.dae",
+    "original_sha256": "14775bcd5dd2b610a128e73d35979f5434d94cc923dd7955e8ea1be3d92aadf1",
+    "distribution": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Zephyr%20Delta%20Wing/3/files/meshes/wing.dae",
+    "texture": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Zephyr%20Delta%20Wing/3/files/materials/textures/wing.png",
+    "rights_record": "originals/zephyr/listing.json"
+  },
+  "racing-duo": {
+    "title": "Unlit racing Drones",
+    "author": "Pedro B. Goulart (Pebegou)",
+    "source": "https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Separated the two authored sport liveries from their staged scene, recovered neutral fit, retained the painted body and carbon UV charts in opaque PBR, omitted the transparent camera cover and subpixel hardware, reduced geometry and isolated four independently spinning propellers. No original animation distributed.",
+    "original": "references/asset-library/roster/drones/originals/racing-duo/original.glb",
+    "original_sha256": "167783758199e232b4a6ef9c5fb559a8bcc8fb1d27a51744b0bb0ab48c890d12",
+    "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-049/8dad3a7b70e14b8eac8db34e96006029.glb",
+    "rights_record": "originals/racing-duo/listing.json"
+  }
+}

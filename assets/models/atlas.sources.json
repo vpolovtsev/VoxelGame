@@ -1,0 +1,2084 @@
+{
+  "generator": "tools/meshy/import_variant.py",
+  "meshoptimizer": "1.3.0 (MIT), authoring only",
+  "layout": "CCW; +Z forward, +Y up; normalized Part half-extents. RGBA8 sRGB albedo + roughness; paired UNORM tangent normal XY + metalness + occlusion.",
+  "atlas_sha256": "d4b31db52bb149e0aedae95234455ea380fa0a6dbdd634e400ca524d1c11dc90",
+  "pieces": [
+    {
+      "shape": "HullA",
+      "source": "references/meshy/source/HullA.glb",
+      "source_sha256": "0f431327f4033083f9dc1880f40a94d4a2bd4ecaf1bcebf8579c2902618f738e",
+      "receipt": "references/meshy/receipts/HullA.json",
+      "material_layer": 0,
+      "source_triangles": 1807,
+      "atlas_triangles": 968,
+      "atlas_vertices": 1107,
+      "fit": {
+        "forward": [
+          1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.295,
+        "clip": [
+          [
+            0,
+            -1,
+            0,
+            0.36
+          ],
+          [
+            0,
+            1,
+            0,
+            0.125
+          ]
+        ],
+        "cut": "Grille aft, glacis forward. Detach running gear; cut connected cupola below the rotating turret seat."
+      },
+      "rgba_sha256": "a178c03fcf47b6c29dc8ded25df84e1993943379bdf85f2e40056c37dd978db5",
+      "detail_sha256": "f4226d205fa86649bb2e80f9d04df32f192b24def2a063327e977c995cdd254d"
+    },
+    {
+      "shape": "HullB",
+      "source": "references/meshy/source/HullB.glb",
+      "source_sha256": "48a1524f88473a978301d63602fbca6deeaa4a4483ddad27390f3eb94bdb9359",
+      "receipt": "references/meshy/receipts/HullB.json",
+      "material_layer": 1,
+      "source_triangles": 1840,
+      "atlas_triangles": 543,
+      "atlas_vertices": 540,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.16,
+        "drop": [
+          26,
+          28,
+          33
+        ],
+        "cut": "Keep the sloped nose, decking, hatches and rear louvres; exclude wheel/belt islands and raised turret plug."
+      },
+      "rgba_sha256": "7a9aa4865c180759db35bfa88ae5fd8144edbc8aee13dfd684b053f42865fee9",
+      "detail_sha256": "a0e25e4b6da923f92cb0cc487d2494958c8f375ab7d8d75dcb8d8b8a93cdb955"
+    },
+    {
+      "shape": "HullC",
+      "source": "references/meshy/source/HullC.glb",
+      "source_sha256": "656a0cab03fcc39805021262bea8fec43b0b7c57499d9e1b37b534e693e83785",
+      "receipt": "references/meshy/receipts/HullC.json",
+      "material_layer": 2,
+      "source_triangles": 1770,
+      "atlas_triangles": 264,
+      "atlas_vertices": 284,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.24,
+        "drop": [
+          38,
+          48,
+          49,
+          53
+        ],
+        "cut": "Rear engine grille points aft; exclude detached wheels, belt, round cupola and aerial."
+      },
+      "rgba_sha256": "97989f0c728481301899e0b4b4256e37bb25bf484eca506944e2d8ecbad966aa",
+      "detail_sha256": "9879b8989c81f176b4c3a833ca3ebf98dc08dc9e830c2a3578a6c11dc048e85e"
+    },
+    {
+      "shape": "HullD",
+      "source": "references/meshy/source/HullD.glb",
+      "source_sha256": "703fe68975509dd0a753890f97570a2bc183d452c947a57f08de78003e505776",
+      "receipt": "references/meshy/receipts/HullD.json",
+      "material_layer": 3,
+      "source_triangles": 1802,
+      "atlas_triangles": 714,
+      "atlas_vertices": 803,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.29,
+        "cut": "Remove rolling parts and preserve ochre rear engine housing, roof fasteners and louvres. Chassis alone fits below the yawing turret."
+      },
+      "rgba_sha256": "9a55ffe422137496a90cc57c5dbb9b55a53622fc2f73add3bbb0897d16647bd5",
+      "detail_sha256": "e316875600a603a07ee140b222a8fa6c7542e56607a54106fa67a662e9404932"
+    },
+    {
+      "shape": "JetA",
+      "source": "references/meshy/source/JetA.glb",
+      "source_sha256": "bef15b99f7d881f059cbf8ac1072c90fa7a9d14c8b000670874805605b9041de",
+      "receipt": "references/meshy/receipts/JetA.json",
+      "material_layer": 4,
+      "source_triangles": 2150,
+      "atlas_triangles": 1011,
+      "atlas_vertices": 829,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "keep": [
+          0
+        ],
+        "clip": [
+          [
+            1,
+            0,
+            -0.055,
+            0.165
+          ],
+          [
+            -1,
+            0,
+            -0.055,
+            0.165
+          ],
+          [
+            0,
+            1,
+            -0.3,
+            0.25
+          ]
+        ],
+        "cut": "Pointed nose and canopy forward. Primary welded skin only; trim wing/tail roots and fin above the tail spine."
+      },
+      "rgba_sha256": "d9b2240c179605014f2dad3fbb13309382e0a428512e25e87aa00777a45d88cf",
+      "detail_sha256": "f48b74a65787612d1e0795aaaf0bacee75ef08917c0256a831ecea414ae17ecf"
+    },
+    {
+      "shape": "JetB",
+      "source": "references/meshy/source/JetB.glb",
+      "source_sha256": "b3fb0cf43a4af01b6d415a6e6812814be5eddbc6596c65cc7b20b1d7e0a9629f",
+      "receipt": "references/meshy/receipts/JetB.json",
+      "material_layer": 5,
+      "source_triangles": 2278,
+      "atlas_triangles": 1318,
+      "atlas_vertices": 1059,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "keep": [
+          0
+        ],
+        "clip": [
+          [
+            1,
+            0,
+            -0.09,
+            0.18
+          ],
+          [
+            -1,
+            0,
+            -0.09,
+            0.18
+          ],
+          [
+            0,
+            1,
+            -0.33,
+            0.25
+          ]
+        ],
+        "cut": "Separate retractable gear; clip lifting surfaces where the modeled delta/canard assembly meets the fuselage."
+      },
+      "rgba_sha256": "5231cdd762dd43533068ce6dcb15ba64fcbe30d9d9d1ff50750c65f0ffad2669",
+      "detail_sha256": "19fa8f258ca5d6e83cdfeb86db65f2bb6f0b3300b1304d4ca83acaea9a4527fb"
+    },
+    {
+      "shape": "JetC",
+      "source": "references/meshy/source/JetC.glb",
+      "source_sha256": "22ee4a025b09a2bc7496abd7c21b2502f28de64de4a145d94e42d170c9a843a3",
+      "receipt": "references/meshy/receipts/JetC.json",
+      "material_layer": 6,
+      "source_triangles": 2275,
+      "atlas_triangles": 506,
+      "atlas_vertices": 348,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "keep": [
+          14
+        ],
+        "cut": "Keep the complete center fuselage component, independent of both outer engine pods, wings and twin fins."
+      },
+      "rgba_sha256": "e0e43b51111e80d0d17147d8166357a8c6121d01e1bd3779f3a0a537d49d5b52",
+      "detail_sha256": "39e9e9e76f9c529341b9a2970d4683aec673d112057f947de978987aab199cb7"
+    },
+    {
+      "shape": "JetD",
+      "source": "references/meshy/source/JetD.glb",
+      "source_sha256": "fc23c28e13d5fd4058173093fba8880f5b5ffb9c92612d5cb48d1882d6fe788f",
+      "receipt": "references/meshy/receipts/JetD.json",
+      "material_layer": 7,
+      "source_triangles": 2211,
+      "atlas_triangles": 532,
+      "atlas_vertices": 383,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "keep": [
+          17
+        ],
+        "cut": "Keep only the glazed tapering fuselage; all landing gear and wings are disconnected."
+      },
+      "rgba_sha256": "b08e77ee5564db0232dd74709c2ed7e55114cbba7cb14740d170058fc9264c55",
+      "detail_sha256": "bd44ee0c0b5f50c0d9a7c9b8c48b4a114ffdbee0affd3b6ae7691adbaf5bdcfe"
+    },
+    {
+      "shape": "HeliA",
+      "source": "references/meshy/source/HeliA.glb",
+      "source_sha256": "3b03b1fc3f8fc87127580078dcd40d6ba18ad5ecb5b6c3be866bed4c59d84426",
+      "receipt": "references/meshy/receipts/HeliA.json",
+      "material_layer": 8,
+      "source_triangles": 1651,
+      "atlas_triangles": 1415,
+      "atlas_vertices": 1182,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.73,
+        "cut": "Rounded cockpit forward; exclude disconnected skid rails and supports."
+      },
+      "rgba_sha256": "c7a4cb70f070ef75551e34db1b38bf1b6b97df7e0ce9f2a87136f54f4ff6149f",
+      "detail_sha256": "2360bb6435f5b5cbd798751d344eb9e277a7aa432b9d0597404ed6935eace08f"
+    },
+    {
+      "shape": "HeliB",
+      "source": "references/meshy/source/HeliB.glb",
+      "source_sha256": "4c90e8d2abeaebc763e593aef640192abe5d74cc895f0c6cddfd0d9ae7b0e2de",
+      "receipt": "references/meshy/receipts/HeliB.json",
+      "material_layer": 9,
+      "source_triangles": 1635,
+      "atlas_triangles": 702,
+      "atlas_vertices": 571,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "keep": [
+          9,
+          8,
+          42,
+          20
+        ],
+        "clip": [
+          [
+            0,
+            0,
+            -1,
+            0.22
+          ],
+          [
+            0,
+            1,
+            0,
+            0.55
+          ]
+        ],
+        "cut": "Cabin and window hardware only; cut thin tail behind the aft door, remove skid, mast and rotor islands."
+      },
+      "rgba_sha256": "26e157a9f2cec0ab1c26095ce9148927ce1bbeaf5720cc190740e222a007c118",
+      "detail_sha256": "10976b4da0eb976c926a0c5b396395d3b323d3ca12e41789c94043927778d072"
+    },
+    {
+      "shape": "HeliC",
+      "source": "references/meshy/source/HeliC.glb",
+      "source_sha256": "b0c409e93824c41c67ce78c3a670e8b6569153e577be92fce0105273ded818c6",
+      "receipt": "references/meshy/receipts/HeliC.json",
+      "material_layer": 10,
+      "source_triangles": 1644,
+      "atlas_triangles": 1173,
+      "atlas_vertices": 1069,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.7,
+        "componentBelow": 0.7,
+        "cut": "Cockpit window end forward. Keep wide engine housing and side doors without fixed blades or skid rails."
+      },
+      "rgba_sha256": "af7b293899ba8893c1810ae536324cf19251f508b24d8c273fc73e6a216d1e8d",
+      "detail_sha256": "4fc42a357d1ed006d2365e45a386c72e2ec7935587465269a51fd762366f6869"
+    },
+    {
+      "shape": "HeliD",
+      "source": "references/meshy/source/HeliD.glb",
+      "source_sha256": "8dc8e87ee78a10603d435c0d3ef30bf3dd42d812e214a85ea477a6194abec4c4",
+      "receipt": "references/meshy/receipts/HeliD.json",
+      "material_layer": 11,
+      "source_triangles": 1671,
+      "atlas_triangles": 468,
+      "atlas_vertices": 374,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "keep": [
+          1,
+          11
+        ],
+        "clip": [
+          [
+            0,
+            0,
+            -1,
+            0.33
+          ]
+        ],
+        "cut": "Keep compact passenger shell and engine cowling; detach thin connected tail at cabin end, moving gear mounts independently."
+      },
+      "rgba_sha256": "1beff5611a69d5761f77f793df2a06bbc275c91621ca6f91d5668818f33470e2",
+      "detail_sha256": "2cc9ac1e7198d9804af7d3e63583b589c6e95e58f4a43f5bee43b8fdb1b669e6"
+    },
+    {
+      "shape": "Carrier",
+      "source": "references/meshy/source/Carrier.glb",
+      "source_sha256": "5cfbaa2ef688561d8fb47c2e00a42f78af9da2edf87436c0be1b561f2f06ebf9",
+      "receipt": "references/meshy/receipts/Carrier.json",
+      "material_layer": 12,
+      "source_triangles": 1339,
+      "atlas_triangles": 307,
+      "atlas_vertices": 345,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAbove": -0.27,
+        "cut": "Keep the forward driver's windshield and cargo deck above the crossmembers; discard detached belts and running gear."
+      },
+      "rgba_sha256": "cd69ca276b060e00f7fb52d46848b0bdda836ba78c5e7f9dc48553e5a0a5a2d2",
+      "detail_sha256": "9548923be6f3c3e7547eacea20ee56605a27253c563ed6c2dcf0f899793ed7c9"
+    },
+    {
+      "shape": "Cab",
+      "source": "references/meshy/source/Cab.glb",
+      "source_sha256": "38da8c6a96ff9a19369500d6b72a793286256beb78005ba4993acf656a382b36",
+      "receipt": "references/meshy/receipts/Cab.json",
+      "material_layer": 13,
+      "source_triangles": 1230,
+      "atlas_triangles": 277,
+      "atlas_vertices": 280,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "componentAhead": 0.27,
+        "componentAbove": -0.23,
+        "componentBelow": 0.77,
+        "cut": "Keep glazed cab, mirrors and door hardware, not cargo box, axles, frame, aerials or wheels."
+      },
+      "rgba_sha256": "91f489605a02e64cdee5d204616c91829fde202e5106d001db21e674ee503ac5",
+      "detail_sha256": "72f348344470b96e73048064f753a05fad5c80c759dae556f700c2548f2ddf59"
+    },
+    {
+      "shape": "Body",
+      "source": "references/meshy/source/Body.glb",
+      "source_sha256": "49d83a67de54b133c572bf9594be6d1d0a9601a806a6c32e674d2fbb99405a77",
+      "receipt": "references/meshy/receipts/Body.json",
+      "material_layer": 14,
+      "source_triangles": 1470,
+      "atlas_triangles": 1004,
+      "atlas_vertices": 873,
+      "fit": {
+        "forward": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "clip": [
+          [
+            0,
+            -1,
+            0,
+            0.255
+          ],
+          [
+            0,
+            1,
+            0,
+            0.79
+          ]
+        ],
+        "cut": "Uniform buttons forward. Cut below tunic hem and above collar to remove mannequin legs and display peg."
+      },
+      "rgba_sha256": "15f82fe385b555af18014ae77f118a7d55c2df90156d64078e284c7e4fad9af2",
+      "detail_sha256": "f42c65ea5e236f9289a1a9eb42167f599a208eea4000b12f0491dcc1f86d48c5"
+    },
+    {
+      "shape": "Head",
+      "source": "references/meshy/source/Head.glb",
+      "source_sha256": "26878d69d668fc15f07974a6883ef51ea45279262bf365f293b9a2d03b408e07",
+      "receipt": "references/meshy/receipts/Head.json",
+      "material_layer": 15,
+      "source_triangles": 1048,
+      "atlas_triangles": 796,
+      "atlas_vertices": 645,
+      "fit": {
+        "forward": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "clip": [
+          [
+            0,
+            -1,
+            0,
+            0.33
+          ]
+        ],
+        "cut": "Nose faces +Z. Keep the jaw and upper neck; remove the shoulders and bust pedestal."
+      },
+      "rgba_sha256": "d966a02f595ef6291a2d075b2194d78648987e0e106ccf03290ba66f52252336",
+      "detail_sha256": "d62073f5c50066ff37c811d7e98c3d8a2d4316183d431d83ebfec13eeb5b3062"
+    },
+    {
+      "shape": "Boot",
+      "source": "references/meshy/source/Boot.glb",
+      "source_sha256": "f5e6c690bd4ab17ad6d633124bf24dd5048bfb952718cd529ac552a6d272da6f",
+      "receipt": "references/meshy/receipts/Boot.json",
+      "material_layer": 16,
+      "source_triangles": 519,
+      "atlas_triangles": 519,
+      "atlas_vertices": 436,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "cut": "One complete boot, tongue and toe forward; tread lies at the animated sole contact."
+      },
+      "rgba_sha256": "185e69df4a84ba7e599b136cfe7a3b6499aa015f735ef8a3c9b428ac0a4c83e3",
+      "detail_sha256": "9ec09914af33042dffdecc9aac76a9ee37d392e94b169a61de4f576998b524b4"
+    },
+    {
+      "shape": "Glider",
+      "source": "references/meshy/source/Glider.glb",
+      "source_sha256": "bae13980cc1b889d139f0d40300e19459d7657b502942c86e467f7754c2036e0",
+      "receipt": "references/meshy/receipts/Glider.json",
+      "material_layer": 17,
+      "source_triangles": 998,
+      "atlas_triangles": 985,
+      "atlas_vertices": 744,
+      "fit": {
+        "forward": [
+          0,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "cut": "Single complete lenticular wing, wide axis across X and crown above its flat underside."
+      },
+      "rgba_sha256": "2444e92d0a91a1f799dc72d5960f34f59e0eae7a3acf285a498ad3108fbf7690",
+      "detail_sha256": "5fdcd05bf20182c34146576074157232f02b06f970c3049e0b3a712da4e7e4a1"
+    },
+    {
+      "shape": "Crank",
+      "source": "references/meshy/source/Crank.glb",
+      "source_sha256": "85958408a2d7825256eb605510f5228f55c75b1ecf5ff70a5da3bb7a7990e17d",
+      "receipt": "references/meshy/receipts/Crank.json",
+      "material_layer": 18,
+      "source_triangles": 866,
+      "atlas_triangles": 866,
+      "atlas_vertices": 584,
+      "fit": {
+        "forward": [
+          -1,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "cut": "Single delta with center ridge, point forward; trailing edge perpendicular to flight."
+      },
+      "rgba_sha256": "746baccad10300b9de6399e26edbfa6c684f352e5e0723178bc1251878440282",
+      "detail_sha256": "e69cbe97d5840867936e4ce7f0de4316ac770ebe118c8ae23ae306aa50ab9a6f"
+    }
+  ],
+  "base_generator": "tools/meshy/import_atlas.py",
+  "base_fga_sha256": "0fd6ab21cd65d00c712ed09a267d2f4cb5bd2d98ab1be19f7285f55961c68e4f",
+  "studio": {
+    "recipe": {
+      "candidate": "library",
+      "title": "M1 Abrams family | authored by Artem Goyko | CC BY 4.0",
+      "base_fga_sha256": "0fd6ab21cd65d00c712ed09a267d2f4cb5bd2d98ab1be19f7285f55961c68e4f",
+      "source": "references/asset-library/m1-abrams-goyko/m1-abrams-rest.glb",
+      "source_sha256": "4f3a9f754b547e89b5ad2a80b9695a789ed18257f6d7183c95d030c8c5ac9ad7",
+      "provenance": {
+        "credit": "M1 Abrams by Artem Goyko (https://sketchfab.com/Artem.Goyko). Artist-authored Abrams-family exterior, not an official scan or a verified M1A2. No endorsement implied. The work was found in Objaverse 1.0, Allen Institute for AI (https://objaverse.allenai.org/objaverse-1.0/), a database licensed under ODC Attribution 1.0 (https://opendatacommons.org/licenses/by/1-0/). The individual artwork and maps retain the creator's CC BY 4.0 license, not the database license.",
+        "source_url": "https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511",
+        "license": "Creative Commons Attribution 4.0 International \u2014 https://creativecommons.org/licenses/by/4.0/",
+        "license_file": "references/asset-library/m1-abrams-goyko/CC-BY-4.0.txt",
+        "rights_record": "references/asset-library/m1-abrams-goyko/sketchfab-model.json",
+        "original": "references/asset-library/m1-abrams-goyko/m1-abrams-source.glb",
+        "rest_exporter": "tools/meshy/donor_abrams.py",
+        "source_evidence": "references/asset-library/m1-abrams-goyko/PROVENANCE.md",
+        "original_sha256": "0de4c40c00852a3afd926fda7a32289832079c6498039ba2835a453be5f4d7b2",
+        "modifications": "Separated rigid components, aligned axes/pivots, scaled to fictional game units, optimized and quantized surfaces, baked source base color, normals, roughness, metalness and AO into UV island sheets. Track opacity converted into cutout geometry with eight cyclic display poses. Game lighting, faction tints and tabletop identification markings are adaptations."
+      },
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "source_edge": 1024,
+      "hull_length": 1.94,
+      "turret_pivot_node": "Turret",
+      "mark_offset": [
+        0.035,
+        -0.018
+      ],
+      "mark_size": 0.095,
+      "parts": [
+        {
+          "node": "Hull",
+          "joint": "Hull",
+          "page_group": "Hull",
+          "pages": 2,
+          "budget": 12400
+        },
+        {
+          "node": "Turret",
+          "joint": "Turret",
+          "page_group": "Turret",
+          "pages": 2,
+          "budget": 7600
+        },
+        {
+          "node": "Gun",
+          "joint": "Gun",
+          "page_group": "Gun",
+          "budget": 1560,
+          "node_pivot": true
+        },
+        {
+          "node": "Wheel*",
+          "joint": "Wheel",
+          "page_group": "Rolling gear",
+          "budget": 850,
+          "node_pivot": true
+        },
+        {
+          "node": "Aerial*",
+          "joint": "Aerial",
+          "page_group": "Aerials",
+          "budget": 280,
+          "node_pivot": true
+        },
+        {
+          "node": "Track*",
+          "joint": "Belt",
+          "page_group": "Track",
+          "budget": 4700,
+          "alpha_cut": 160,
+          "frames": 8,
+          "pitch": 0.018888,
+          "node_pivot": true
+        }
+      ]
+    },
+    "rights_record_sha256": "3fd5f1afddfb53551c0df3c7a358340fbf0ca4ea1526f242871f24c3ad75a73c",
+    "turretPivot": [
+      0.0004400209505292712,
+      0.3626397936376713,
+      0.08847442103732776
+    ],
+    "barrelTip": [
+      0.0017695285016956028,
+      0.4568216308654381,
+      1.4416303312518632
+    ],
+    "markPoint": [
+      0.035440020950529276,
+      0.5810568146860436,
+      0.07047442103732778
+    ],
+    "markSize": 0.095,
+    "mounts": [
+      {
+        "extra": 0,
+        "source_node": "Hull",
+        "joint": "Hull",
+        "center": [
+          0.0001000497499661958,
+          0.24940137852372063,
+          -0.005636445986301515
+        ],
+        "size": [
+          0.89952532131918,
+          0.3307685646099405,
+          1.9275854246202413
+        ],
+        "pivot": [
+          0.0001000497499661958,
+          0.24940137852372063,
+          0.0005708417035777887
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 1,
+        "source_node": "Hull",
+        "joint": "Hull",
+        "center": [
+          0.0001000497499661958,
+          0.24743936640734668,
+          0.005133785568943803
+        ],
+        "size": [
+          0.8985656843578995,
+          0.3268445403771926,
+          1.9308741122692679
+        ],
+        "pivot": [
+          0.0001000497499661958,
+          0.24940137852372063,
+          0.0005708417035777887
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 2,
+        "source_node": "Turret",
+        "joint": "Turret",
+        "center": [
+          -0.015524167278451816,
+          0.5048931590104871,
+          -0.06658928942930574
+        ],
+        "size": [
+          0.821094758182026,
+          0.2641053240473123,
+          1.2421043472065307
+        ],
+        "pivot": [
+          -0.014943127666475268,
+          0.4858523397661404,
+          -0.06658928942930574
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 3,
+        "source_node": "Turret",
+        "joint": "Turret",
+        "center": [
+          -0.014943127666475268,
+          0.4858523397661404,
+          -0.0639606062775596
+        ],
+        "size": [
+          0.8318119330516832,
+          0.30218696253600585,
+          1.2368469809030385
+        ],
+        "pivot": [
+          -0.014943127666475268,
+          0.4858523397661404,
+          -0.06658928942930574
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 4,
+        "source_node": "Gun",
+        "joint": "Gun",
+        "center": [
+          -0.013423383689578542,
+          0.4658415441112041,
+          0.8679270205047375
+        ],
+        "size": [
+          0.15623332615160765,
+          0.16725152880719102,
+          1.1474066214942513
+        ],
+        "pivot": [
+          0.001769238886264937,
+          0.46237117607298056,
+          0.4382016219731269
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 5,
+        "source_node": "WheelL0",
+        "joint": "Wheel",
+        "center": [
+          -0.34780319728539544,
+          0.2139727642159119,
+          0.763753733830293
+        ],
+        "size": [
+          0.11949093401254983,
+          0.15490228377811194,
+          0.15490336902849897
+        ],
+        "pivot": [
+          -0.34780319728539544,
+          0.2139727642159119,
+          0.763753733830293
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 6,
+        "source_node": "WheelL1",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          0.5575876353798777
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.15490335180230236
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          0.5575876353798777
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 7,
+        "source_node": "WheelL2",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          0.3392445237180638
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.15490326567131926
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          0.3392445237180638
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 8,
+        "source_node": "WheelL3",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          0.15472454052257698
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.1549026110758477
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          0.15472454052257698
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 9,
+        "source_node": "WheelL4",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.022540401860323352
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.15490212874234238
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.022540401860323352
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 10,
+        "source_node": "WheelL5",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.20224511436079598
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.154902145968539
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.20224511436079598
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 11,
+        "source_node": "WheelL6",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.38032296287490186
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.15490336902849897
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.38032296287490186
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 12,
+        "source_node": "WheelL7",
+        "joint": "Wheel",
+        "center": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.5559620108952424
+        ],
+        "size": [
+          0.11949093401254983,
+          0.1549021631947356,
+          0.1549020770637525
+        ],
+        "pivot": [
+          -0.34780321522592406,
+          0.10385480165805933,
+          -0.5559620108952424
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 13,
+        "source_node": "WheelL8",
+        "joint": "Wheel",
+        "center": [
+          -0.3493631399777107,
+          0.19667877823556118,
+          -0.7589014977187747
+        ],
+        "size": [
+          0.15443438582553243,
+          0.18650996013360852,
+          0.1942325846615175
+        ],
+        "pivot": [
+          -0.3493631399777107,
+          0.19667877823556118,
+          -0.7589014977187747
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 14,
+        "source_node": "WheelR0",
+        "joint": "Wheel",
+        "center": [
+          0.3485758391162506,
+          0.2139726507611428,
+          0.763753733830293
+        ],
+        "size": [
+          0.11949104598282785,
+          0.15490228377811194,
+          0.15490336902849897
+        ],
+        "pivot": [
+          0.3485758391162506,
+          0.2139726507611428,
+          0.763753733830293
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 15,
+        "source_node": "WheelR1",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          0.5575876353798777
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.15490335180230236
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          0.5575876353798777
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 16,
+        "source_node": "WheelR2",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          0.3392445237180638
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.15490326567131926
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          0.3392445237180638
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 17,
+        "source_node": "WheelR3",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          0.15472454052257698
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.1549026110758477
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          0.15472454052257698
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 18,
+        "source_node": "WheelR4",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.022540401860323352
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.15490212874234238
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.022540401860323352
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 19,
+        "source_node": "WheelR5",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.20224511436079598
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.154902145968539
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.20224511436079598
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 20,
+        "source_node": "WheelR6",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.38032296287490186
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.15490336902849897
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.38032296287490186
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 21,
+        "source_node": "WheelR7",
+        "joint": "Wheel",
+        "center": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.5559620108952424
+        ],
+        "size": [
+          0.11949104598282785,
+          0.1549021631947356,
+          0.1549020770637525
+        ],
+        "pivot": [
+          0.34857582117572206,
+          0.10385468820329022,
+          -0.5559620108952424
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 22,
+        "source_node": "WheelR8",
+        "joint": "Wheel",
+        "center": [
+          0.350135246241562,
+          0.196678664272681,
+          -0.7589014977187747
+        ],
+        "size": [
+          0.15443562611168904,
+          0.18650996013360852,
+          0.1942325846615175
+        ],
+        "pivot": [
+          0.350135246241562,
+          0.196678664272681,
+          -0.7589014977187747
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 23,
+        "source_node": "AerialL",
+        "joint": "Aerial",
+        "center": [
+          -0.2853759869708404,
+          0.8135561949815663,
+          -0.5452587158421477
+        ],
+        "size": [
+          0.03423826084869454,
+          0.559140396095258,
+          0.03423705070838205
+        ],
+        "pivot": [
+          -0.28537598697084043,
+          0.5339859969339372,
+          -0.5452587158421477
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 24,
+        "source_node": "AerialR",
+        "joint": "Aerial",
+        "center": [
+          0.25274417792468606,
+          0.8135561073105889,
+          -0.5452255546798822
+        ],
+        "size": [
+          0.034237057168205784,
+          0.5591403960952581,
+          0.034238271615067456
+        ],
+        "pivot": [
+          0.25274417792468606,
+          0.5339859092629599,
+          -0.5452255546798822
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 25,
+        "source_node": "AerialRear",
+        "joint": "Aerial",
+        "center": [
+          -0.02971033966660569,
+          0.6374796659994805,
+          -0.6007890401092125
+        ],
+        "size": [
+          0.031703311892578995,
+          0.19960400561282762,
+          0.031703006127589
+        ],
+        "pivot": [
+          -0.029710339666605693,
+          0.5376776631930666,
+          -0.6007890401092125
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 0,
+        "frame": 0,
+        "frames": 1,
+        "cycle": 0.0
+      },
+      {
+        "extra": 26,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.15796943652791792,
+          0.005999167030612706
+        ],
+        "size": [
+          0.14696267836796698,
+          0.3159385539914217,
+          1.743571221634205
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 0,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 27,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.1577533645394118,
+          0.0060549753226503125
+        ],
+        "size": [
+          0.14696267836796698,
+          0.3158993585405929,
+          1.7437862106736008
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 1,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 28,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.15779211741156068,
+          0.0058119219284468214
+        ],
+        "size": [
+          0.14696267836796698,
+          0.31637398450653,
+          1.7430847425390588
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 2,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 29,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.1578046165600665,
+          0.004961709177622977
+        ],
+        "size": [
+          0.14696267836796698,
+          0.3169007592891746,
+          1.7428993675367324
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 3,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 30,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.15771306974028163,
+          0.006406002322381957
+        ],
+        "size": [
+          0.14696267836796698,
+          0.3176352560463151,
+          1.746773908023199
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 4,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 31,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.15762165427875607,
+          0.00834148009382857
+        ],
+        "size": [
+          0.14696267836796698,
+          0.31836910881596386,
+          1.7509266896036482
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 5,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 32,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.1575303766007898,
+          0.009797269401723763
+        ],
+        "size": [
+          0.14696267836796698,
+          0.31910229346241226,
+          1.756969974540991
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 6,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 33,
+        "source_node": "TrackL",
+        "joint": "Belt",
+        "center": [
+          -0.352963771239342,
+          0.1573848351738425,
+          0.010837698636402103
+        ],
+        "size": [
+          0.14696267836796698,
+          0.31963753747922624,
+          1.7637969713760415
+        ],
+        "pivot": [
+          -0.3529637716035974,
+          0.15798246764821086,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": -1,
+        "frame": 7,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 34,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.15798237250905825,
+          0.0059991670306126415
+        ],
+        "size": [
+          0.14696224832462612,
+          0.3159646525356776,
+          1.7435712540030583
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 0,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 35,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.1577532489416424,
+          0.006054967948968311
+        ],
+        "size": [
+          0.14696224832462612,
+          0.31589935856070706,
+          1.7437862723936333
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 1,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 36,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.15779200180713773,
+          0.005811957718812558
+        ],
+        "size": [
+          0.14696224832462612,
+          0.31637398452288523,
+          1.743084767112115
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 2,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 37,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.15780450103177682,
+          0.004961754464650122
+        ],
+        "size": [
+          0.14696224832462612,
+          0.3169007591362156,
+          1.7428994331023193
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 3,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 38,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.15771295420217338,
+          0.006406116678784459
+        ],
+        "size": [
+          0.14696224832462612,
+          0.3176352558959647,
+          1.7467741446177745
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 4,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 39,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.1576215387308443,
+          0.008341520631613406
+        ],
+        "size": [
+          0.14696224832462612,
+          0.31836910866821133,
+          1.7509268271604208
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 5,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 40,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.15753026104308987,
+          0.00979734458167114
+        ],
+        "size": [
+          0.14696224832462612,
+          0.3191022933172464,
+          1.7569704923623517
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 6,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      },
+      {
+        "extra": 41,
+        "source_node": "TrackR",
+        "joint": "Belt",
+        "center": [
+          0.35012167953731993,
+          0.15738471975385582,
+          0.010837770221504818
+        ],
+        "size": [
+          0.14696224832462612,
+          0.31963753738256284,
+          1.7637974286926152
+        ],
+        "pivot": [
+          0.3501216792138483,
+          0.15798235310106654,
+          0.006031519626944658
+        ],
+        "yaw": 0,
+        "spin": 1,
+        "side": 1,
+        "frame": 7,
+        "frames": 8,
+        "cycle": 0.043670207645818596
+      }
+    ],
+    "geometry": [
+      {
+        "node": "Hull",
+        "frame": 0,
+        "triangles": 8550,
+        "page": 0
+      },
+      {
+        "node": "Hull",
+        "frame": 0,
+        "triangles": 3849,
+        "page": 1
+      },
+      {
+        "node": "Turret",
+        "frame": 0,
+        "triangles": 2593,
+        "page": 2
+      },
+      {
+        "node": "Turret",
+        "frame": 0,
+        "triangles": 5003,
+        "page": 3
+      },
+      {
+        "node": "Gun",
+        "frame": 0,
+        "triangles": 1556,
+        "page": 4
+      },
+      {
+        "node": "WheelL0",
+        "frame": 0,
+        "triangles": 596,
+        "page": 5
+      },
+      {
+        "node": "WheelL1",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL2",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL3",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL4",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL5",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL6",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL7",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelL8",
+        "frame": 0,
+        "triangles": 850,
+        "page": 5
+      },
+      {
+        "node": "WheelR0",
+        "frame": 0,
+        "triangles": 596,
+        "page": 5
+      },
+      {
+        "node": "WheelR1",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR2",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR3",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR4",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR5",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR6",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR7",
+        "frame": 0,
+        "triangles": 676,
+        "page": 5
+      },
+      {
+        "node": "WheelR8",
+        "frame": 0,
+        "triangles": 850,
+        "page": 5
+      },
+      {
+        "node": "AerialL",
+        "frame": 0,
+        "triangles": 280,
+        "page": 6
+      },
+      {
+        "node": "AerialR",
+        "frame": 0,
+        "triangles": 280,
+        "page": 6
+      },
+      {
+        "node": "AerialRear",
+        "frame": 0,
+        "triangles": 280,
+        "page": 6
+      },
+      {
+        "node": "TrackL",
+        "frame": 0,
+        "triangles": 4696,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 1,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 2,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 3,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 4,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 5,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 6,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackL",
+        "frame": 7,
+        "triangles": 4697,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 0,
+        "triangles": 4694,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 1,
+        "triangles": 4694,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 2,
+        "triangles": 4694,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 3,
+        "triangles": 4695,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 4,
+        "triangles": 4694,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 5,
+        "triangles": 4694,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 6,
+        "triangles": 4694,
+        "page": 7
+      },
+      {
+        "node": "TrackR",
+        "frame": 7,
+        "triangles": 4694,
+        "page": 7
+      }
+    ],
+    "new_material_layers": 8
+  }
+}

@@ -1,0 +1,26 @@
+M1 Abrams by Artem Goyko (https://sketchfab.com/Artem.Goyko). Artist-authored Abrams-family exterior, not an official scan or a verified M1A2. No endorsement implied. The work was found in Objaverse 1.0, Allen Institute for AI (https://objaverse.allenai.org/objaverse-1.0/), a database licensed under ODC Attribution 1.0 (https://opendatacommons.org/licenses/by/1-0/). The individual artwork and maps retain the creator's CC BY 4.0 license, not the database license.
+https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511
+Creative Commons Attribution 4.0 International — https://creativecommons.org/licenses/by/4.0/
+Separated rigid components, aligned axes/pivots, scaled to fictional game units, optimized and quantized surfaces, baked source base color, normals, roughness, metalness and AO into UV island sheets. Track opacity converted into cutout geometry with eight cyclic display poses. Game lighting, faction tints and tabletop identification markings are adaptations.
+
+Fieldglass baseline parts: models and textures created with Meshy (https://www.meshy.ai/)
+
+The project generated these 19 parts from text prompts using meshy-t2.5 for the
+meshes and meshy-7 for the textures:
+  HullA, HullB, HullC, HullD; JetA, JetB, JetC, JetD; HeliA, HeliB, HeliC, HeliD;
+  Carrier, Cab, Body, Head, Boot, Glider, Crank.
+
+The original GLBs are in references/meshy/source/. For the game atlas, Fieldglass
+aligned and fitted the parts, trimmed selected meshes, simplified and quantized the
+geometry, and resampled and packed the material maps. These adaptations are the
+first 19 mesh records and their paired texture layers in atlas.fga.
+
+The generation receipts do not identify the account plan. For any of these outputs
+generated on Meshy's Free plan, Meshy licenses the mesh and textures under Creative
+Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+For any paid-plan outputs, Meshy is credited as the tool; this notice does not grant
+a CC BY license for those outputs. See Meshy's Terms of Service, section 3.2:
+https://www.meshy.ai/terms-of-use
+
+This notice covers only the 19 named parts, not Artem Goyko's separately credited
+M1 Abrams, the Objaverse database or the rest of the game.

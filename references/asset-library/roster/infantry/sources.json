@@ -1,0 +1,29 @@
+{
+  "britdawgmasterfunk-rts-mercenaries-1": {
+    "title": "RTS Mercenaries 1 (CC0)",
+    "author": "britdawgmasterfunk",
+    "author_url": "https://sketchfab.com/britdawgmasterfunk",
+    "source": "https://sketchfab.com/3d-models/rts-mercenaries-1-cc0-280b03056863466798bcd92dd012432f",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Fieldglass: isolated and simplified the artist's helmeted figures and one exterior hand prop; preserved UVs and the four painted diffuse variants; fitted rounded moving garment seams, scaled and attached game-authored articulation, packs and role markers. No source animations used. Not a replica of any national uniform; no endorsement implied.",
+    "original": "references/asset-library/roster/infantry/original/rts-mercenaries-1.glb",
+    "original_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-132/280b03056863466798bcd92dd012432f.glb",
+    "original_sha256": "27c42335d4f9288ea4a3bc676d4082230015d7b8760d32977eb426a50db6821b",
+    "evidence": "The artist calls this a CC0 Blender 3.0 practice project for strategy games and describes the character meshes and the maps they made, including per-character diffuse maps. Both the asset-specific Sketchfab license and embedded GLB attribution say CC BY 4.0. We retain attribution and use that more restrictive license. No source skin, bones, animations or external dependencies; all poses are game-authored. The API record and license text accompany the original.",
+    "recipe": "python -B tools/roster/infantry_cook.py"
+  },
+  "liam3d-rucksack": {
+    "title": "Military Tactical Backpack",
+    "author": "Liam3D",
+    "source": "https://sketchfab.com/3d-models/military-tactical-backpack-9fa2da2c42234b58896e8d23393cac24",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Simplified and fitted the exterior rucksack to each figure, dyed its scanned cloth to match the worn load, and mapped parts of the same fabric onto original shoulder tapes and soft belt pockets. Preserved authored scan texture, normals, roughness and occlusion. No endorsement implied.",
+    "original": "references/asset-library/roster/infantry/original/rucksack.glb",
+    "original_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-018/9fa2da2c42234b58896e8d23393cac24.glb",
+    "original_sha256": "0d0932c9bb48092f1659bdaa88d505650976990ab52226da133febcfb5d37080",
+    "evidence": "Liam3D describes their own Agisoft Photoscan capture for a mod, not a game mesh extraction. The original contains a single scan mesh, embedded maps and no animations, skeleton or external resources. Asset-specific API record and matching GLB metadata declare CC BY 4.0.",
+    "recipe": "python -B tools/roster/infantry_cook.py"
+  }
+}

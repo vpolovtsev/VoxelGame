@@ -1,0 +1,27 @@
+{
+  "candidate":"library", "title":"M1 Abrams family | authored by Artem Goyko | CC BY 4.0",
+  "base_fga_sha256":"0fd6ab21cd65d00c712ed09a267d2f4cb5bd2d98ab1be19f7285f55961c68e4f",
+  "source":"references/asset-library/m1-abrams-goyko/m1-abrams-rest.glb",
+  "source_sha256":"4f3a9f754b547e89b5ad2a80b9695a789ed18257f6d7183c95d030c8c5ac9ad7",
+  "provenance":{
+    "credit":"M1 Abrams by Artem Goyko (https://sketchfab.com/Artem.Goyko). Artist-authored Abrams-family exterior, not an official scan or a verified M1A2. No endorsement implied. The work was found in Objaverse 1.0, Allen Institute for AI (https://objaverse.allenai.org/objaverse-1.0/), a database licensed under ODC Attribution 1.0 (https://opendatacommons.org/licenses/by/1-0/). The individual artwork and maps retain the creator's CC BY 4.0 license, not the database license.",
+    "source_url":"https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511",
+    "license":"Creative Commons Attribution 4.0 International — https://creativecommons.org/licenses/by/4.0/",
+    "license_file":"references/asset-library/m1-abrams-goyko/CC-BY-4.0.txt",
+    "rights_record":"references/asset-library/m1-abrams-goyko/sketchfab-model.json",
+    "original":"references/asset-library/m1-abrams-goyko/m1-abrams-source.glb",
+    "rest_exporter":"tools/meshy/donor_abrams.py", "source_evidence":"references/asset-library/m1-abrams-goyko/PROVENANCE.md",
+    "original_sha256":"0de4c40c00852a3afd926fda7a32289832079c6498039ba2835a453be5f4d7b2",
+    "modifications":"Separated rigid components, aligned axes/pivots, scaled to fictional game units, optimized and quantized surfaces, baked source base color, normals, roughness, metalness and AO into UV island sheets. Track opacity converted into cutout geometry with eight cyclic display poses. Game lighting, faction tints and tabletop identification markings are adaptations."
+  },
+  "forward":[0,0,1],"up":[0,1,0],"origin":[0,0,0],"source_edge":1024,"hull_length":1.94,
+  "turret_pivot_node":"Turret","mark_offset":[0.035,-0.018],"mark_size":0.095,
+  "parts":[
+    {"node":"Hull","joint":"Hull","page_group":"Hull","pages":2,"budget":12400},
+    {"node":"Turret","joint":"Turret","page_group":"Turret","pages":2,"budget":7600},
+    {"node":"Gun","joint":"Gun","page_group":"Gun","budget":1560,"node_pivot":true},
+    {"node":"Wheel*","joint":"Wheel","page_group":"Rolling gear","budget":850,"node_pivot":true},
+    {"node":"Aerial*","joint":"Aerial","page_group":"Aerials","budget":280,"node_pivot":true},
+    {"node":"Track*","joint":"Belt","page_group":"Track","budget":4700,"alpha_cut":160,"frames":8,"pitch":0.018888,"node_pivot":true}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "candidate":"photo", "title":"Aberdeen XM1 THUNDERBOLT | three-photo reconstruction; rear and roof inferred",
+  "base_fga_sha256":"0fd6ab21cd65d00c712ed09a267d2f4cb5bd2d98ab1be19f7285f55961c68e4f",
+  "source":"references/meshy/pilots/abrams/photo.glb", "source_sha256":"fe4177bd1636eb027f579f640b0d49416b0c8696c8e2834088ab494c39b5e194",
+  "provenance":{
+    "credit":"Aberdeen THUNDERBOLT display photographs: DZGuymed (head-on and front/right, own work); Yvonne Johnson, APG News / U.S. Army (front/left). Three masked originals processed by Meshy multi-image-to-3D. No third-party model or other tank contributed geometry. The appearance of U.S. Department of War visual information does not imply or constitute DoW endorsement.",
+    "source_url":"https://commons.wikimedia.org/wiki/File:XM1_Abrams_Aberdeen_FrontalView.JPG ; https://commons.wikimedia.org/wiki/File:XM1_Abrams_Aberdeen_Proving_Grounds.JPG ; https://commons.wikimedia.org/wiki/File:US_Army_52537_M-1_Abrams.jpg",
+    "license":"Photograph inputs: first two PD-self worldwide releases; third is U.S. public domain as official Army work, not a worldwide waiver. This describes the photographic evidence, not a CC license for the generated model. No official endorsement or trademark rights granted.",
+    "rights_record":"references/photo-pilot/manifest.json", "receipt":"references/meshy/pilots/abrams/receipt.json", "input_sheet":"references/photo-pilot/contact-sheet.jpg",
+    "modifications":"Foreground-masked and proportionally centered three known views of the same mounted exhibit. Meshy 7 reconstructed the full volume and textures; no view surveyed the rear, roof or underside. Rotated the model to +Z game forward, kept the genuine connected chassis and turret shells, and split and closed the barrel at the narrow section forward of the mantlet for independent recoil. Hull, wheels and belts are continuous in the donor and cannot rotate independently here. Game markings/livery are not claims of exact fleet identity."
+  },
+  "forward":[-1,0,0],"up":[0,1,0],"source_edge":2048,"hull_length":1.94,
+  "turret_pivot_normalized":[0,0.016,-0.10],"mark_offset":[0.036,-0.02],"mark_size":0.095,
+  "parts":[
+    {"node":"Mesh_0","name":"Museum chassis","joint":"Hull","page_group":"Chassis and fixed running gear","pages":3,"budget":15700,"selection":{"keep":[0]}},
+    {"node":"Mesh_0","name":"Museum turret","joint":"Turret","page_group":"Rotating upper shell","pages":2,"budget":2750,"selection":{"keep":[1],"clip":[[0,0,1,0.305]]}},
+    {"node":"Mesh_0","name":"Museum barrel","joint":"Gun","page_group":"Elevated museum barrel","pages":1,"budget":720,"pivot_normalized":[0,0.29,0.305],"selection":{"keep":[1],"clip":[[0,0,-1,-0.305]]}}
+  ]
+}

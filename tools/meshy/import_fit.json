@@ -1,0 +1,21 @@
+{
+  "HullA": {"forward":[1,0,0],"up":[0,1,0],"componentAbove":-0.295,"clip":[[0,-1,0,0.36],[0,1,0,0.125]],"cut":"Grille aft, glacis forward. Detach running gear; cut connected cupola below the rotating turret seat."},
+  "HullB": {"forward":[-1,0,0],"up":[0,1,0],"componentAbove":-0.16,"drop":[26,28,33],"cut":"Keep the sloped nose, decking, hatches and rear louvres; exclude wheel/belt islands and raised turret plug."},
+  "HullC": {"forward":[-1,0,0],"up":[0,1,0],"componentAbove":-0.24,"drop":[38,48,49,53],"cut":"Rear engine grille points aft; exclude detached wheels, belt, round cupola and aerial."},
+  "HullD": {"forward":[-1,0,0],"up":[0,1,0],"componentAbove":-0.29,"cut":"Remove rolling parts and preserve ochre rear engine housing, roof fasteners and louvres. Chassis alone fits below the yawing turret."},
+  "JetA": {"forward":[-1,0,0],"up":[0,1,0],"keep":[0],"clip":[[1,0,-0.055,0.165],[-1,0,-0.055,0.165],[0,1,-0.30,0.25]],"cut":"Pointed nose and canopy forward. Primary welded skin only; trim wing/tail roots and fin above the tail spine."},
+  "JetB": {"forward":[-1,0,0],"up":[0,1,0],"keep":[0],"clip":[[1,0,-0.09,0.18],[-1,0,-0.09,0.18],[0,1,-0.33,0.25]],"cut":"Separate retractable gear; clip lifting surfaces where the modeled delta/canard assembly meets the fuselage."},
+  "JetC": {"forward":[-1,0,0],"up":[0,1,0],"keep":[14],"cut":"Keep the complete center fuselage component, independent of both outer engine pods, wings and twin fins."},
+  "JetD": {"forward":[-1,0,0],"up":[0,1,0],"keep":[17],"cut":"Keep only the glazed tapering fuselage; all landing gear and wings are disconnected."},
+  "HeliA": {"forward":[-1,0,0],"up":[0,1,0],"componentAbove":-0.73,"cut":"Rounded cockpit forward; exclude disconnected skid rails and supports."},
+  "HeliB": {"forward":[-1,0,0],"up":[0,1,0],"keep":[9,8,42,20],"clip":[[0,0,-1,0.22],[0,1,0,0.55]],"cut":"Cabin and window hardware only; cut thin tail behind the aft door, remove skid, mast and rotor islands."},
+  "HeliC": {"forward":[-1,0,0],"up":[0,1,0],"componentAbove":-0.70,"componentBelow":0.70,"cut":"Cockpit window end forward. Keep wide engine housing and side doors without fixed blades or skid rails."},
+  "HeliD": {"forward":[-1,0,0],"up":[0,1,0],"keep":[1,11],"clip":[[0,0,-1,0.33]],"cut":"Keep compact passenger shell and engine cowling; detach thin connected tail at cabin end, moving gear mounts independently."},
+  "Carrier": {"forward":[-1,0,0],"up":[0,1,0],"componentAbove":-0.27,"cut":"Keep the forward driver's windshield and cargo deck above the crossmembers; discard detached belts and running gear."},
+  "Cab": {"forward":[-1,0,0],"up":[0,1,0],"componentAhead":0.27,"componentAbove":-0.23,"componentBelow":0.77,"cut":"Keep glazed cab, mirrors and door hardware, not cargo box, axles, frame, aerials or wheels."},
+  "Body": {"forward":[0,0,1],"up":[0,1,0],"clip":[[0,-1,0,0.255],[0,1,0,0.79]],"cut":"Uniform buttons forward. Cut below tunic hem and above collar to remove mannequin legs and display peg."},
+  "Head": {"forward":[0,0,1],"up":[0,1,0],"clip":[[0,-1,0,0.33]],"cut":"Nose faces +Z. Keep the jaw and upper neck; remove the shoulders and bust pedestal."},
+  "Boot": {"forward":[-1,0,0],"up":[0,1,0],"cut":"One complete boot, tongue and toe forward; tread lies at the animated sole contact."},
+  "Glider": {"forward":[0,0,1],"up":[0,1,0],"cut":"Single complete lenticular wing, wide axis across X and crown above its flat underside."},
+  "Crank": {"forward":[-1,0,0],"up":[0,1,0],"cut":"Single delta with center ridge, point forward; trailing edge perpendicular to flight."}
+}

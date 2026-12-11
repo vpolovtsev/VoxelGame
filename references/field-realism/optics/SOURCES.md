@@ -1,0 +1,16 @@
+# Field light and surface references
+
+These are two field photographs, not textures, LUTs or scene backdrops. The files retain the published compositions. Both source records identify official photographs by U.S. federal employees, public domain in the United States. No likeness, insignia or photograph is reproduced in shipping art. No photographer, service or subject endorses Fieldglass.
+
+| Local JPEG | Credit and source | Stored copy |
+|---|---|---|
+| `marjah-compound.jpg` | Lance Cpl. Tommy Bellegarde, U.S. Marine Corps, *Afghan Army in action*, Marjah, 25 February 2010. [USMC publication](https://www.flickr.com/photos/marine_corps/4417260808/), [description and rights](https://commons.wikimedia.org/wiki/File:Afghan_Army_in_action_(4417260808).jpg). | [Original JPEG](https://upload.wikimedia.org/wikipedia/commons/e/e7/Afghan_Army_in_action_%284417260808%29.jpg), 3996 × 2649. SHA-256 `940489506950c8dc3e93b5dc1ed70a42b9190ce2ce650b0b61a2ec291596f969`. |
+| `badula-qulp.jpg` | Tech. Sgt. Efren Lopez, U.S. Air Force, *100217-F-9171L-415*, Badula Qulp, 17 February 2010. Published by ISAF Headquarters Public Affairs Office. [Publisher's photograph](https://www.flickr.com/photos/29456680@N06/4386808266/), [description and rights](https://commons.wikimedia.org/wiki/File:Canadian_and_Afghan_National_Army_soldiers_patrol_in_Badula_Qulp_during_Operation_Moshtarak.jpg). | [Publisher's 1024-pixel rendition](https://live.staticflickr.com/4069/4386808266_2710e60cf2_b.jpg), 1024 × 683. SHA-256 `2eee4aba14cd81f04535b36140b2de756209908aea910c7952b388fc1b48825a`. |
+
+**What to compare in a field view**
+
+- In the Lopez photograph, the near helmet's lip shadows the forehead without losing the face. Cloth and wall turned toward the daylight are brighter than their adjacent faces; the pale fabric retains weave. Even the dark equipment catches the broad sky. In Bellegarde's much softer light the road and boots establish different values without a black cast shadow. Don't transfer either photograph's white balance to the entire battlefield.
+- In the Marjah image, the far tree line is lighter and lower in contrast than the near dark opening. Both photos also have shallow focus; a game unit shouldn't be blurred to imitate that. Compare the local contrast of the near unit and its contact patch against the far field, not the sharpness of the horizon.
+- For the ground under a moving section, see the [Zangabad photographs and credits](../infantry/CREDITS.md), especially `130812-A-ZR192-157.jpg`: light mineral shoulder, broken patches of living blades and dry straw. This is a material relationship, not a reason to make a European village or forest into Afghan desert. The [Kinglake photograph and credits](../wrecks/SOURCES.md) similarly show a rough light shell next to dark openings, with exposed grit under the sill. Compare against the controlled `field-photos` stride and curb views as well as the normal play distance.
+
+The sky-light fit uses the game's own calibrated [CC0 photographic domes](../../../assets/sky/CREDITS.txt); the road verge uses the existing [photographed meadow, earth and stone](../../../assets/materials/CREDITS.txt). The two military photographs above are observational references only, not radiometric calibration charts.

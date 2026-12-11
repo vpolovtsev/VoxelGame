@@ -1,0 +1,208 @@
+// All mounts start in one fitted body-rest space. A joint maps the *same*
+// authored surface (including an off-centre submesh) into the new pose.
+// Transform order matches the instancer: yaw(Y), pitch(X), roll(Z).
+struct RigidPose {
+    V3 x{1,0,0},y{0,1,0},z{0,0,1},t{};
+    V3 dir(V3 v)const{return x*v.x+y*v.y+z*v.z;}
+    V3 point(V3 v)const{return t+dir(v);}
+    RigidPose then(const RigidPose& child)const{
+        return {dir(child.x),dir(child.y),dir(child.z),point(child.t)};
+    }
+    static RigidPose hinge(V3 pivot,V3 axis,float angle){
+        if(angle==0)return {};
+        const float c=std::cos(angle),s=std::sin(angle),v=1-c;
+        const float a=axis.x,b=axis.y,d=axis.z;
+        RigidPose r{{c+a*a*v,a*b*v+d*s,a*d*v-b*s},
+                    {a*b*v-d*s,c+b*b*v,b*d*v+a*s},
+                    {a*d*v+b*s,b*d*v-a*s,c+d*d*v}};
+        r.t=pivot-r.dir(pivot);return r;
+    }
+    void put(const Frame& f,uint16_t mesh,V3 q,V3 size,Ink ink,F finish)const{
+        if(z.y==0 && x.y==0 && y.y==1){
+            f.out.push_back({f.world(point(q)),size*.5f,f.yaw+(z.x==0&&z.z==1?0.f:std::atan2(z.x,z.z)),0,0,ink,mesh,finish});
+            return;
+        }
+        const float flat=std::sqrt(z.x*z.x+z.z*z.z);
+        f.out.push_back({f.world(point(q)),size*.5f,
+            f.yaw+(flat>.00001f?std::atan2(z.x,z.z):std::atan2(-x.z,x.x)),
+            std::atan2(-z.y,flat),flat>.00001f?std::atan2(x.y,y.y):0.f,ink,mesh,finish});
+    }
+};
+
+// Support comes from the terrain the assembly actually spans, not the centre
+// of its selection ring. Sample ground (not roofs/foliage). Six points fit a
+// load-bearing plane, with the highest residual holding the rigid track clear
+// on convex crests. The body and every attached socket share its rotation.
+template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset){
+    const float left=low.x,right=high.x,rear=low.z,front=high.z;
+    if(left==right||rear==front)return {};
+    const float mid=(rear+front)*.5f;
+    float support[2][3];
+    for(int i=0;i<2;++i)for(int j=0;j<3;++j){
+        const float x=i?right:left,z=j==0?rear:j==1?mid:front;
+        support[i][j]=floorOffset(x,z);
+    }
+    const float a=((support[1][0]-support[0][0])+(support[1][1]-support[0][1])+(support[1][2]-support[0][2]))/(3*(right-left));
+    const float b=((support[0][2]-support[0][0])+(support[1][2]-support[1][0]))/(2*(front-rear));
+    if(a==0 && b==0){
+        RigidPose level;level.t.y=std::max({support[0][0],support[0][1],support[0][2],support[1][0],support[1][1],support[1][2]});return level;
+    }
+    const float pitch=-std::atan(b),roll=std::atan(a*std::cos(pitch));
+    auto grade=RigidPose::hinge({}, {1,0,0},pitch).then(RigidPose::hinge({}, {0,0,1},roll));
+    float h=-1.e5f;
+    for(int i=0;i<2;++i)for(int j=0;j<3;++j){
+        const float x=i?right:left,z=j==0?rear:j==1?mid:front;
+        h=std::max(h,support[i][j]-a*x-b*z);
+    }
+    grade.t.y=h;return grade;
+}
+RigidPose roadPlane(const World& w,V3 root,float c,float s,V2 low,V2 high){
+    return contactPlane(low,high,[&](float x,float z){
+        return figureSupportHeight(w,{root.x+c*x+s*z,root.z-s*x+c*z})-root.y;
+    });
+}
+
+using RJ=RosterJoint;
+constexpr bool carrier(Kind k){return k==Kind::Tank||k==Kind::Jammer||k==Kind::Artillery;}
+// Fitted to the original painted bearing, bore line and supporting axles
+// in each shipped neutral exterior. Keep release registration identical
+// before/after the graphics atlas is resident. These are miniature units.
+struct RoofFit { V3 ring,swivel; V2 low,high; float reach,level; };
+constexpr RoofFit roofs[]={
+    {{.00044f,.36264f,.08847f},{-.135f,.736f,-.085f},{-.42f,-.68f},{.42f,.68f},.46f,0},
+    {{.01909f,.364485f,.094826f},{-.1529f,.7084f,.047f},{-.415233f,-.540047f},{.422803f,.676513f},.2275f,0},
+    {{0,.365608f,-.020524f},{-.1592f,.6584f,.071f},{-.346523f,-.403232f},{.346524f,.655124f},.4663f,0},
+    {{0,.383794f,-.030282f},{-.1287f,.674f,-.084f},{-.410833f,-.551535f},{.417449f,.642055f},.3947f,.168f}
+};
+V3 roofSeat(const RoofFit& fit,float traverse){
+    return fit.ring+yawed(fit.swivel-fit.ring,traverse);
+}
+constexpr float auditionRingZ[]={.10f,.082f,.045f,.061f},auditionRoofH[]={.245f,.251f,.234f,.253f};
+V3 auditionSwivel(int family,float traverse){
+    return V3{0,.490f,auditionRingZ[family]}+yawed({.14f,.128f+.993f*auditionRoofH[family],-.124f},traverse);
+}
+// The studio source has an empty hatch here. A single seated Fieldglass
+// carriage fills it; the other three kits use their own separated artwork.
+void studioRoof(const Frame& f,const Paint& p,V3 swivel,float yaw,float pitch,float recoil,bool wreck=false){
+    Frame a(f.out,f.world(swivel),yaw,p.index,Kind::Tank);
+    const auto finish=wreck?F::Charred:F::Metal;Ink iron=wreck?0x898682:gunmetal;
+    a.put(S::Mast,{0,-.075f,0},{.066f,.066f,.076f},iron,finish,0,-Pi*.5f);
+    a.put(S::Stow,{0,-.036f,0},{.075f,.043f,.084f},wreck?iron:p.l.shadow,finish);
+    const size_t upper=f.out.size();
+    auto slide=a.at({0,0,-recoil});
+    slide.put(S::Stow,{0,0,.021f},{.064f,.055f,.161f},iron,finish);
+    const float end=roofs[p.index].reach;
+    slide.put(S::Tube,{0,.001f,(.080f+end)*.5f},{.031f,.030f,end-.080f},iron,finish);
+    incline(a,upper,{},-pitch,0);
+}
+struct RigSample {
+    float time=0,phase=0,speed=0,turn=0,turret=0,kick=0,mud=0;
+    Ride springs{};
+    bool wreck=false;
+    float secondary=0,secondaryPitch=0,secondarySlide=0,load=0;
+};
+RigSample driveSample(const Vehicle& u,float time,float clock){
+    const float age=time-u.firedAt,recoil=kick(age,.30f);
+    RigSample s{clock,u.travelPhase,u.motion,u.turnBlend,u.turret-u.yaw,recoil,sat(u.mud),
+        carrier(u.kind)?ride(u,time,u.travelPhase*8.5f,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
+    s.secondary=u.secondaryYaw-u.yaw;s.secondaryPitch=u.secondaryPitch;
+    s.secondarySlide=u.kind==Kind::Tank?.032f*kick(time-u.secondaryFiredAt,.125f):0;
+    s.load=u.load;return s;
+}
+bool beltFrame(float distance,const RosterMount& m){
+    if(m.frames<=1)return true;
+    float loops=distance/m.cycle;
+    return m.frame==std::min<int>(m.frames-1,int((loops-std::floor(loops))*m.frames));
+}
+RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,float load=0){
+    float pitch=0,bank=0;
+    switch(kind){
+    case Kind::Plane:bank=-.48f*turn*speed;pitch=-.045f*std::abs(turn)*speed;break;
+    case Kind::Heli:pitch=.125f*speed+.39f*load;bank=-.16f*turn;break;
+    case Kind::FPV:pitch=.23f*speed+.54f*load;bank=-.28f*turn;break;
+    case Kind::Recon:case Kind::Loiter:bank=-.42f*turn;break;
+    default:break;
+    }
+    return RigidPose::hinge(centre,{1,0,0},pitch).then(RigidPose::hinge(centre,{0,0,1},bank));
+}
+void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigSample& s,const World* world=nullptr){
+    constexpr Ink neutral=0x8c8c8c,scorch=0x898682;
+    const Ink train=blend(neutral,0xd99444,s.mud);
+    RigidPose grade,body;
+    const bool independentTires=world&&carrier(f.role)&&!rig.tracked;
+    const V3 span=rig.hi-rig.lo,centre=(rig.lo+rig.hi)*.5f;
+    if(world&&carrier(f.role))grade=roadPlane(*world,f.p,f.c,f.s,rig.supportMin,rig.supportMax);
+    if(carrier(f.role)){
+        const bool tank=f.role==Kind::Tank;
+        const V3 springCentre=tank?roofSeat(roofs[p.index],s.turret):V3{centre.x,rig.lo.y+span.y*.27f,0};
+        body=RigidPose::hinge(springCentre,{1,0,0},s.springs.pitch).then(RigidPose::hinge(springCentre,{0,0,1},s.springs.roll));
+        if(!tank)body.t.y+=s.springs.heave-.012f*s.kick;
+    }else body=airAttitude(f.role,centre,s.speed,s.turn,s.load);
+    body=grade.then(body);
+    const auto turret=body.then(RigidPose::hinge(rig.turretPivot,{0,1,0},s.turret));
+    RigidPose bearing,secondary;
+    if(f.role==Kind::Tank){
+        const auto& fit=roofs[p.index];
+        const V3 seat=turret.point(fit.swivel);
+        bearing=RigidPose::hinge({}, {0,1,0},s.secondary);
+        const auto barrel=bearing.then(RigidPose::hinge({}, {1,0,0},-s.secondaryPitch));
+        secondary=barrel.then(RigidPose::hinge({}, {1,0,0},fit.level));
+        secondary.t=seat-secondary.dir(fit.swivel)-barrel.z*s.secondarySlide;
+        bearing.t=seat-bearing.dir(fit.swivel);
+    }
+    for(const auto& m:rig.mounts){
+        RigidPose socket=m.turretChild?turret:body;
+        Ink ink=s.wreck?scorch:neutral;F finish=s.wreck?F::Charred:F::Paint;
+        float angle=0;
+        switch(m.joint){
+        case RJ::Wheel:case RJ::Steer:{
+            if(!carrier(f.role))break; // landing wheels are fixed to an airborne fuselage
+            socket=grade;
+            if(!s.wreck){
+                if(independentTires){
+                    // Each tire has its own road elevation. A short spring can
+                    // extend into a dip but cannot send a wheel into a hump.
+                    V3 hub=f.world(grade.point(m.pivot));
+                    socket.t.y+=std::max(-.09f,figureSupportHeight(*world,xz(hub))+m.pivot.y-hub.y);
+                }
+                if(m.joint==RJ::Steer)socket=socket.then(RigidPose::hinge(m.pivot,{0,1,0},.46f*s.turn));
+                angle=(m.axis.x<0?-1.f:1.f)*s.phase/m.radius;
+                ink=train;finish=F::Rubber;
+            }
+            break;
+        }
+        case RJ::Track:
+            if(!beltFrame(s.phase,m))continue;
+            socket=grade;if(!s.wreck){ink=train;finish=F::Rubber;}break;
+        case RJ::Turret:socket=turret;break;
+        case RJ::Bearing:socket=bearing;break;
+        case RJ::Secondary:socket=secondary;break;
+        case RJ::Gun:{
+            socket=turret;
+            if(s.wreck)angle=.12f;
+            else if(s.kick>0){
+                // Retract along the authored tube, including elevated artillery.
+                V3 slide=norm(rig.barrelTip-m.pivot)*(-.175f*s.kick);
+                socket.t=socket.t+socket.dir(slide);
+            }
+            break;
+        }
+        case RJ::Aerial:angle=s.wreck?.37f:s.springs.whip;break;
+        case RJ::Rotor:angle=s.time*(f.role==Kind::FPV?26.f:17.5f);if(!s.wreck)finish=F::Blade;break;
+        case RJ::TailRotor:angle=s.time*31.4f;if(!s.wreck)finish=F::Blade;break;
+        case RJ::Prop:angle=s.time*24.1f;if(!s.wreck)finish=F::Blade;break;
+        case RJ::Dish:angle=s.wreck?.69f:s.time*.53f;break;
+        case RJ::Control:angle=s.wreck?.25f*m.side:(m.side?.18f*m.side*s.turn:.08f*std::abs(s.turn))*s.speed;break;
+        default:break;
+        }
+        if(angle!=0)socket=socket.then(RigidPose::hinge(m.pivot,m.axis,angle));
+        socket.put(f,m.mesh,m.center,m.size,ink,finish);
+    }
+    if(!s.wreck){
+        // A solid small patch survives distant filtering; the airy ring and
+        // cross on the larger markings keep the original paint showing through.
+        const S stamp=rig.markSize<.15f?S::SleevePatch:S::Roundel;
+        const RigidPose badge{rig.markAcross,rig.markNormal,cross(rig.markAcross,rig.markNormal),rig.markPoint+rig.markNormal*.001f};
+        body.then(badge).put(f,uint16_t(stamp),{},{rig.markSize,.001f,rig.markSize},p.mark,F::Marking);
+    }
+}

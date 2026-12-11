@@ -1,0 +1,13 @@
+FIELDGLASS — sky lighting and reflection probes
+
+1. Kloofendal 48d Partly Cloudy (Pure Sky). Greg Zaal (original photography); Jarod Guest (sky edits).
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+2. Overcast Soil (Pure Sky). Sergej Majboroda (original photography); Jarod Guest (sky edits).
+https://polyhaven.com/a/overcast_soil_puresky
+
+Both assets are distributed by Poly Haven under CC0 1.0 Universal. https://polyhaven.com/license
+Legal instrument: https://creativecommons.org/publicdomain/zero/1.0/
+Source records and fingerprints: tools/bake_sky.py (original 1K Radiance HDR downloads).
+Changes: normalized hemispherical irradiance, aligned azimuth, separated the direct solar lobe,
+added neutral below-horizon bounce, reprojected to cubemaps, convolved for GGX roughness,
+encoded as a compact RGB9E5 cube array. The game uses only the bundled probes, offline.

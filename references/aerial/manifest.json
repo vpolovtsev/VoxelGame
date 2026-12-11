@@ -1,0 +1,170 @@
+{
+  "purpose": "Local civilian art-direction comparisons only; not game assets or real-place map layouts.",
+  "obtained": "2026-12-10",
+  "image_size_px": [
+    1024,
+    1024
+  ],
+  "image_format": "JPEG",
+  "orientation": "True north up; east right; no rotation or annotations.",
+  "extent_method": "Square EPSG:3857 output windows. ground_width_m and ground_height_m are nominal local ground distances: projected span × cos(center latitude); not geodetic survey distances. ground_m_per_pixel is output sampling, not source resolution.",
+  "bbox_order": "EPSG:3857 projected metres: west, south, east, north.",
+  "images": [
+    {
+      "file": "city.jpg",
+      "game_map": "Foundry Mile",
+      "place": "Lambertville, Hunterdon County, New Jersey, USA",
+      "dataset": "USDA National Agriculture Imagery Program (NAIP)",
+      "acquisition_date": "2025-07-05",
+      "source_record": "nj_m_4007441_nw_18_060_20250705",
+      "native_record_url": "https://naipeuwest.blob.core.windows.net/naip/v002/nj/2025/nj_060cm_2025/40074/m_4007441_nw_18_060_20250705.tif",
+      "catalog_url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/nj_m_4007441_nw_18_060_20250705",
+      "delivery": "Natural-color bands 1, 2, 3 of the USDA orthoimage; Microsoft Planetary Computer returned the requested JPEG window. No local image edits.",
+      "rights": "USGS NAIP collection record: CC0-1.0; USDA requests source credit. See CREDITS.txt.",
+      "rights_url": "https://api.datacite.org/dois/10.5066/F7QN651G",
+      "credit": "U.S. Department of Agriculture, Farm Service Agency; USDA Farm Production and Conservation — Business Center, Geospatial Enterprise Operations (NAIP).",
+      "center_lat_lon": [
+        40.366926,
+        -74.94426
+      ],
+      "bbox_epsg3857": [
+        -8343045.619,
+        4919118.419,
+        -8342468.125,
+        4919695.914
+      ],
+      "ground_width_m": 440,
+      "ground_height_m": 440,
+      "ground_m_per_pixel": 0.42969,
+      "native_gsd_m": 0.6,
+      "direct_crop_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-8343045.619,4919118.419,-8342468.125,4919695.914/1024x1024.jpeg?collection=naip&item=nj_m_4007441_nw_18_060_20250705&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear",
+      "sha256": "dbcf4aa5c87d6aec1a3cb7b4a8cfd8cc410046b65b2c459e00fc4e75562f4ef9",
+      "visible_morphology": "Short front setbacks and narrow parallel streets divide long occupied blocks. Rear-lot trees, small outbuildings and one larger interior parking court interrupt the roof mass. A curved, wider road bounds the right edge."
+    },
+    {
+      "file": "desert.jpg",
+      "game_map": "Sirocco Basin",
+      "place": "Wickenburg, Arizona, USA",
+      "dataset": "USDA National Agriculture Imagery Program (NAIP)",
+      "acquisition_date": "2025-06-10",
+      "source_record": "az_m_3311203_NW_12_060_20250610",
+      "native_record_url": "https://naipeuwest.blob.core.windows.net/naip/v002/az/2025/az_060cm_2025/33112/m_3311203_NW_12_060_20250610.tif",
+      "catalog_url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/az_m_3311203_NW_12_060_20250610",
+      "delivery": "Natural-color bands 1, 2, 3 of the USDA orthoimage; Microsoft Planetary Computer returned the requested JPEG window. No local image edits.",
+      "rights": "USGS NAIP collection record: CC0-1.0; USDA requests source credit. See CREDITS.txt.",
+      "rights_url": "https://api.datacite.org/dois/10.5066/F7QN651G",
+      "credit": "U.S. Department of Agriculture, Farm Service Agency; USDA Farm Production and Conservation — Business Center, Geospatial Enterprise Operations (NAIP).",
+      "center_lat_lon": [
+        33.980999,
+        -112.7444
+      ],
+      "bbox_epsg3857": [
+        -12551143.635,
+        4025756.451,
+        -12550154.758,
+        4026745.329
+      ],
+      "ground_width_m": 820,
+      "ground_height_m": 820,
+      "ground_m_per_pixel": 0.80078,
+      "native_gsd_m": 0.6,
+      "direct_crop_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-12551143.635,4025756.451,-12550154.758,4026745.329/1024x1024.jpeg?collection=naip&item=az_m_3311203_NW_12_060_20250610&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear",
+      "sha256": "d0b5908f2bb411074d12b396754f14ccfde71e542181a40e7dae349c56144b9c",
+      "visible_morphology": "Dark drainage fingers divide a mottled scrub-covered slope. Light-colored side tracks run to isolated houses; denser homes turn along the settled margin, not along a regular grid of channels."
+    },
+    {
+      "file": "forest.jpg",
+      "game_map": "Larch Divide",
+      "place": "Rangeley Lakes area, western Maine, USA",
+      "dataset": "USDA National Agriculture Imagery Program (NAIP)",
+      "acquisition_date": "2023-09-27",
+      "source_record": "me_m_4507058_sw_19_030_20230927_20240103",
+      "native_record_url": "https://naipeuwest.blob.core.windows.net/naip/v002/me/2023/me_030cm_2023/45070/m_4507058_sw_19_030_20230927_20240103.tif",
+      "catalog_url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/me_m_4507058_sw_19_030_20230927_20240103",
+      "delivery": "Natural-color bands 1, 2, 3 of the USDA orthoimage; Microsoft Planetary Computer returned the requested JPEG window. No local image edits.",
+      "rights": "USGS NAIP collection record: CC0-1.0; USDA requests source credit. See CREDITS.txt.",
+      "rights_url": "https://api.datacite.org/dois/10.5066/F7QN651G",
+      "credit": "U.S. Department of Agriculture, Farm Service Agency; USDA Farm Production and Conservation — Business Center, Geospatial Enterprise Operations (NAIP).",
+      "center_lat_lon": [
+        45.027759,
+        -70.824212
+      ],
+      "bbox_epsg3857": [
+        -7885034.902,
+        5624972.998,
+        -7883195.533,
+        5626812.367
+      ],
+      "ground_width_m": 1300,
+      "ground_height_m": 1300,
+      "ground_m_per_pixel": 1.26953,
+      "native_gsd_m": 0.3,
+      "direct_crop_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-7885034.902,5624972.998,-7883195.533,5626812.367/1024x1024.jpeg?collection=naip&item=me_m_4507058_sw_19_030_20230927_20240103&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear",
+      "sha256": "245306366ab7a2cf503b25e374df1ceec2b9c7b8017005f4a7035c22560cfcfa",
+      "visible_morphology": "A single bending light track and faint feeder tracks cut a dark continuous stand. Small, irregular pale landings sit off the track; lighter deciduous canopy and a pond break up the forest at much larger scales than individual trees."
+    },
+    {
+      "file": "tundra.jpg",
+      "game_map": "Aurora Sound",
+      "place": "Qeqertarsuaq, Disko Island, Greenland",
+      "dataset": "Asiaq, Greenland Survey — Byortofotos",
+      "acquisition_year": 2021,
+      "source_record": "1400QEQ_ortofoto_2021_10cm",
+      "year_basis": "Byortofotos catalog item 33, matched at the window center, and the named original ECW file. Exact acquisition date not supplied.",
+      "native_record_url": "https://kortforsyning.asiaq.gl/files/1400QEQ_Qeqertarsuaq/ORTOFOTO/1400QEQ_Ortofoto_2021_10cm_Z22.ecw",
+      "catalog_url": "https://kortforsyning.asiaq.gl/files/1400QEQ_Qeqertarsuaq/ORTOFOTO/",
+      "delivery": "Asiaq public ImageServer exported the requested RGB JPEG window; no local image edits.",
+      "rights": "Asiaq geodata terms; attribution required; use, modification and redistribution allowed, including commercial use. No implied endorsement. See CREDITS.txt.",
+      "rights_url": "https://www.asiaq.gl/wp-content/uploads/2026/04/EN_Terms_of_use_for_Asiaq_geodata.pdf",
+      "credit": "Contains data from Asiaq, Greenland Survey — Byortofotos, obtained 2026-12-10.",
+      "center_lat_lon": [
+        69.250858,
+        -53.525955
+      ],
+      "bbox_epsg3857": [
+        -5959554.679,
+        10828085.863,
+        -5957409.465,
+        10830231.077
+      ],
+      "ground_width_m": 760,
+      "ground_height_m": 760,
+      "ground_m_per_pixel": 0.74219,
+      "native_gsd_m": 0.1,
+      "direct_crop_url": "https://kort.nunagis.gl/refserver/rest/services/Ortofoto/Byortofotos/ImageServer/exportImage?bbox=-5959554.679%2C10828085.863%2C-5957409.465%2C10830231.077&bboxSR=3857&imageSR=3857&size=1024%2C1024&format=jpg&compressionQuality=92&f=image",
+      "sha256": "3200b070aa6d6a189c0dd4de6e9c4d5a6be1842e7367277f22dadb4a7ebb0555",
+      "visible_morphology": "Roof clusters sit on the dry side of a curving shore lane. Separated dark ponds, wet green seams, striated exposed rock, a gravel beach and an ice-flecked bay have distinct silhouettes even in summer."
+    },
+    {
+      "file": "village.jpg",
+      "game_map": "Alderbrook Parish",
+      "place": "Refton, Lancaster County, Pennsylvania, USA",
+      "dataset": "USDA National Agriculture Imagery Program (NAIP)",
+      "acquisition_date": "2022-05-17",
+      "source_record": "pa_m_3907607_nw_18_060_20220517",
+      "native_record_url": "https://naipeuwest.blob.core.windows.net/naip/v002/pa/2022/pa_060cm_2022/39076/m_3907607_nw_18_060_20220517.tif",
+      "catalog_url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/pa_m_3907607_nw_18_060_20220517",
+      "delivery": "Natural-color bands 1, 2, 3 of the USDA orthoimage; Microsoft Planetary Computer returned the requested JPEG window. No local image edits.",
+      "rights": "USGS NAIP collection record: CC0-1.0; USDA requests source credit. See CREDITS.txt.",
+      "rights_url": "https://api.datacite.org/dois/10.5066/F7QN651G",
+      "credit": "U.S. Department of Agriculture, Farm Service Agency; USDA Farm Production and Conservation — Business Center, Geospatial Enterprise Operations (NAIP).",
+      "center_lat_lon": [
+        39.9475,
+        -76.234
+      ],
+      "bbox_epsg3857": [
+        -8487145.314,
+        4857500.8,
+        -8485514.808,
+        4859131.306
+      ],
+      "ground_width_m": 1250,
+      "ground_height_m": 1250,
+      "ground_m_per_pixel": 1.2207,
+      "native_gsd_m": 0.6,
+      "direct_crop_url": "https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/-8487145.314,4857500.8,-8485514.808,4859131.306/1024x1024.jpeg?collection=naip&item=pa_m_3907607_nw_18_060_20220517&assets=image&asset_bidx=image%7C1%2C2%2C3&coord_crs=EPSG%3A3857&dst_crs=EPSG%3A3857&resampling=bilinear",
+      "sha256": "14a858814d3ab63a40340ac65cb744300f8b94ac1f4c6c6a2cdae62fefb84d82",
+      "visible_morphology": "Two staggered lanes gather the houses into a loose ribbon at a fork. Fields abut back gardens; branching tree belts, long rectangular parcels and curved headlands separate neighboring crops."
+    }
+  ]
+}

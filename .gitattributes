@@ -1,0 +1,18 @@
+* text=auto
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Cooked runtime data and original art must survive checkout byte-for-byte.
+*.fga binary
+*.dds binary
+*.fgs binary
+*.bin binary
+*.glb binary
+*.blend binary
+*.npz binary
+*.wav binary
+*.webm binary
+*.mp4 binary
+*.png binary
+*.jpg binary
+*.jpeg binary

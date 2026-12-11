@@ -1,0 +1,2672 @@
+[
+  {
+    "kind": "Tank",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/type98.glb",
+    "depiction": "T98 Main Battle Tank by Risama; Chinese family stand-in for Type 99A, not the A variant.",
+    "credit": "type98",
+    "additionalCredits": [],
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "WheelL10",
+        "joint": "wheel",
+        "pivot": [
+          -0.415233,
+          0.119419,
+          0.676513
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL11",
+        "joint": "wheel",
+        "pivot": [
+          -0.415233,
+          0.119419,
+          0.448091
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL12",
+        "joint": "wheel",
+        "pivot": [
+          -0.415233,
+          0.119419,
+          0.219747
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL13",
+        "joint": "wheel",
+        "pivot": [
+          -0.415233,
+          0.119419,
+          -0.019688
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL14",
+        "joint": "wheel",
+        "pivot": [
+          -0.415233,
+          0.119419,
+          -0.276089
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL15",
+        "joint": "wheel",
+        "pivot": [
+          -0.415233,
+          0.119419,
+          -0.540047
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL16",
+        "joint": "wheel",
+        "pivot": [
+          -0.401456,
+          0.21472,
+          0.856243
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL17",
+        "joint": "wheel",
+        "pivot": [
+          -0.401456,
+          0.21472,
+          -0.705084
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL18",
+        "joint": "wheel",
+        "pivot": [
+          -0.40011,
+          0.238866,
+          0.333832
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL19",
+        "joint": "wheel",
+        "pivot": [
+          -0.40011,
+          0.238866,
+          0.56083
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL20",
+        "joint": "wheel",
+        "pivot": [
+          -0.40011,
+          0.238866,
+          -0.143848
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL21",
+        "joint": "wheel",
+        "pivot": [
+          -0.40011,
+          0.238866,
+          0.099491
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL22",
+        "joint": "wheel",
+        "pivot": [
+          -0.40011,
+          0.238866,
+          -0.417877
+        ],
+        "side": -1
+      },
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.425858,
+          0.145407,
+          0.075638
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.425858,
+          0.145407,
+          0.075638
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.425858,
+          0.145407,
+          0.075638
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.425858,
+          0.145407,
+          0.075638
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.428043,
+          0.145407,
+          0.075638
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.428043,
+          0.145407,
+          0.075638
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.428043,
+          0.145407,
+          0.075638
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.428043,
+          0.145407,
+          0.075638
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0610283
+      },
+      {
+        "node": "WheelR17",
+        "joint": "wheel",
+        "pivot": [
+          0.409025,
+          0.21472,
+          -0.705084
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR15",
+        "joint": "wheel",
+        "pivot": [
+          0.422803,
+          0.119419,
+          -0.540047
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR22",
+        "joint": "wheel",
+        "pivot": [
+          0.407679,
+          0.238866,
+          -0.417877
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR14",
+        "joint": "wheel",
+        "pivot": [
+          0.422803,
+          0.119419,
+          -0.276089
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR20",
+        "joint": "wheel",
+        "pivot": [
+          0.407679,
+          0.238866,
+          -0.143848
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR13",
+        "joint": "wheel",
+        "pivot": [
+          0.422803,
+          0.119419,
+          -0.019688
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR21",
+        "joint": "wheel",
+        "pivot": [
+          0.407679,
+          0.238866,
+          0.099491
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR12",
+        "joint": "wheel",
+        "pivot": [
+          0.422803,
+          0.119419,
+          0.219747
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR18",
+        "joint": "wheel",
+        "pivot": [
+          0.407679,
+          0.238866,
+          0.333832
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR11",
+        "joint": "wheel",
+        "pivot": [
+          0.422803,
+          0.119419,
+          0.448091
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR19",
+        "joint": "wheel",
+        "pivot": [
+          0.407679,
+          0.238866,
+          0.56083
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR10",
+        "joint": "wheel",
+        "pivot": [
+          0.422803,
+          0.119419,
+          0.676513
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR16",
+        "joint": "wheel",
+        "pivot": [
+          0.409025,
+          0.21472,
+          0.856243
+        ],
+        "side": 1
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          0.01909,
+          0.364485,
+          0.094826
+        ]
+      },
+      {
+        "node": "Aerial5",
+        "joint": "aerial",
+        "pivot": [
+          -0.205087,
+          0.576343,
+          -0.228745
+        ],
+        "parent": "Turret",
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "node": "Aerial14",
+        "joint": "aerial",
+        "pivot": [
+          0.194615,
+          0.573445,
+          -0.234028
+        ],
+        "parent": "Turret",
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          -0.012536,
+          0.458681,
+          0.471329
+        ],
+        "parent": "Turret"
+      }
+    ]
+  },
+  {
+    "kind": "Tank",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/t90.glb",
+    "depiction": "Authored T-90 family exterior, not a verified T-90A subvariant.",
+    "credit": "t90",
+    "additionalCredits": [],
+    "parts": [
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.357481,
+          0.147584,
+          0.079728
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.357481,
+          0.147584,
+          0.079728
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.357481,
+          0.147584,
+          0.079728
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.357481,
+          0.147584,
+          0.079728
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "WheelR+02352",
+        "joint": "wheel",
+        "pivot": [
+          0.346524,
+          0.120077,
+          0.655124
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL+02951",
+        "joint": "wheel",
+        "pivot": [
+          -0.349909,
+          0.207788,
+          0.806688
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-01833",
+        "joint": "wheel",
+        "pivot": [
+          0.346524,
+          0.120077,
+          -0.403232
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-01833",
+        "joint": "wheel",
+        "pivot": [
+          -0.346523,
+          0.120077,
+          -0.403232
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00996",
+        "joint": "wheel",
+        "pivot": [
+          -0.346523,
+          0.120077,
+          -0.191561
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-00996",
+        "joint": "wheel",
+        "pivot": [
+          0.346524,
+          0.120077,
+          -0.191561
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00159",
+        "joint": "wheel",
+        "pivot": [
+          0.346524,
+          0.120077,
+          0.020111
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-00159",
+        "joint": "wheel",
+        "pivot": [
+          -0.346523,
+          0.120077,
+          0.020111
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+00678",
+        "joint": "wheel",
+        "pivot": [
+          -0.346523,
+          0.120077,
+          0.231782
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR+00678",
+        "joint": "wheel",
+        "pivot": [
+          0.346524,
+          0.120077,
+          0.231782
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01515",
+        "joint": "wheel",
+        "pivot": [
+          0.346524,
+          0.120077,
+          0.443453
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL+01515",
+        "joint": "wheel",
+        "pivot": [
+          -0.346523,
+          0.120077,
+          0.443453
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+02352",
+        "joint": "wheel",
+        "pivot": [
+          -0.346523,
+          0.120077,
+          0.655124
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-02718",
+        "joint": "wheel",
+        "pivot": [
+          0.358123,
+          0.187103,
+          -0.627007
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-02718",
+        "joint": "wheel",
+        "pivot": [
+          -0.358199,
+          0.187103,
+          -0.627007
+        ],
+        "side": -1
+      },
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          0.0,
+          0.365608,
+          -0.020524
+        ]
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          0.0,
+          0.444005,
+          0.257658
+        ],
+        "parent": "Turret"
+      },
+      {
+        "node": "Aerial",
+        "joint": "aerial",
+        "pivot": [
+          0.092178,
+          0.492906,
+          -0.172741
+        ],
+        "parent": "Turret",
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "node": "WheelR+02951",
+        "joint": "wheel",
+        "pivot": [
+          0.349909,
+          0.207788,
+          0.806688
+        ],
+        "side": 1
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.347224,
+          0.147584,
+          0.079728
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.347224,
+          0.147584,
+          0.079728
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.347224,
+          0.147584,
+          0.079728
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0834546
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.347224,
+          0.147584,
+          0.079728
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0834546
+      }
+    ]
+  },
+  {
+    "kind": "Tank",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/t72.glb",
+    "depiction": "T-72 family exterior with a muted olive-sand finish over its original shaded maps. Family proxy for Karrar, not a Karrar model.",
+    "credit": "t72",
+    "additionalCredits": [],
+    "parts": [
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.413473,
+          0.149073,
+          0.027524
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.413473,
+          0.149073,
+          0.027524
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.413473,
+          0.149073,
+          0.027524
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.413473,
+          0.149073,
+          0.027524
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Aerial",
+        "joint": "aerial",
+        "pivot": [
+          -0.041769,
+          0.579531,
+          -0.268462
+        ],
+        "parent": "Turret",
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.415272,
+          0.149073,
+          0.027524
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.415272,
+          0.149073,
+          0.027524
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.415272,
+          0.149073,
+          0.027524
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.415272,
+          0.149073,
+          0.027524
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.064252
+      },
+      {
+        "node": "WheelL-19138",
+        "joint": "wheel",
+        "pivot": [
+          -0.410833,
+          0.122477,
+          -0.551535
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-13890",
+        "joint": "wheel",
+        "pivot": [
+          -0.410833,
+          0.122477,
+          -0.312522
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-08470",
+        "joint": "wheel",
+        "pivot": [
+          -0.410833,
+          0.122477,
+          -0.065376
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-03467",
+        "joint": "wheel",
+        "pivot": [
+          -0.410833,
+          0.122477,
+          0.162644
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01680",
+        "joint": "wheel",
+        "pivot": [
+          -0.410833,
+          0.122477,
+          0.397123
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+07054",
+        "joint": "wheel",
+        "pivot": [
+          -0.410833,
+          0.122477,
+          0.642055
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+11160",
+        "joint": "wheel",
+        "pivot": [
+          -0.412126,
+          0.221194,
+          0.828923
+        ],
+        "side": -1
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          0.0,
+          0.383794,
+          -0.030282
+        ]
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          0.0,
+          0.466729,
+          0.265916
+        ],
+        "parent": "Turret"
+      },
+      {
+        "node": "WheelR-19138",
+        "joint": "wheel",
+        "pivot": [
+          0.417449,
+          0.122477,
+          -0.551535
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-13890",
+        "joint": "wheel",
+        "pivot": [
+          0.417449,
+          0.122477,
+          -0.312522
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-08470",
+        "joint": "wheel",
+        "pivot": [
+          0.417449,
+          0.122477,
+          -0.065376
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-03467",
+        "joint": "wheel",
+        "pivot": [
+          0.417449,
+          0.122477,
+          0.162644
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01680",
+        "joint": "wheel",
+        "pivot": [
+          0.417449,
+          0.122477,
+          0.397123
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+07054",
+        "joint": "wheel",
+        "pivot": [
+          0.417449,
+          0.122477,
+          0.642055
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-23750",
+        "joint": "wheel",
+        "pivot": [
+          0.428372,
+          0.196655,
+          -0.761464
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+11160",
+        "joint": "wheel",
+        "pivot": [
+          0.417934,
+          0.221194,
+          0.828923
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-23750",
+        "joint": "wheel",
+        "pivot": [
+          -0.428392,
+          0.196655,
+          -0.761464
+        ],
+        "side": -1
+      }
+    ]
+  },
+  {
+    "kind": "Artillery",
+    "factions": [
+      "NATO"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/lys.glb",
+    "depiction": "Belgian Lys memorial tracked howitzer scan; tracked box-turret class proxy for M109, variant unverified. Restored rolling gear from the T-90 art.",
+    "credit": "lys",
+    "additionalCredits": [
+      "t90"
+    ],
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          -0.001497,
+          0.669163,
+          0.07157
+        ],
+        "parent": "Turret"
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          -0.001497,
+          0.508104,
+          -0.39371
+        ]
+      },
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "WheelL+02563",
+        "joint": "wheel",
+        "pivot": [
+          -0.452138,
+          0.229377,
+          0.867062
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR+02563",
+        "joint": "wheel",
+        "pivot": [
+          0.449145,
+          0.229377,
+          0.867062
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-02341",
+        "joint": "wheel",
+        "pivot": [
+          0.459724,
+          0.206543,
+          -0.888063
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-02341",
+        "joint": "wheel",
+        "pivot": [
+          -0.462816,
+          0.206543,
+          -0.888063
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-01950",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.748039
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01302",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.515995
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00653",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.283951
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00005",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.051908
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+00643",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          0.180136
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01292",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          0.41218
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01940",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          0.644223
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-01950",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.748039
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01302",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.515995
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00653",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.283951
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00005",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.051908
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+00643",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          0.180136
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01292",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          0.41218
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01940",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          0.644223
+        ],
+        "side": -1
+      }
+    ]
+  },
+  {
+    "kind": "Artillery",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/lys-ochre.glb",
+    "depiction": "Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art.",
+    "credit": "lys",
+    "additionalCredits": [
+      "t90"
+    ],
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          -0.001497,
+          0.669163,
+          0.07157
+        ],
+        "parent": "Turret"
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          -0.001497,
+          0.508104,
+          -0.39371
+        ]
+      },
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.461891,
+          0.162918,
+          -0.02288
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.445688,
+          0.162918,
+          -0.02288
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.1021648
+      },
+      {
+        "node": "WheelL+02563",
+        "joint": "wheel",
+        "pivot": [
+          -0.452138,
+          0.229377,
+          0.867062
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR+02563",
+        "joint": "wheel",
+        "pivot": [
+          0.449145,
+          0.229377,
+          0.867062
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-02341",
+        "joint": "wheel",
+        "pivot": [
+          0.459724,
+          0.206543,
+          -0.888063
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-02341",
+        "joint": "wheel",
+        "pivot": [
+          -0.462816,
+          0.206543,
+          -0.888063
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-01950",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.748039
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01302",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.515995
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00653",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.283951
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00005",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          -0.051908
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+00643",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          0.180136
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01292",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          0.41218
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01940",
+        "joint": "wheel",
+        "pivot": [
+          0.444786,
+          0.132553,
+          0.644223
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-01950",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.748039
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01302",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.515995
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00653",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.283951
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00005",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          -0.051908
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+00643",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          0.180136
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01292",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          0.41218
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01940",
+        "joint": "wheel",
+        "pivot": [
+          -0.447779,
+          0.132553,
+          0.644223
+        ],
+        "side": -1
+      }
+    ]
+  },
+  {
+    "kind": "Artillery",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/msta.glb",
+    "depiction": "2S19 Msta-S exterior.",
+    "credit": "msta",
+    "additionalCredits": [],
+    "parts": [
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          -0.000113,
+          0.424592,
+          -0.165722
+        ]
+      },
+      {
+        "node": "WheelL-02602",
+        "joint": "wheel",
+        "pivot": [
+          -0.381329,
+          0.192824,
+          -0.779929
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01924",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          -0.582842
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01173",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          -0.364117
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00439",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          -0.151108
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+00422",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          0.099257
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01440",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          0.395705
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+02401",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          0.674853
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+03098",
+        "joint": "wheel",
+        "pivot": [
+          -0.378462,
+          0.236,
+          0.877759
+        ],
+        "side": -1
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          -0.000113,
+          0.606352,
+          0.357748
+        ],
+        "parent": "Turret"
+      },
+      {
+        "node": "Aerial",
+        "joint": "aerial",
+        "pivot": [
+          -0.051707,
+          0.864454,
+          -0.550742
+        ],
+        "parent": "Turret",
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "node": "WheelR-02602",
+        "joint": "wheel",
+        "pivot": [
+          0.381329,
+          0.192825,
+          -0.779929
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01924",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          -0.582842
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01173",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          -0.364117
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00439",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          -0.151108
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+00422",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          0.099257
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01440",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          0.395705
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+02401",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          0.674853
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+03098",
+        "joint": "wheel",
+        "pivot": [
+          0.378462,
+          0.236,
+          0.877759
+        ],
+        "side": 1
+      }
+    ]
+  },
+  {
+    "kind": "Artillery",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/msta-olive.glb",
+    "depiction": "2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model.",
+    "credit": "msta",
+    "additionalCredits": [],
+    "parts": [
+      {
+        "node": "TrackL0",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackL1",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackL2",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackL3",
+        "joint": "track",
+        "pivot": [
+          -0.377419,
+          0.164976,
+          0.048903
+        ],
+        "side": -1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR0",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 0,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR1",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 1,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR2",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 2,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "TrackR3",
+        "joint": "track",
+        "pivot": [
+          0.381326,
+          0.164976,
+          0.048903
+        ],
+        "side": 1,
+        "frame": 3,
+        "frames": 4,
+        "cycle": 0.0494388
+      },
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Turret",
+        "joint": "turret",
+        "pivot": [
+          -0.000113,
+          0.424592,
+          -0.165722
+        ]
+      },
+      {
+        "node": "WheelL-02602",
+        "joint": "wheel",
+        "pivot": [
+          -0.381329,
+          0.192824,
+          -0.779929
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01924",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          -0.582842
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01173",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          -0.364117
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-00439",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          -0.151108
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+00422",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          0.099257
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+01440",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          0.395705
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+02401",
+        "joint": "wheel",
+        "pivot": [
+          -0.380612,
+          0.115125,
+          0.674853
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL+03098",
+        "joint": "wheel",
+        "pivot": [
+          -0.378462,
+          0.236,
+          0.877759
+        ],
+        "side": -1
+      },
+      {
+        "node": "Gun",
+        "joint": "gun",
+        "pivot": [
+          -0.000113,
+          0.606352,
+          0.357748
+        ],
+        "parent": "Turret"
+      },
+      {
+        "node": "Aerial",
+        "joint": "aerial",
+        "pivot": [
+          -0.051707,
+          0.864454,
+          -0.550742
+        ],
+        "parent": "Turret",
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "node": "WheelR-02602",
+        "joint": "wheel",
+        "pivot": [
+          0.381329,
+          0.192825,
+          -0.779929
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01924",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          -0.582842
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01173",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          -0.364117
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-00439",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          -0.151108
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+00422",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          0.099257
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+01440",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          0.395705
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+02401",
+        "joint": "wheel",
+        "pivot": [
+          0.380612,
+          0.115125,
+          0.674853
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR+03098",
+        "joint": "wheel",
+        "pivot": [
+          0.378462,
+          0.236,
+          0.877759
+        ],
+        "side": 1
+      }
+    ]
+  },
+  {
+    "kind": "Jammer",
+    "factions": [
+      "NATO"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/humvee-signal.glb",
+    "depiction": "Humvee-family light truck carrying a separate licensed dish; fictional NATO signal-carrier fit.",
+    "credit": "humvee",
+    "additionalCredits": [
+      "dish"
+    ],
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "WheelL+01779",
+        "joint": "steer",
+        "pivot": [
+          -0.352688,
+          0.154684,
+          0.534003
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR+01779",
+        "joint": "steer",
+        "pivot": [
+          0.250122,
+          0.154684,
+          0.534003
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-01449",
+        "joint": "wheel",
+        "pivot": [
+          -0.352688,
+          0.154684,
+          -0.504197
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-01449",
+        "joint": "wheel",
+        "pivot": [
+          0.250122,
+          0.154684,
+          -0.504197
+        ],
+        "side": 1
+      },
+      {
+        "node": "Dish",
+        "joint": "dish",
+        "pivot": [
+          0.0,
+          0.590085,
+          -0.178684
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Jammer",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/komodo-signal.glb",
+    "depiction": "Pindad Komodo 4×4 command vehicle and separate licensed dish; Indonesian wheeled-carrier class proxy, not a PLA variant.",
+    "credit": "komodo",
+    "additionalCredits": [
+      "dish"
+    ],
+    "parts": [
+      {
+        "node": "Wheel0",
+        "joint": "wheel",
+        "pivot": [
+          0.301057,
+          0.16583,
+          -0.469577
+        ],
+        "side": 1
+      },
+      {
+        "node": "Wheel1",
+        "joint": "wheel",
+        "pivot": [
+          -0.300362,
+          0.16583,
+          -0.469577
+        ],
+        "side": -1
+      },
+      {
+        "node": "Wheel2",
+        "joint": "steer",
+        "pivot": [
+          0.301057,
+          0.16583,
+          0.625535
+        ],
+        "side": 1
+      },
+      {
+        "node": "Wheel3",
+        "joint": "steer",
+        "pivot": [
+          -0.300362,
+          0.16583,
+          0.625535
+        ],
+        "side": -1
+      },
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "Dish",
+        "joint": "dish",
+        "pivot": [
+          0.0,
+          0.632835,
+          -0.260368
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Jammer",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/ural-signal.glb",
+    "depiction": "Ural-4320-31 6×6 truck and separate licensed dish; fictional Russian signal-carrier fit.",
+    "credit": "ural",
+    "additionalCredits": [
+      "dish"
+    ],
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "WheelR+02428",
+        "joint": "steer",
+        "pivot": [
+          0.252966,
+          0.158205,
+          0.611431
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-01124",
+        "joint": "wheel",
+        "pivot": [
+          0.252965,
+          0.158205,
+          -0.286546
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelR-02522",
+        "joint": "wheel",
+        "pivot": [
+          0.252965,
+          0.158205,
+          -0.640154
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL+02428",
+        "joint": "steer",
+        "pivot": [
+          -0.252965,
+          0.158205,
+          0.611431
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-01124",
+        "joint": "wheel",
+        "pivot": [
+          -0.252965,
+          0.158205,
+          -0.286546
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelL-02522",
+        "joint": "wheel",
+        "pivot": [
+          -0.252965,
+          0.158205,
+          -0.640154
+        ],
+        "side": -1
+      },
+      {
+        "node": "Dish",
+        "joint": "dish",
+        "pivot": [
+          0.0,
+          0.737203,
+          -0.367579
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Jammer",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/ground/rigs/gaz-signal.glb",
+    "depiction": "GAZ-66 4×4 cab-over truck and separate licensed dish; vehicle-class proxy, not an Iranian equipment variant.",
+    "credit": "gaz",
+    "additionalCredits": [
+      "dish"
+    ],
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body",
+        "pivot": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "node": "WheelL+201518",
+        "joint": "steer",
+        "pivot": [
+          -0.264102,
+          0.1602,
+          0.491722
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR-216868",
+        "joint": "wheel",
+        "pivot": [
+          0.263555,
+          0.1602,
+          -0.474229
+        ],
+        "side": 1
+      },
+      {
+        "node": "WheelL-216868",
+        "joint": "wheel",
+        "pivot": [
+          -0.264102,
+          0.1602,
+          -0.474229
+        ],
+        "side": -1
+      },
+      {
+        "node": "WheelR+201518",
+        "joint": "steer",
+        "pivot": [
+          0.263555,
+          0.1602,
+          0.491721
+        ],
+        "side": 1
+      },
+      {
+        "node": "Dish",
+        "joint": "dish",
+        "pivot": [
+          0.0,
+          0.769296,
+          -0.331842
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,196 @@
+Fieldglass | exterior unit artwork
+
+NATO Tank remains the Goyko studio assembly. See atlas.CREDITS.txt.
+Preserved prepared exterior scenes and material charts; packed, quantized and budgeted each articulated node. Kept the painted sides of creases facing out after fitting each rigid part to game proportions. Separated the painted tank roof stations from their turret skins. Fitted faction marking sockets to the exposed cooked vehicle skin. The Russian tank and NATO helicopter use editable Blender workshop exteriors.
+
+Playable depictions
+NATO Rifle: NATO rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+China Rifle: China rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+Russia Rifle: Russia rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+Iran Rifle: Iran rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+NATO AntiTank: NATO support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+China AntiTank: China support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+Russia AntiTank: Russia support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+Iran AntiTank: Iran support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica. [infantry/britdawgmasterfunk-rts-mercenaries-1, infantry/liam3d-rucksack]
+China Tank: T98 Main Battle Tank by Risama; Chinese family stand-in for Type 99A, not the A variant. [ground/type98]
+Russia Tank: Authored T-90 family exterior, not a verified T-90A subvariant. [ground/t90]
+Iran Tank: T-72 family exterior with a muted olive-sand finish over its original shaded maps. Family proxy for Karrar, not a Karrar model. [ground/t72]
+NATO Artillery: Belgian Lys memorial tracked howitzer scan; tracked box-turret class proxy for M109, variant unverified. Restored rolling gear from the T-90 art. [ground/lys, ground/t90]
+China Artillery: 2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model. [ground/msta]
+Russia Artillery: 2S19 Msta-S exterior. [ground/msta]
+Iran Artillery: Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art. [ground/lys, ground/t90]
+NATO Recon: Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe. [drones/twinboom]
+China Recon: Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller. [drones/wildfire]
+Russia Recon: Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller. [drones/wildfire]
+Iran Recon: Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe. [drones/twinboom]
+NATO Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
+China Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
+Russia Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
+Iran Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
+NATO FPV: Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
+China FPV: Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
+Russia FPV: Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
+Iran FPV: Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
+NATO Plane: F-16 family; single-fin Falcon with the donor’s grey, amber and yellow-accented finish. [aviation/aviation-falcon]
+China Plane: J-10 slot: JAS 39 Gripen class proxy, not a Chengdu model. Single engine, forward canards, delta wing; fictional blue-grey finish. [aviation/aviation-gripen]
+Russia Plane: Su-27 Flanker family; one airframe extracted from the artist’s formation, retaining its twin fins and twin nacelles. [aviation/aviation-flanker]
+Iran Plane: F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained. [aviation/aviation-phantom]
+NATO Heli: AH-64 Apache family, four main blades, tandem cabin and tail wheel; artist’s olive exterior. [aviation/aviation-apache]
+China Heli: Z-10 slot: EC665 Tiger tandem-attack-helicopter class proxy, not a Chinese Z-10. Artist’s hand-painted camouflage and four-blade rotor. [aviation/aviation-tiger]
+Russia Heli: Mi-24 Hind family; broad fuselage, painted glazing and five-blade main rotor. No claim of a particular Russian subvariant. [aviation/aviation-hind]
+Iran Heli: AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Skids and olive camouflage from the artist. [aviation/aviation-cobra]
+NATO Jammer: Humvee-family light truck carrying a separate licensed dish; fictional NATO signal-carrier fit. [ground/humvee, ground/dish]
+China Jammer: Pindad Komodo 4×4 command vehicle and separate licensed dish; Indonesian wheeled-carrier class proxy, not a PLA variant. [ground/komodo, ground/dish]
+Russia Jammer: Ural-4320-31 6×6 truck and separate licensed dish; fictional Russian signal-carrier fit. [ground/ural, ground/dish]
+Iran Jammer: GAZ-66 4×4 cab-over truck and separate licensed dish; vehicle-class proxy, not an Iranian equipment variant. [ground/gaz, ground/dish]
+
+[aviation/aviation-apache] AH-64 Apache — Araon
+https://sketchfab.com/3d-models/ah-64-apache-df0993ee21e74a759cd0519f6fc51cf8
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the authored main-rotor and tail-rotor assemblies. Converted the diffuse/specular material to rough PBR and made the transparent canopy an opaque shaded exterior; hidden cabin interior omitted. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility. Lifted the original olive paint while retaining its normal and occlusion maps. Fitted physical gaskets to the original tandem glazing, graded the panes, and added vent banks and side steps to the fixed cabin shell.
+Original author: Araon (https://sketchfab.com/araon)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-cobra] Bell AH1 Cobra — Shreyash
+https://sketchfab.com/3d-models/bell-ah1-cobra-ee0cee657d8b4ba8a9cd32e48159f367
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the modeled main blades and tail rotor from the body, kept the nonrotating mast support and landing skids fixed. Simplified the dense donor without replacing its exterior geometry or camouflage. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility.
+Original author: Shreyash (https://sketchfab.com/Shreyash1)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-falcon] F-16 Fighter Jet — iedalton
+https://sketchfab.com/3d-models/f-16-fighter-jet-d84491f443384ee488593cc6f0f0839e
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated both trailing-edge flaps and both tailplanes along existing component boundaries. Retained original authored material colors. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.
+Original author: iedalton (https://sketchfab.com/iedalton)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-flanker] Sukhoi Su-27 Flanker — Abang Asyraaf (credited in original as Astral)
+https://sketchfab.com/3d-models/sukhoi-su-27-flanker-1ad34bf074b041ddb7416d011abc5aed
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Selected the central neutral aircraft, removed the four other formation aircraft and underwing accessories. Isolated both rear horizontal control surfaces at their roots, recolored the original camouflage in slate-blue shades and collapsed fine geometry.
+Original author: Astral (https://sketchfab.com/Astral_27)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-gripen] JAS 39 Gripen — Emanuelb
+https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Detached the two complete modeled foreplanes. Added local slate, steel and canopy material swatches to the source’s untextured neutral finish. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.
+Original author: Emanuelb (https://sketchfab.com/Emanuelb)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-hind] Mi-24 Hind — Duane's Mind
+https://sketchfab.com/3d-models/mi-24-hind-004d68143e1a4df88e136dbc0a05f181
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated both original rotors. Preserved authored wheel assemblies and covers in the fixed rest model, without importing the Wheels and Rotor animation clip. Rendered the artist’s original painted finish. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility.
+Original author: Duane's Mind (https://sketchfab.com/duanesmind)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-phantom] Low-Poly F-4 Phantom FGR.2 (Free Download) — Harri Jones
+https://sketchfab.com/3d-models/low-poly-f-4-phantom-fgr2-free-download-2d5150495ca2470f81a4d7b0256d276c
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated both original downturned tailplanes; applied a fictional olive, ochre and sand finish in place of the original RAF display colors, retaining the original UVs and surface detail. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.
+Original author: Harri Jones (https://sketchfab.com/HarriJones23)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-tiger] Tiger Helicopter Low Poly — Dreyx
+https://sketchfab.com/3d-models/tiger-helicopter-low-poly-55890e9ec4cd4c6d82ea0ef9b4a50d11
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the authored rotors; retained the fixed tail support and original hand paint. Omitted seating behind the opaque shaded canopy. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.
+Original author: Dreyx (https://sketchfab.com/Dreyx)
+Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[drones/racing-duo] Unlit racing Drones — Pedro B. Goulart (Pebegou)
+https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Separated the two authored sport liveries from their staged scene, recovered neutral fit, retained the painted body and carbon UV charts in opaque PBR, omitted the transparent camera cover and subpixel hardware, reduced geometry and isolated four independently spinning propellers. No original animation distributed.
+Original author: Pebegou (https://sketchfab.com/Pebegou)
+
+[drones/twinboom] UAV Low Poly — Shivansh Singh (credited in the original GLB as DoobiDooba)
+https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Scaled and recentered for game presentation; retained the artist's twin-boom exterior, separate pusher, UVs and original base/normal/metallic-roughness maps, reduced map resolution. No original animation distributed.
+Original author: DoobiDooba (https://sketchfab.com/DoobiDooba)
+
+[drones/wildfire] Automated Wildfire Detecting Drone Model — amadaraju
+https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Simplified and oriented the civilian survey shell and V tail; original uniform vertex pigment carried into the PBR base color. No exposed propeller in the artwork; no moving geometry invented. No maps or authored animations in the original.
+Original author: amadaraju (https://sketchfab.com/amadaraju)
+
+[drones/zephyr] Zephyr Delta Wing (version 3) — Cole Biesemeyer and Nate Koenig, published by Open Robotics
+https://app.gazebosim.org/OpenRobotics/fuel/models/Zephyr%20Delta%20Wing
+Creative Commons Zero v1.0 Universal (CC0-1.0): https://creativecommons.org/publicdomain/zero/1.0/
+Changes: Converted the original exterior COLLADA mesh and accompanying wing paint to glTF; triangulated surfaces, retained separate author-positioned elevons and pusher propeller, folded repeated UV islands into the same map, oriented and scaled for presentation. No simulation data or animations used.
+
+[ground/dish] Old Scifi satellite dish — CGKnuenz
+https://sketchfab.com/3d-models/old-scifi-satellite-dish-f01a91e9773e4622b25c4d27903e85c6
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Reduced the mesh and maps, fitted its bracket to four separate vehicle roofs and pivoted the rigid dish about the mount. Fictional game fits, not drawings of actual signal systems.
+Original author: CGKnuenz (https://sketchfab.com/Knuenzj)
+
+[ground/gaz] GAZ-66 Offroad Truck — Yo.Ri
+https://sketchfab.com/3d-models/gaz-66-offroad-truck-1cc3374ed6874124991c8058ec79c3d3
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Detached the four road wheels (not the stowed spare); fitted a separately credited dish to the rear body. Resampled PBR, baked the authored light map and made cab glazing opaque.
+Original author: Yo.Ri (https://sketchfab.com/grox777)
+
+[ground/humvee] Low Poly Humvee FREE — MadTrollStudio
+https://sketchfab.com/3d-models/low-poly-humvee-free-c0e2ddcc4ccf4d49a9303303a6307bcf
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Separated the author's wheels from the body, reduced geometry, resampled the paint and fitted a separately credited roof dish.
+Original author: MadTrollStudio (https://sketchfab.com/madtrollstudio)
+
+[ground/komodo] Pindad Komodo 4x4 Command Varian — haykal12321
+https://sketchfab.com/3d-models/pindad-komodo-4x4-command-varian-1b33904a4ff64a43ab528d2ec844680f
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Grouped tires, rims and cleats by actual axle, bounded tiled UVs without replacing painted panels, reduced geometry and fitted a separately credited dish.
+Original author: haykal12321 (https://sketchfab.com/haykal12321)
+
+[ground/lys] Howitzer Artillery Tank — Mathias
+https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Removed the ground and overgrown/fused lower running gear; separated painted shell, turret and barrel. Closed the hidden deck using sampled paint. Restored wheels and treads from Yantung77's separately credited T 90 tank; ochre tint on the Raad-2 proxy. Resampled color and reduced geometry.
+Original author: Mathias (https://sketchfab.com/lauwersmathias)
+
+[ground/msta] 2S19 MSTA-S (LOW POLY) — LM3D
+https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Removed display plinth and obscuring belt-side decals; separated wheels, tracks, rotating cluster, barrel and aerial. Bounded tiled UVs, resampled painted maps, baked four belt positions per side. Muted olive tint for the PLZ-05 proxy.
+Original author: lm9241221 (https://sketchfab.com/lm9241221)
+
+[ground/t72] T-72 — jorasketch
+https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Separated shell, turret, gun, wheels, aerial and individual track art; reduced geometry, kept original shading maps and used an olive-sand tint. Baked four same-side belt positions.
+Original author: jorasketch (https://sketchfab.com/jorasketch)
+
+[ground/t90] T 90 tank — Yantung77
+https://sketchfab.com/3d-models/t-90-tank-d44b337c669145a0b9df9067fbc6349e
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Reoriented and simplified original rigid exterior pieces, lifted black wheel material to dark rubber, baked four belt phases. Wheels/tracks also fitted to the separately credited Lys memorial adaptation. On the Russian tank edition only: regraded the original camouflage in its authored UVs. Added rotating axle caps and radial stamped-metal paint/normal charts, recessed deck louvers, pressed fender lids and a cinched canvas roll on the moving rear turret shelf.
+Original author: Yantung77 (https://sketchfab.com/Yantung77)
+
+[ground/type98] T98 Main Battle Tank — Risama
+https://sketchfab.com/3d-models/t98-main-battle-tank-d75cdec1a34b417fadbb72656664b54a
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Removed diorama base and vegetation; straightened the authored turret pose; separated wheels, tracks, two aerials and gun. Reduced geometry, resampled the camouflage/PBR maps and baked four belt phases.
+Original author: Risama (https://sketchfab.com/Risama)
+
+[ground/ural] Ural-4320-31 Military truck — kuwalol93
+https://sketchfab.com/3d-models/ural-4320-31-military-truck-870869cec0a94d7788d4db3861184b1d
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Grouped road wheels and hubs while keeping the spare fixed, retained body colors and fitted a separately credited dish on the rear body. Reduced geometry/resampled the maps.
+Original author: kuwalol93 (https://sketchfab.com/kuwalol93)
+
+[infantry/britdawgmasterfunk-rts-mercenaries-1] RTS Mercenaries 1 (CC0) — britdawgmasterfunk
+https://sketchfab.com/3d-models/rts-mercenaries-1-cc0-280b03056863466798bcd92dd012432f
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Fieldglass: isolated and simplified the artist's helmeted figures and one exterior hand prop; preserved UVs and the four painted diffuse variants; fitted rounded moving garment seams, scaled and attached game-authored articulation, packs and role markers. No source animations used. Not a replica of any national uniform; no endorsement implied.
+Original author: britdawgmasterfunk (https://sketchfab.com/britdawgmasterfunk)
+
+[infantry/liam3d-rucksack] Military Tactical Backpack — Liam3D
+https://sketchfab.com/3d-models/military-tactical-backpack-9fa2da2c42234b58896e8d23393cac24
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes: Simplified and fitted the exterior rucksack to each figure, dyed its scanned cloth to match the worn load, and mapped parts of the same fabric onto original shoulder tapes and soft belt pockets. Preserved authored scan texture, normals, roughness and occlusion. No endorsement implied.
+Original author: Liam3D (https://sketchfab.com/liamch)

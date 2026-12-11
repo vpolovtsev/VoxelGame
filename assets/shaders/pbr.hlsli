@@ -1,0 +1,392 @@
+// Base library samples are converted to linear by the sRGB SRV. Only the last
+// camera transform below encodes for the UNORM desktop backbuffer.
+struct SurfaceResponse {float3 base;float3 bump;float rough,ao,metal;};
+SurfaceResponse mixResponse(SurfaceResponse a,SurfaceResponse b,float w){
+    a.base=lerp(a.base,b.base,w);a.bump=lerp(a.bump,b.bump,w);a.rough=lerp(a.rough,b.rough,w);
+    a.ao=lerp(a.ao,b.ao,w);a.metal=lerp(a.metal,b.metal,w);return a;
+}
+struct Footprint {float3 dx,dy;float2 right;bool ridgeAlongF,land,exposed,wheelway;};
+Footprint pixelFootprint(float3 n){
+    // Ray-plane differentials instead of neighboring pixels' hit points. At a
+    // silhouette the neighbor may be many meters farther down the ray.
+    float3 d=-cameraBack.xyz;float nd=dot(n,d);nd=(nd<0?-1:1)*max(abs(nd),.10);
+    float meters=centerSpan.w/cameraUp.w;Footprint f=(Footprint)0;
+    f.dx=meters*(cameraRight.xyz-d*(dot(cameraRight.xyz,n)/nd));
+    f.dy=meters*(-cameraUp.xyz+d*(dot(cameraUp.xyz,n)/nd));return f;
+}
+SurfaceResponse samplePlane(uint slice,float2 uv,float2 dx,float2 dy,float3 u,float3 v){
+    SurfaceResponse s;s.base=photoBase.SampleGrad(photoSampler,float3(uv,slice),dx,dy).rgb;
+    float4 pack=photoDetail.SampleGrad(photoSampler,float3(uv,slice),dx,dy);
+    float2 xy=pack.rg*2-1;float z=sqrt(max(.16,1-dot(xy,xy)));
+    s.bump=(u*xy.x+v*xy.y)/z;s.rough=pack.b;s.ao=pack.a;s.metal=0;return s;
+}
+#include "ground_skin.hlsli"
+SurfaceResponse photograph(uint slice,float3 p,float3 n,Footprint f,float macro,float var,bool organic,bool crushed){
+    // The photographs give physical metres per tile; one world unit is about
+    // 3.25 metres, not one metre. All poses of one stamped facade share a frame.
+    float freq=(crushed?2.35:1)*3.25/PhotoMeters[slice];float3 R=float3(f.right.x,0,f.right.y),F=float3(-f.right.y,0,f.right.x);
+    bool quilt=crushed || slice==3 || (f.land && (organic || slice==4 || slice==5));
+    GroundStock stock=groundStock(slice,f.exposed);
+    float3 local=float3(dot(n,R),n.y,dot(n,F)),wn=local*local;wn*=wn;wn*=wn;
+    wn=max(0,wn-.005);wn/=max(.0001,wn.x+wn.y+wn.z);
+    SurfaceResponse total=(SurfaceResponse)0;
+    [loop] for(int axis=0;axis<3;++axis){
+        float w=wn[axis];if(w<=0)continue;
+        float3 u=axis==0?F*(local.x>0?-1:1):R*(axis==2 && local.z<0?-1:1);
+        float3 v=axis==1?F*(n.y<0?-1:1):float3(0,-1,0);
+        if(axis==1 && f.ridgeAlongF && (slice==11 || slice==17)){u=F;v=R;}
+        // The slate courses and metal ribs follow the eave/ridge, not the
+        // camera. Both faces of a pitched roof lap towards their own eaves.
+        if(axis==1 && (slice==11 || slice==17) && dot(n,v)<0)v=-v;
+        float2 uv=float2(dot(u,p),dot(v,p))*freq;
+        float2 gx=float2(dot(u,f.dx),dot(v,f.dx))*freq,gy=float2(dot(u,f.dy),dot(v,f.dy))*freq;
+        SurfaceResponse s;
+        [branch] if(quilt)s=groundPhoto(slice,stock,uv,gx,gy,u,v,macro,var);
+        else{
+            if(organic)uv+=float2(macro-.5,var-.5)*.68;
+            s=samplePlane(slice,uv,gx,gy,u,v);
+        }
+        [branch] if(organic && !quilt){
+            float blend=smoothstep(.27,.75,var);
+            [branch] if(blend>.002){
+                float2x2 r=float2x2(.80,.60,-.60,.80);
+                const float pitch=.77;
+                SurfaceResponse b=samplePlane(slice,mul(r,uv)*pitch+float2(.41,.69),mul(r,gx)*pitch,mul(r,gy)*pitch,.80*u+.60*v,-.60*u+.80*v);
+                s=mixResponse(s,b,blend);
+            }
+        }
+        total.base+=s.base*w;total.bump+=s.bump*w;total.rough+=s.rough*w;total.ao+=s.ao*w;
+    }
+    // Project the unpacked tangent slopes onto the actual shading plane: a
+    // neutral normal map always reproduces n, including triplanar blends.
+    total.bump-=n*dot(total.bump,n);return total;
+}
+// Box-filter a physical lap/groove in metres. A seam becomes partial coverage
+// instead of growing to a one-screen-pixel line as the commander zooms out.
+float joint(float x,float spacing,float radius,float footprint){
+    float d=abs(frac(x/spacing+.5)-.5)*spacing,h=max(.001,.5*footprint);
+    return min(saturate((radius+h-d)/(2*h)),radius/h);
+}
+float3 facadeTangent(Footprint f,float3 n){
+    float3 R=float3(f.right.x,0,f.right.y),F=float3(-f.right.y,0,f.right.x);
+    return abs(dot(n,R))>abs(dot(n,F))?F:R;
+}
+void roofStock(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,float macro,float var){
+    float3 u=float3(f.right.x,0,f.right.y),v=float3(-f.right.y,0,f.right.x);
+    if(f.ridgeAlongF){float3 tmp=u;u=v;v=tmp;}
+    float2 uv=3.25*float2(dot(p,u),dot(p,v));
+    float2 pixel=3.25*float2(abs(dot(f.dx,u))+abs(dot(f.dy,u)),abs(dot(f.dx,v))+abs(dot(f.dy,v)));
+    if(m==26 || m==8){
+        // Slate has no painted-on sheet divisions: lichen sits in the joints
+        // of the capture. Weathered faces bleach but stay matte, not metallic.
+        float patina=smoothstep(.27,.76,.65*macro+.35*var);
+        float recess=saturate((1-s.ao)*3.6);
+        s.base*=lerp(float3(.60,.67,.76),float3(1.18,1.08,.97),patina);
+        s.base=lerp(s.base,float3(.11,.113,.063),patina*recess*.46);
+        s.bump*=1.26;s.rough=clamp(s.rough+.15*patina,.53,.98);return;
+    }
+    bool felt=m==7,canvas=m==18;
+    float width=canvas?1.48:felt?1.03:1.11,lengthM=canvas?5.7:felt?7.4:2.94;
+    int strip=(int)floor(uv.x/width);float along=uv.y+((asuint(strip)&1u)*.46)*lengthM;
+    float batch=random1(asuint(strip)*1597334677u^asuint((int)floor(along/lengthM))*3812015801u);
+    float sideLap=joint(uv.x,width,canvas?.025:.032,pixel.x);
+    float endLap=joint(along,lengthM,felt?.044:.027,pixel.y);
+    float lap=max(sideLap,endLap),wear=saturate(.52*macro+.23*var+.41*batch-.08);
+    if(felt){
+        float grit=dot(s.base,float3(.21,.72,.07));
+        s.base=(.019+.42*grit)*lerp(float3(.72,.78,.81),float3(1.48,1.38,1.20),wear)*(1-.50*lap);
+        s.rough=lerp(.71+.16*wear,.48,lap);s.bump*=.46;
+    }else if(canvas){
+        float tension=1-2*abs(frac(uv.x/width)-.5);
+        s.base=lerp(float3(.084,.083,.056),float3(.226,.214,.155),wear)*(.89+.11*tension-.28*lap);
+        s.bump=u*((tension-.5)*.085);s.ao=1-.16*lap;s.rough=.88-.07*wear;
+    }else{
+        // Read iron oxide from the colour capture itself. Galvanized faces
+        // are cooler and reflective; oxide and overlapping edges are rough.
+        float oxide=saturate((s.base.r-s.base.b)*8+.73*wear-.21+.42*endLap);
+        s.base*=lerp(float3(.86,1.02,1.11),float3(1.36,.88,.68),oxide)*(.73+.47*batch);
+        s.base*=1-.34*lap;s.metal=lerp(.72,.035,oxide);
+        s.rough=lerp(clamp(s.rough*.77,.36,.74),.88,oxide);s.bump*=1.29;
+    }
+    float2 side=sign(frac(float2(uv.x/width,along/lengthM)+.5)-.5);
+    float3 fold=.16*(u*side.x*sideLap+v*side.y*endLap);
+    s.bump+=fold-n*dot(n,fold);
+    s.ao*=1-.16*lap;
+}
+void facadeFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,float macro,float var){
+    float u=dot(p,facadeTangent(f,n))*3.25;
+    // Wind-driven rain leaves tall broken washes rather than painting a
+    // horizontal "foundation" stripe at an invented ground height.
+    float run=noise2(float2(u*.51+.29*var,p.y*.31+macro));
+    float wash=smoothstep(.38,.81,.61*run+.39*macro);
+    if(m==8){
+        float salts=wash*saturate(.31+1.7*(1-s.ao));
+        s.base=lerp(s.base*lerp(float3(.82,.69,.62),float3(1.17,1.04,.94),var),float3(.34,.31,.263),salts);
+        s.bump*=1.18;s.rough=clamp(s.rough+.10*salts,.59,.99);
+    }else{
+        float3 chalk=m==24?float3(.48,.445,.377):float3(.315,.306,.274);
+        s.base=lerp(s.base*(.83+.18*var),chalk,.25*(1-wash));
+        s.base*=lerp(1,float3(.56,.60,.57),wash);
+        s.rough=clamp(s.rough+.08-.17*wash,.49,.99);
+    }
+}
+void glassBacking(inout SurfaceResponse s,float3 p,float3 n,Footprint f,float macro){
+    // Look through the pane to a shaded backing plane. The view-dependent
+    // offset is bounded at glancing angles; mullions and actual open bays
+    // remain geometry. The glazing independently reflects the local sky probe.
+    float3 u=facadeTangent(f,n),eye=cameraBack.xyz;
+    float2 at=3.25*float2(dot(p,u),p.y)-float2(dot(eye,u),eye.y)*(.65/max(.27,dot(eye,n)));
+    float shade=noise2(at*float2(.42,.27));
+    float backed=smoothstep(.37,.70,shade+.08*(macro-.5));
+    s.base=lerp(float3(.012,.027,.031),float3(.093,.090,.072),backed);
+    s.bump=u*((shade-.5)*.013);s.rough=.074+.086*macro;s.ao=1;
+}
+void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,float macro,float var,uint region){
+    if(f.exposed)return; // only the actual surviving upper coat has a field lay, seal or joints
+    if(region==0 && m==3){
+        // On disturbed verge soil the exposed clods dry a pale mineral colour;
+        // low pockets retain the darker humus photograph. Never act on a cut.
+        float open=smoothstep(.85,.97,s.ao);
+        float dust=open*(.43+.36*smoothstep(.20,.80,.58*macro+.42*var));
+        float grain=dot(s.base,float3(.2126,.7152,.0722));
+        s.base=lerp(s.base,(.073+1.24*grain)*float3(1.09,1,.84),dust);
+        s.rough=lerp(s.rough,.91,dust);
+    }
+    if(m==7){
+        // Oxidized, dusty binder lightens diffusely; recently worn aggregate
+        // is darker and smoother. No added lane lines or repeating tar snakes.
+        float chalk=smoothstep(.23,.78,.59*macro+.41*var);
+        s.base*=lerp(float3(.53,.57,.62),float3(1.20,1.15,1.08),chalk);
+        s.rough=lerp(clamp(.77*s.rough,.45,.70),.89,chalk);s.bump*=1.12;
+        if(n.y>.68)repairedPavement(s,p,f,macro,var);
+    }else if(m==9 && n.y>.68){
+        // The editable hardstand is a continuous pour. Fine contraction joints
+        // darken a fraction of a pixel at normal zoom; they are not asphalt voxels.
+        float2 axis=f.right,across=float2(-axis.y,axis.x);
+        float2 uv=3.25*float2(dot(p.xz,axis),dot(p.xz,across));
+        float2 footprint=3.25*float2(abs(dot(f.dx.xz,axis))+abs(dot(f.dy.xz,axis)),abs(dot(f.dx.xz,across))+abs(dot(f.dy.xz,across)));
+        float2 spacing=float2(5.4,4.8);
+        int2 pour=(int2)floor(uv/spacing);
+        float mixAge=float(scramble(asuint(pour.x)*0x9e3779b9u^asuint(pour.y)*0x85ebca6bu)&255u)/255;
+        float groove=1-(1-joint(uv.x,spacing.x,.012,footprint.x))*(1-joint(uv.y,spacing.y,.009,footprint.y));
+        s.base*=lerp(float3(.72,.76,.79),float3(.97,.95,.90),.67*mixAge+.33*macro)*(1-.46*groove);
+        s.rough=clamp(s.rough+.06*(mixAge-.4)-.08*groove,.52,.97);
+    }else if(f.wheelway && m>=3 && m<=6){
+        // Bare mineral/soil cap on traveled ground, even where the adjacent
+        // field uses the same editable material for cut straw or dune ripples.
+        s.bump*=.62;s.rough=lerp(s.rough,.78,.37);
+    }else if(region==1 && m==5){
+        windRipples(s,p,n,f,macro,var);
+    }else if(region==4 && m>=3 && m<=6){
+        // Along the parish's field strips, combine long irregular changes in
+        // soil moisture and cutting direction, not evenly spaced UI-like rows.
+        float2 field=float2(p.x+.29*p.z,p.z-.29*p.x);
+        // Broad mower passes bend with the headland. Integrate the alternating
+        // tipped heads instead of magnifying them into stripes at survey zoom.
+        float across=field.y+.84*sin(field.x*.057)+.30*(var-.5);
+        float aa=abs(f.dx.z-.29*f.dx.x)+abs(f.dy.z-.29*f.dy.x);
+        float lay=cos(across*2.31)*(1-smoothstep(.42,1.35,aa));
+        float swath=noise2(float2(.063*field.x,.48*across));
+        float vigor=smoothstep(.19,.82,.47*swath+.31*macro+.22*var+.055*lay);
+        if(m==4){
+            s.base*=lerp(float3(.59,.76,.67),float3(1.16,1.09,.92),vigor);
+            s.rough=clamp(s.rough+.10*vigor-.04,.57,.99);
+        }else if(m==5){
+            s.base*=lerp(float3(.61,.54,.43),float3(1.07,1.02,.86),vigor);
+            s.rough=lerp(s.rough,.92,.26+.20*vigor);
+        }else{
+            // The raised flank of a turned clay bed dries first. Read its
+            // direction from the real normal, not a second set of furrows.
+            float rake=dot(n.xz,float2(-.279,.960));
+            float clod=smoothstep(.036,.115,dot(s.base,float3(.21,.72,.07))+.13*rake);
+            s.base*=lerp(float3(.69,.66,.58),float3(1.23,1.12,.98),.50*vigor+.50*clod);
+            if(m==6)s.base*=float3(1.21,.87,.74);
+            s.rough=clamp(s.rough+.12*clod,.49,.98);s.bump*=1.22;
+        }
+    }
+}
+SurfaceResponse fabric(uint m,float3 p,float3 n,Footprint f,float macro,float var,bool roof,bool bark,float3 stemAxis){
+    static const uint slices[28]={3,3,3,1,12,2,1,4,6,5,7,12,9,9,2,10,8,3,7,9,9,9,9,0,16,17,11,3};
+    uint slice=roof && m==8?11:(roof && m==12?17:(m==18?14:(m==10 && bark?8:slices[m])));
+    uint region=(uint)bounds.z;
+    bool asphaltSection=f.land && f.exposed && m==7;
+    if(asphaltSection)slice=3;
+    if(f.land && !f.exposed){
+        if(region==1 && (m==3 || m==6))slice=15;                 // sand lenses in alluvial gravel
+        if(region==2 && m==3 && !f.wheelway)slice=13;             // leaf duff over humus off the track
+        if(region==2 && m==4)slice=0;                            // moss hummocks and loose litter
+        if(region==3 && (m==3 || m==5 || m==6))slice=15;        // glacial gravel
+        if(region==4 && m==5)slice=f.wheelway?2u:14u;              // exposed sand on cartways, cut straw on fields
+        if(m==27)slice=15;                                       // laid stone, not broken tar
+    }
+    bool organic=slice<=3 || slice==8 || slice==10 || (slice>=12 && slice<=15);
+    SurfaceResponse s=(SurfaceResponse)0;
+    if(m==11){
+        float vigor=smoothstep(.25,.74,.58*macro+.42*var);
+        float3 dark=region==2?float3(.032,.064,.036):float3(.052,.081,.043);
+        float3 flush=region==1?float3(.157,.178,.088):float3(.130,.189,.066);
+        s.base=lerp(dark,flush,vigor);s.rough=.82;s.ao=1;return s;
+    }
+    bool canvasRoof=m==18 && roof && !f.land && n.y>.50;
+    [branch] if(m!=13 && m!=14 && m!=23 && !canvasRoof)s=photograph(slice,p,n,f,macro,var,organic,m==27 || asphaltSection);
+    float value=dot(s.base,float3(.2126,.7152,.0722));
+    s.base=lerp(s.base,value.xxx,.09);s.bump*=f.land && organic?.93:(organic?.61:.73);
+    s.rough=clamp(s.rough,.16,.99);s.ao=lerp(.65,1,s.ao);
+    s.base*=organic?lerp(float3(.83,.82,.79),float3(1.13,1.08,.99),macro):(.90+.17*macro);
+    if(m==1)s.base*=.48;
+    if(m==4 && f.land && region==2){
+        s.base*=.83-.26*macro;s.rough=max(.53,s.rough-.10*macro);
+    }
+    if(f.land && !f.exposed && region==1 && (m==5 || m==3 || m==6)){
+        // Warm iron fines between the stones; leave the faces and the
+        // wind-laid sand's measured grain intact instead of flattening them.
+        float3 ochre=m==5?float3(1.02,.90,.71):m==6?float3(.94,.72,.56):float3(.88,.80,.71);
+        s.base*=ochre*(.84+.23*macro);
+    }else if(f.land && region==1 && m==2){
+        // Dark oxidised stone on the crests of fan remnants: not white snow
+        // gravel and not a black stripe along the floor of every wash.
+        float patina=smoothstep(.29,.72,.57*macro+.43*var);
+        s.base*=lerp(float3(.48,.37,.31),float3(.80,.65,.55),patina);
+    }else if(region==3 && (m==1 || m==2 || slice==15)){
+        // Dark, streaked mineral outcrops alternate with paler stone banks.
+        // Keep pigment and relief from the actual matched capture. Frost
+        // belongs to the deposit pass, not this biome's dry diffuse colour.
+        float weathering=smoothstep(.28,.73,.71*macro+.29*var);
+        float luminance=dot(s.base,float3(.2126,.7152,.0722));
+        if(slice==15){
+            s.base=lerp(luminance.xxx,s.base,.60)*lerp(float3(.65,.68,.70),float3(.94,.92,.88),weathering);
+        }else{
+            s.base=lerp(luminance.xxx,s.base,.39)*lerp(float3(.46,.51,.54),float3(.78,.79,.77),weathering);
+            s.bump*=1.10;s.rough=lerp(max(.46,s.rough-.12),s.rough,weathering);
+        }
+    }else if(f.land && (m==3 || m==6)){
+        if(region==4)s.base*=lerp(float3(.89,.88,.80),float3(1.14,1.04,.92),macro);
+        else if(region!=2)s.base=lerp(float3(.156,.14,.117),s.base,.91);
+    }
+    if(m==18&&!roof){s.base=lerp(s.base,value*float3(1.36,1.19,.71),.63);s.rough=max(.77,s.rough);}
+    if(m==12 && !roof){s.metal=.46;s.base=lerp(s.base,value*float3(.94,1,1.05),.38);}
+    [branch] if(!f.land && n.y>.50 && (m==25 || m==26 || m==7 || (roof && (m==8 || m==12 || m==18))))
+        roofStock(s,m,p,n,f,macro,var);
+    else if(!f.land && n.y<.48 && (m==8 || m==9 || m==24))facadeFinish(s,m,p,n,f,macro,var);
+    else if(m==25)s.metal=.36;
+    if(m==13)glassBacking(s,p,n,f,macro);
+    if(f.land)landFinish(s,m,p,n,f,macro,var,region);
+    else if(m==9 && n.y>.72){
+        float3 u=float3(f.right.x,0,f.right.y),v=float3(-f.right.y,0,f.right.x);
+        float cast=max(joint(3.25*dot(p,u),3.32,.023,3.25*(abs(dot(f.dx,u))+abs(dot(f.dy,u)))),
+                       joint(3.25*dot(p,v),2.81,.020,3.25*(abs(dot(f.dx,v))+abs(dot(f.dy,v)))));
+        s.base*=.85+.25*var-.37*cast;s.rough=clamp(s.rough-.11*macro+.08*cast,.49,.98);
+    }
+    if(m==14){
+        float t=cameraBack.w;float2 u=normalize(float2(.83,.55)+windWeather.xy*.13),v=float2(u.y,-u.x);
+        float2 w=.038*u*cos(dot(p.xz,u)*7.9-t*1.1+macro*3.1)+.018*v*cos(dot(p.xz,v)*12.2+t*.82);
+        s.base=lerp(float3(.018,.054,.050),float3(.035,.084,.073),macro);s.rough=.115+.07*windWeather.z;s.bump=float3(w.x,0,w.y);s.ao=1;
+    }
+    if(m==15){s.base=lerp(float3(.052,.115,.119),float3(.23,.32,.31),saturate(value*.6+var*.26));s.rough=.15+.22*s.rough;s.bump*=.20;}
+    if(m==16){s.base=lerp(float3(.015,.012,.010),float3(.046,.041,.034),saturate(2*value));s.rough=max(s.rough,.78);}
+    if(m==27 && f.land && !f.exposed){
+        // Compacted service tracks and private drives use a screened mineral
+        // bed. Dust fills the gaps, not the faces of individual stones.
+        float open=smoothstep(.36,.86,s.ao);
+        float3 fines=region==2?float3(.074,.060,.046):float3(.083,.077,.061);
+        float3 stone=lerp(value.xxx,s.base,.53)*float3(.45,.425,.394);
+        s.base=lerp(fines*(.78+.32*macro),stone,saturate(open*(.67+.26*var)));
+        s.bump*=.72;s.rough=lerp(.91,.79,open);s.metal=0;
+    }else if(m==27 || asphaltSection){
+        // Crushed pavement exposes fractured stone planes between tar-coated
+        // chips. Use the rock scan at a finer pitch, not intact asphalt cracks
+        // or a sprinkle of white river pebbles over the hole.
+        float exposed=smoothstep(.19,.55,value);
+        float binder=.012+.059*value;
+        float3 grain=float3(.86,.85,.82)*(.105+.17*value);
+        s.base=lerp(binder*float3(.98,.98,1),grain,exposed*(.39+.16*var))*(.85+.25*macro);
+        s.rough=.57+.38*s.rough;s.metal=0;
+    }
+    if(m>=19 && m<=22){
+        static const float3 paint[4]={float3(.086,.238,.323),float3(.35,.086,.058),float3(.46,.32,.091),float3(.105,.235,.136)};
+        s.base=paint[min(m-19,3u)]*(.78+.48*saturate(value));s.rough=max(.54,s.rough);s.metal=.08;
+    }
+    if(m==23){
+        // Sage, glaucous cuticle; gentle ribs wrap the local stem, including
+        // its elbows. Integrate away the ribs below the pixel footprint.
+        float3 u=abs(stemAxis.y)>.5?float3(1,0,0):float3(0,1,0),v=cross(stemAxis,u);
+        float2 radial=float2(dot(n,u),dot(n,v));float side=dot(radial,radial);
+        float3 tangent=(v*radial.x-u*radial.y)*rsqrt(max(.001,side));
+        float footprint=max(abs(dot(f.dx,tangent)),abs(dot(f.dy,tangent)));
+        float relief=smoothstep(.08,.64,side)*(1-smoothstep(.018,.068,footprint));
+        float phase=10*atan2(radial.y,radial.x+1.e-7)+.16*sin(dot(p,stemAxis)*1.7+macro*2);
+        float sn,cs;sincos(phase,sn,cs);
+        s.base=lerp(float3(.094,.148,.111),float3(.166,.218,.160),.64*macro+.36*var)*(1+.037*cs*relief);
+        s.bump=tangent*(.13*sn*relief);s.rough=.43+.13*var-.022*cs*relief;s.ao=1;s.metal=0;
+    }
+    return s;
+}
+SurfaceResponse coverResponse(Cover c,float3 p,float3 n,Footprint f,float macro,float var,bool roof,bool bark,float3 stemAxis){
+    // Merge equal material IDs *before* sampling the library. Interior pixels
+    // take one path; different photographs are mixed only at transitions.
+    SurfaceResponse outp=(SurfaceResponse)0;float sum=0;
+    int count=any(c.chips>0)?12:(any(c.detail>0)?8:4);
+    [loop] for(int j=0;j<count;++j){
+        uint id=j<4?c.mat[j&3]:j<8?c.fine[j&3]:c.chipped[j&3];if(!id)continue;
+        float w=extractWeight(c,id);
+        if(w<=.001)continue;
+        f.exposed=f.land && (c.exposed || (id&FreshStock)!=0);
+        SurfaceResponse s=fabric(id&~FreshStock,p,n,f,macro,var,roof,bark,stemAxis);
+        outp=mixResponse(outp,s,w/(sum+w));sum+=w;
+    }
+    return outp;
+}
+float staticSnow(uint m) {
+    if(bounds.z!=3 || m==14)return 0;
+    // Out-of-bounds terrain has no survey record. Within the playable square
+    // both views use the initial survey deposit or observed weather instead.
+    return m==15?.095:m==1 || m==2?.19:m==7 || m==9 || m==27?.20:.64;
+}
+struct Condition {float film,emissive;};
+Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float var,Skin s,bool isGround,inout SurfaceResponse r){
+    Condition c=(Condition)0;float catchment=smoothstep(.12,.94,n.y);
+    float wet=saturate(s.deposit.x),snow=saturate(s.deposit.y),fire=saturate(s.deposit.w);
+    float track=isGround?saturate(s.tread.x):0;
+    if(track>.004){
+        // Tile fields supply only the broad wet/compacted bed. Individual
+        // pads and soles have their own contact frames in the live surface.
+        float rut=track*catchment;r.base*=lerp(1,float3(.86,.81,.75),rut);
+        r.rough=lerp(r.rough,.57,rut*.38);snow*=1-.46*rut;
+    }
+    if(isGround)r.base=lerp(r.base,r.base*float3(.64,.54,.43),saturate(s.tread.w)*catchment*.65);
+    float film=wet*saturate(.29+.71*catchment)*saturate((.73-var)*2.35+.72*wet+.12);
+    c.film=film;r.base*=lerp(1,float3(.53,.57,.57),wet);r.rough=lerp(r.rough,.115,film*.86);r.bump*=1-.60*film;
+    float exposure=.45+.64*var+.24*(1-macro);float drift=lerp(.18,.58,exposure);
+    if(isGround && bounds.z==3)drift+=.28*dot(n.xz,float2(.82,.57));
+    float snowMask=(m==14?0:smoothstep(0,.46,snow-drift*(1-.47*snow)))*catchment;
+    [branch] if(snowMask>.002){
+        SurfaceResponse frost=photograph(10,p,n,f,macro,var,true,false);
+        frost.base=lerp(frost.base,dot(frost.base,float3(.21,.72,.07)).xxx,.62)*float3(.93,.965,1)*lerp(.82,.96,windWeather.z);
+        frost.bump*=.47;frost.rough=clamp(frost.rough,.57,.95);frost.ao=lerp(.76,1,frost.ao);
+        r=mixResponse(r,frost,snowMask);c.film*=1-snowMask;
+    }
+    if(fire>0 || s.deposit.z>68){
+        float scorch=smoothstep(60,155,s.deposit.z)*saturate(.45+fire);
+        r.base=lerp(r.base,r.base*.17+float3(.008,.006,.004),scorch);
+        c.emissive=fire*smoothstep(.5,.83,var+.09*sin(cameraBack.w*6+macro*14))*scorch;
+    }
+    return c;
+}
+float3 outdoorLight(SurfaceResponse r,float3 n,uint m,float vis,float skyVis,float film,float3 bounced){
+    float3 N=normalize(n+r.bump),V=cameraBack.xyz,L=sun.xyz,H=normalize(V+L);
+    float nv=saturate(dot(N,V)),nl=saturate(dot(N,L)),nh=saturate(dot(N,H)),vh=saturate(dot(V,H));
+    float3 sky=diffuseSky(N),light=keyIrradiance()*vis;
+    float3 F0=lerp((m==14?.021:.039).xxx,r.base,r.metal);
+    float3 fresnel=F0+(1-F0)*pow(1-vh,5);
+    float a=max(.045,r.rough*r.rough),a2=a*a,k=(r.rough+1)*(r.rough+1)*.125;
+    float den=nh*nh*(a2-1)+1;
+    float spec=a2/max(.001,4*den*den*(nv*(1-k)+k)*(nl*(1-k)+k));
+    float3 diffuse=r.base*(1-r.metal)*((sky*skyVis+bounced)*r.ao+light*nl*(1-fresnel));
+    float3 reflected=.69*solarEnvironment(reflect(-V,N),r.rough);
+    float3 grazing=F0+(max(1-r.rough,F0)-F0)*pow(1-nv,5);
+    float clearCoat=lerp(.38,1,max(film,max(r.metal,1-r.rough)));
+    return diffuse+light*nl*fresnel*spec+reflected*grazing*clearCoat*skyVis;
+}
+float3 surveyAir(float3 display,float visibility,float extraHaze){
+    return lerp(surveyMist(display,.39+extraHaze*.39),display,visibility);
+}

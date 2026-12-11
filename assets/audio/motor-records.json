@@ -1,0 +1,102 @@
+{
+  "format": "Mono PCM16, 32000 Hz. Rebuild: tools/audio/bake_motors.py; see CREDITS.txt.",
+  "decoder": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "sources": {
+    "984276.mp4": {
+      "title": "1st Infantry Division Conducts M1A2 Abrams Table IV & V Gunnery in Bulgaria (B-Roll)",
+      "author": "Sgt. 1st Class Richard Perez, 7th Mobile Public Affairs Detachment, U.S. Army",
+      "source_page": "https://www.dvidshub.net/video/984276/1st-infantry-division-conducts-m1a2-abrams-table-iv-v-gunnery-bulgaria-b-roll",
+      "page_audio_url": "https://d34w7g4gy10iej.cloudfront.net/video/2510/DOD_111339636/DOD_111339636.mp4",
+      "license_text": "PUBLIC DOMAIN This work, 1st Infantry Division Conducts M1A2 Abrams Table IV & V Gunnery in Bulgaria (B-Roll) , by SFC Richard Perez , identified by DVIDS , must comply with the restrictions shown on https://www.dvidshub.net/about/copyright .",
+      "source_audio_sha256": "4c76ce562ae5d00cd6287c664599e4fc3c85d39eab608c52b37930b228f4709a"
+    },
+    "161897.mp3": {
+      "author": "JoniHeinonen (recording devices: Into Hiltunen)",
+      "title": "WAR-TANK, LEOPARD-ENGINE STAND BY-Leopard 2A4 48000 cc diesel engine close by-0003.wav",
+      "source_page": "https://freesound.org/people/JoniHeinonen/sounds/161897/",
+      "license_text": "Attribution 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/161/161897_2826383-hq.mp3",
+      "source_audio_sha256": "c86b98cb86ab14aa1b99b6ee8b88adf8970356ac667a30a7718e8326a42673d5"
+    },
+    "161895.mp3": {
+      "author": "JoniHeinonen (recording devices: Into Hiltunen)",
+      "title": "WAR-TANK-ENGINE RUNNING-Leopard 2A4 engine running-0001.wav",
+      "source_page": "https://freesound.org/people/JoniHeinonen/sounds/161895/",
+      "license_text": "Attribution 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/161/161895_2826383-hq.mp3",
+      "source_audio_sha256": "79f3aeb2dcc328fb2429d7f39eac5aa48fda3bf8a251541347fd09f83b855aa4"
+    }
+  },
+  "clips": {
+    "tank_fan.wav": {
+      "source": "984276.mp4",
+      "excerpt_start_s": 23.6,
+      "excerpt_length_s": 4.52,
+      "circular_overlap_s": 0.32,
+      "filters": "highpass=f=85,lowpass=f=4800",
+      "frames": 134400,
+      "target_rms": 0.205,
+      "peak_limit": 0.91,
+      "file_sha256": "ffcbb827fd9712df84a601e0888942aa6fa5259c1c102f9184fd44b3eca71c0e"
+    },
+    "tank_rush.wav": {
+      "source": "984276.mp4",
+      "excerpt_start_s": 37.0,
+      "excerpt_length_s": 4.8,
+      "circular_overlap_s": 0.4,
+      "filters": "highpass=f=62,equalizer=f=1050:t=o:w=1.4:g=3,lowpass=f=7100",
+      "frames": 140800,
+      "target_rms": 0.22,
+      "peak_limit": 0.91,
+      "file_sha256": "dff0c4afcff12e17ba4ed75042a395ea54f9fb8b52008c4f85ab199106edd69a"
+    },
+    "tank_idle.wav": {
+      "source": "161897.mp3",
+      "excerpt_start_s": 14.0,
+      "excerpt_length_s": 5.55,
+      "circular_overlap_s": 0.35,
+      "filters": "highpass=f=34,lowpass=f=2300",
+      "frames": 166400,
+      "target_rms": 0.205,
+      "peak_limit": 0.91,
+      "file_sha256": "5f3f1525cdb00846d07acffe74fc41c1775808995a76c0f72be1365333f12728"
+    },
+    "tank_pull.wav": {
+      "source": "161895.mp3",
+      "excerpt_start_s": 24.0,
+      "excerpt_length_s": 5.22,
+      "circular_overlap_s": 0.32,
+      "filters": "highpass=f=45,equalizer=f=340:t=o:w=1.35:g=3,lowpass=f=5300",
+      "frames": 156800,
+      "target_rms": 0.22,
+      "peak_limit": 0.91,
+      "file_sha256": "b8ebd78fe5b3eee6013bde03c9370ca3c7fcf0b6fc72c227b29f28e05e325033"
+    },
+    "track_catch.wav": {
+      "derived_from": "Shipped recordings; hashes and rights in source-records.json.",
+      "strikes_input_in_duration_onset_gain": [
+        [
+          "treads.wav",
+          0.793,
+          0.13,
+          0,
+          0.92
+        ],
+        [
+          "impact.wav",
+          0.015,
+          0.15,
+          0.066,
+          0.46
+        ]
+      ],
+      "filters": "highpass=f=80,lowpass=f=4700; attack 3 ms, release 55 ms per strike",
+      "frames": 6912,
+      "target_rms": 0.22,
+      "peak_limit": 0.91,
+      "file_sha256": "579b6612eba55cba84dcb825f081e7ea1adcc739dce471e214685a6946872330"
+    }
+  }
+}

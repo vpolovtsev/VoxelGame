@@ -1,0 +1,1434 @@
+[
+  {
+    "kind": "Rifle",
+    "factions": [
+      "NATO"
+    ],
+    "asset": "references/asset-library/roster/infantry/nato-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "NATO rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "AntiTank",
+    "factions": [
+      "NATO"
+    ],
+    "asset": "references/asset-library/roster/infantry/nato-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "NATO support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Rifle",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/infantry/china-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "China rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "AntiTank",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/infantry/china-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "China support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Rifle",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/infantry/russia-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "Russia rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "AntiTank",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/infantry/russia-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "Russia support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Rifle",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/infantry/iran-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "Iran rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "AntiTank",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/infantry/iran-field.glb",
+    "credit": "britdawgmasterfunk-rts-mercenaries-1",
+    "additionalCredits": [
+      "liam3d-rucksack"
+    ],
+    "depiction": "Iran support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+    "parts": [
+      {
+        "node": "head",
+        "joint": "head",
+        "pivot": [
+          0.0,
+          0.5846433,
+          0.0074
+        ]
+      },
+      {
+        "node": "upperarm_neg",
+        "joint": "upperarm",
+        "pivot": [
+          -0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": -1
+      },
+      {
+        "node": "forearm_neg",
+        "joint": "forearm",
+        "pivot": [
+          -0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": -1
+      },
+      {
+        "node": "hand_neg",
+        "joint": "hand",
+        "pivot": [
+          -0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": -1
+      },
+      {
+        "node": "upperarm_pos",
+        "joint": "upperarm",
+        "pivot": [
+          0.07326,
+          0.5387633,
+          -0.00296
+        ],
+        "side": 1
+      },
+      {
+        "node": "forearm_pos",
+        "joint": "forearm",
+        "pivot": [
+          0.14356,
+          0.4780833,
+          -0.0185
+        ],
+        "side": 1
+      },
+      {
+        "node": "hand_pos",
+        "joint": "hand",
+        "pivot": [
+          0.20868,
+          0.4277633,
+          0.0037
+        ],
+        "side": 1
+      },
+      {
+        "node": "spine",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "thigh_neg",
+        "joint": "thigh",
+        "pivot": [
+          -0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "shin_neg",
+        "joint": "shin",
+        "pivot": [
+          -0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": -1
+      },
+      {
+        "node": "foot_neg",
+        "joint": "foot",
+        "pivot": [
+          -0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": -1
+      },
+      {
+        "node": "thigh_pos",
+        "joint": "thigh",
+        "pivot": [
+          0.03848,
+          0.3278633,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "shin_pos",
+        "joint": "shin",
+        "pivot": [
+          0.05624,
+          0.2087233,
+          0.0074
+        ],
+        "side": 1
+      },
+      {
+        "node": "foot_pos",
+        "joint": "foot",
+        "pivot": [
+          0.06586,
+          0.0407433,
+          -0.02146
+        ],
+        "side": 1
+      },
+      {
+        "node": "pelvis",
+        "joint": "pelvis",
+        "pivot": [
+          0.0,
+          0.3522833,
+          0.0074
+        ]
+      },
+      {
+        "node": "rucksack",
+        "joint": "spine",
+        "pivot": [
+          0.0,
+          0.3633833,
+          0.0074
+        ]
+      },
+      {
+        "node": "carry",
+        "joint": "gear",
+        "pivot": [
+          0.04,
+          0.483,
+          0.068
+        ]
+      }
+    ]
+  }
+]

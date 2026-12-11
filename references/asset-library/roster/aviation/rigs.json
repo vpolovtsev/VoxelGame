@@ -1,0 +1,464 @@
+[
+  {
+    "kind": "Plane",
+    "factions": [
+      "NATO"
+    ],
+    "asset": "references/asset-library/roster/aviation/falcon.glb",
+    "credit": "aviation-falcon",
+    "depiction": "F-16 family; single-fin Falcon with the donor’s grey, amber and yellow-accented finish.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "FlapL",
+        "joint": "control",
+        "pivot": [
+          -0.58710857,
+          0.30080679,
+          -0.53210989
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": -1
+      },
+      {
+        "node": "FlapR",
+        "joint": "control",
+        "pivot": [
+          0.59193284,
+          0.30080679,
+          -0.53210989
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": 1
+      },
+      {
+        "node": "StabilatorL",
+        "joint": "control",
+        "pivot": [
+          -0.26790468,
+          0.29505536,
+          -0.91170371
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": -1
+      },
+      {
+        "node": "StabilatorR",
+        "joint": "control",
+        "pivot": [
+          0.27272894,
+          0.29505536,
+          -0.91170371
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": 1
+      }
+    ],
+    "noseCue": [
+      -0.0037976,
+      0.2501453,
+      1.325
+    ],
+    "wingCue": [
+      0.8422002,
+      0.1941078,
+      -0.0446757
+    ]
+  },
+  {
+    "kind": "Plane",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/aviation/gripen.glb",
+    "credit": "aviation-gripen",
+    "depiction": "J-10 slot: JAS 39 Gripen class proxy, not a Chengdu model. Single engine, forward canards, delta wing; fictional blue-grey finish.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "CanardL",
+        "joint": "control",
+        "pivot": [
+          -0.16370966,
+          0.25085318,
+          0.32814518
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": -1
+      },
+      {
+        "node": "CanardR",
+        "joint": "control",
+        "pivot": [
+          0.16560843,
+          0.25085318,
+          0.32814518
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": 1
+      }
+    ],
+    "noseCue": [
+      4.41e-05,
+      0.2257726,
+      1.335
+    ],
+    "wingCue": [
+      0.5639274,
+      0.1421867,
+      -0.160209
+    ]
+  },
+  {
+    "kind": "Plane",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/aviation/flanker.glb",
+    "credit": "aviation-flanker",
+    "depiction": "Su-27 Flanker family; one airframe extracted from the artist’s formation, retaining its twin fins and twin nacelles.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "StabilatorL",
+        "joint": "control",
+        "pivot": [
+          -0.30331952,
+          0.09514532,
+          -0.94422579
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": -1
+      },
+      {
+        "node": "StabilatorR",
+        "joint": "control",
+        "pivot": [
+          0.30337708,
+          0.09514532,
+          -0.94422579
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": 1
+      }
+    ],
+    "noseCue": [
+      0.0003911,
+      0.1061125,
+      1.48
+    ],
+    "wingCue": [
+      0.6148995,
+      0.1556228,
+      -0.2800833
+    ]
+  },
+  {
+    "kind": "Plane",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/aviation/phantom.glb",
+    "credit": "aviation-phantom",
+    "depiction": "F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "StabilatorL",
+        "joint": "control",
+        "pivot": [
+          -0.08982033,
+          0.32265548,
+          -1.08841101
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": -1
+      },
+      {
+        "node": "StabilatorR",
+        "joint": "control",
+        "pivot": [
+          0.08896271,
+          0.32265548,
+          -1.08841101
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "side": 1
+      }
+    ],
+    "noseCue": [
+      -0.0004288,
+      0.1498884,
+      1.41
+    ],
+    "wingCue": [
+      0.580699,
+      0.1201358,
+      -0.0590242
+    ]
+  },
+  {
+    "kind": "Heli",
+    "factions": [
+      "NATO"
+    ],
+    "asset": "references/asset-library/roster/aviation/apache.glb",
+    "credit": "aviation-apache",
+    "depiction": "AH-64 Apache family, four main blades, tandem cabin and tail wheel; artist’s olive exterior.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "MainRotor",
+        "joint": "rotor",
+        "pivot": [
+          0.0,
+          0.68812801,
+          0.42523941
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "node": "TailRotor",
+        "joint": "tailrotor",
+        "pivot": [
+          0.13072617,
+          0.71845648,
+          -1.15410701
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "noseCue": [
+      0.0511781,
+      0.2316259,
+      1.2919166
+    ],
+    "wingCue": [
+      0.2910921,
+      0.2481999,
+      0.5355172
+    ]
+  },
+  {
+    "kind": "Heli",
+    "factions": [
+      "China"
+    ],
+    "asset": "references/asset-library/roster/aviation/tiger.glb",
+    "credit": "aviation-tiger",
+    "depiction": "Z-10 slot: EC665 Tiger tandem-attack-helicopter class proxy, not a Chinese Z-10. Artist’s hand-painted camouflage and four-blade rotor.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "MainRotor",
+        "joint": "rotor",
+        "pivot": [
+          -1.09e-06,
+          0.7256033,
+          0.12287815
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "node": "TailRotor",
+        "joint": "tailrotor",
+        "pivot": [
+          -0.08194817,
+          0.61918971,
+          -1.12578809
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "noseCue": [
+      -0.0021761,
+      0.1586521,
+      1.345
+    ],
+    "wingCue": [
+      0.2833372,
+      0.0676374,
+      0.5279947
+    ]
+  },
+  {
+    "kind": "Heli",
+    "factions": [
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/aviation/hind.glb",
+    "credit": "aviation-hind",
+    "depiction": "Mi-24 Hind family; broad fuselage, painted glazing and five-blade main rotor. No claim of a particular Russian subvariant.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "MainRotor",
+        "joint": "rotor",
+        "pivot": [
+          -0.04590828,
+          0.56592337,
+          0.31439822
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "node": "TailRotor",
+        "joint": "tailrotor",
+        "pivot": [
+          0.03959561,
+          0.52964899,
+          -1.22035326
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "noseCue": [
+      -0.0769707,
+      0.2444571,
+      1.2629403
+    ],
+    "wingCue": [
+      0.2880986,
+      0.1243854,
+      0.2905975
+    ]
+  },
+  {
+    "kind": "Heli",
+    "factions": [
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/aviation/cobra.glb",
+    "credit": "aviation-cobra",
+    "depiction": "AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Skids and olive camouflage from the artist.",
+    "parts": [
+      {
+        "node": "Body",
+        "joint": "body"
+      },
+      {
+        "node": "MainRotor",
+        "joint": "rotor",
+        "pivot": [
+          -3.57e-06,
+          0.67784571,
+          0.29413049
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "node": "TailRotor",
+        "joint": "tailrotor",
+        "pivot": [
+          0.06772499,
+          0.39400889,
+          -1.18460625
+        ],
+        "axis": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "noseCue": [
+      0.0067767,
+      0.1210296,
+      1.2737691
+    ],
+    "wingCue": [
+      0.3632635,
+      0.2199385,
+      0.3378471
+    ]
+  }
+]

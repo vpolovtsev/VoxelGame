@@ -1,0 +1,276 @@
+{
+  "animationCount": 0,
+  "categories": [
+    {
+      "uid": "81bfbbfa2c9b4f218eed8609e3cf7aa6",
+      "name": "Fashion & Style",
+      "slug": "fashion-style",
+      "uri": "https://api.sketchfab.com/v3/categories/81bfbbfa2c9b4f218eed8609e3cf7aa6",
+      "icon": "https://static.sketchfab.com/static/builds/web/dist/static/assets/images/icons/categories/87a0deda90ae1bcc407ee9613be69320-v2.svg",
+      "thumbnails": [
+        {
+          "width": "512",
+          "height": "288",
+          "url": "https://static.sketchfab.com/categories/81bfbbfa2c9b4f218eed8609e3cf7aa6/512x288.png"
+        },
+        {
+          "width": "800",
+          "height": "450",
+          "url": "https://static.sketchfab.com/categories/81bfbbfa2c9b4f218eed8609e3cf7aa6/800x450.png"
+        }
+      ]
+    },
+    {
+      "uid": "3badf36bd9f549bdba295334d75e04d3",
+      "name": "Weapons & Military",
+      "slug": "weapons-military",
+      "uri": "https://api.sketchfab.com/v3/categories/3badf36bd9f549bdba295334d75e04d3",
+      "icon": "https://static.sketchfab.com/static/builds/web/dist/static/assets/images/icons/categories/6f71af8dadcca706c7404c9a0f82c1a3-v2.svg",
+      "thumbnails": [
+        {
+          "width": "512",
+          "height": "288",
+          "url": "https://static.sketchfab.com/categories/3badf36bd9f549bdba295334d75e04d3/512x288.png"
+        },
+        {
+          "width": "800",
+          "height": "450",
+          "url": "https://static.sketchfab.com/categories/3badf36bd9f549bdba295334d75e04d3/800x450.png"
+        }
+      ]
+    }
+  ],
+  "commentCount": 8,
+  "createdAt": "2018-09-12T11:55:55.068673",
+  "embedUrl": "https://sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/embed",
+  "faceCount": 1474,
+  "isAgeRestricted": false,
+  "license": {
+    "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+    "label": "CC Attribution",
+    "fullName": "Creative Commons Attribution",
+    "requirements": "Author must be credited. Commercial use is allowed.",
+    "url": "http://creativecommons.org/licenses/by/4.0/",
+    "slug": "by"
+  },
+  "likeCount": 663,
+  "name": "Military Tactical Backpack",
+  "publishedAt": "2018-09-12T13:41:48.686958",
+  "soundCount": 0,
+  "staffpickedAt": null,
+  "tags": [
+    {
+      "name": "baby",
+      "slug": "baby",
+      "uri": "https://api.sketchfab.com/v3/tags/baby"
+    },
+    {
+      "name": "prop",
+      "slug": "prop",
+      "uri": "https://api.sketchfab.com/v3/tags/prop"
+    },
+    {
+      "name": "special",
+      "slug": "special",
+      "uri": "https://api.sketchfab.com/v3/tags/special"
+    },
+    {
+      "name": "bag",
+      "slug": "bag",
+      "uri": "https://api.sketchfab.com/v3/tags/bag"
+    },
+    {
+      "name": "normalmap",
+      "slug": "normalmap",
+      "uri": "https://api.sketchfab.com/v3/tags/normalmap"
+    },
+    {
+      "name": "backpack",
+      "slug": "backpack",
+      "uri": "https://api.sketchfab.com/v3/tags/backpack"
+    },
+    {
+      "name": "Scanned",
+      "slug": "scanned",
+      "uri": "https://api.sketchfab.com/v3/tags/scanned"
+    },
+    {
+      "name": "normal",
+      "slug": "normal",
+      "uri": "https://api.sketchfab.com/v3/tags/normal"
+    },
+    {
+      "name": "Rucksack",
+      "slug": "rucksack",
+      "uri": "https://api.sketchfab.com/v3/tags/rucksack"
+    },
+    {
+      "name": "baggage",
+      "slug": "baggage",
+      "uri": "https://api.sketchfab.com/v3/tags/baggage"
+    },
+    {
+      "name": "roughness",
+      "slug": "roughness",
+      "uri": "https://api.sketchfab.com/v3/tags/roughness"
+    },
+    {
+      "name": "forces",
+      "slug": "forces",
+      "uri": "https://api.sketchfab.com/v3/tags/forces"
+    },
+    {
+      "name": "substance",
+      "slug": "substance",
+      "uri": "https://api.sketchfab.com/v3/tags/substance"
+    },
+    {
+      "name": "agisoft",
+      "slug": "agisoft",
+      "uri": "https://api.sketchfab.com/v3/tags/agisoft"
+    },
+    {
+      "name": "photoscan",
+      "slug": "photoscan",
+      "uri": "https://api.sketchfab.com/v3/tags/photoscan"
+    },
+    {
+      "name": "photogrammetry",
+      "slug": "photogrammetry",
+      "uri": "https://api.sketchfab.com/v3/tags/photogrammetry"
+    },
+    {
+      "name": "asset",
+      "slug": "asset",
+      "uri": "https://api.sketchfab.com/v3/tags/asset"
+    },
+    {
+      "name": "game",
+      "slug": "game",
+      "uri": "https://api.sketchfab.com/v3/tags/game"
+    },
+    {
+      "name": "pbr",
+      "slug": "pbr",
+      "uri": "https://api.sketchfab.com/v3/tags/pbr"
+    },
+    {
+      "name": "scan",
+      "slug": "scan",
+      "uri": "https://api.sketchfab.com/v3/tags/scan"
+    },
+    {
+      "name": "military",
+      "slug": "military",
+      "uri": "https://api.sketchfab.com/v3/tags/military"
+    },
+    {
+      "name": "car",
+      "slug": "car",
+      "uri": "https://api.sketchfab.com/v3/tags/car"
+    },
+    {
+      "name": "ball",
+      "slug": "ball",
+      "uri": "https://api.sketchfab.com/v3/tags/ball"
+    }
+  ],
+  "thumbnails": {
+    "images": [
+      {
+        "uid": "6a65aa5268fb42038af052eb5059c882",
+        "width": 64,
+        "height": 36,
+        "size": 830,
+        "url": "https://media.sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/thumbnails/a5ca3d8528224656a5abb19c54bdc37a/042991c6fb8043c9a97b673bb21a0f6d.jpeg"
+      },
+      {
+        "uid": "82919fa7737949b0996e55478f6ba76a",
+        "width": 256,
+        "height": 144,
+        "size": 5145,
+        "url": "https://media.sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/thumbnails/a5ca3d8528224656a5abb19c54bdc37a/92bafc7d7771487d9185c21b90efbf90.jpeg"
+      },
+      {
+        "uid": "6c37c4043f4c48ada4bc9cde4afb9b55",
+        "width": 720,
+        "height": 405,
+        "size": 28375,
+        "url": "https://media.sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/thumbnails/a5ca3d8528224656a5abb19c54bdc37a/3f1c1a09a8af4d8282043b68fee90a7c.jpeg"
+      },
+      {
+        "uid": "298689fafdbf46ceb9eb64073491f0b9",
+        "width": 1024,
+        "height": 576,
+        "size": 53915,
+        "url": "https://media.sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/thumbnails/a5ca3d8528224656a5abb19c54bdc37a/9f3ed96c9a594886871c67a5d5f0913d.jpeg"
+      },
+      {
+        "uid": "da76782f07d544ef8d719ce8bb9758cd",
+        "width": 1920,
+        "height": 1080,
+        "size": 238635,
+        "url": "https://media.sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/thumbnails/a5ca3d8528224656a5abb19c54bdc37a/218459004bc9418881bd9fc596837e09.jpeg"
+      }
+    ]
+  },
+  "uid": "9fa2da2c42234b58896e8d23393cac24",
+  "uri": "https://api.sketchfab.com/v3/models/9fa2da2c42234b58896e8d23393cac24",
+  "user": {
+    "uid": "bb0072b499a445c68d1cecca3afe5fbf",
+    "username": "liamch",
+    "displayName": "Liam3D",
+    "account": "basic",
+    "profileUrl": "https://sketchfab.com/liamch",
+    "avatar": {
+      "uid": "1818d95fd3d3400f8579f3e21b5171a4",
+      "uri": "https://api.sketchfab.com/v3/avatars/1818d95fd3d3400f8579f3e21b5171a4",
+      "images": [
+        {
+          "width": 100,
+          "height": 100,
+          "size": 3295,
+          "url": "https://media.sketchfab.com/avatars/1818d95fd3d3400f8579f3e21b5171a4/9758a92fcbc248c0b06bf2b449620f76.jpeg"
+        },
+        {
+          "width": 90,
+          "height": 90,
+          "size": 2989,
+          "url": "https://media.sketchfab.com/avatars/1818d95fd3d3400f8579f3e21b5171a4/043eb35b87a342e6a8e672abdad398d1.jpeg"
+        },
+        {
+          "width": 48,
+          "height": 48,
+          "size": 1435,
+          "url": "https://media.sketchfab.com/avatars/1818d95fd3d3400f8579f3e21b5171a4/3dce227c878e4ca8b11054e7b77a31d4.jpeg"
+        },
+        {
+          "width": 32,
+          "height": 32,
+          "size": 1063,
+          "url": "https://media.sketchfab.com/avatars/1818d95fd3d3400f8579f3e21b5171a4/622f2b3138074018b9a4ac9ee4920894.jpeg"
+        }
+      ]
+    },
+    "uri": "https://api.sketchfab.com/v3/users/bb0072b499a445c68d1cecca3afe5fbf"
+  },
+  "vertexCount": 739,
+  "viewCount": 23865,
+  "viewerUrl": "https://sketchfab.com/3d-models/military-tactical-backpack-9fa2da2c42234b58896e8d23393cac24",
+  "isDownloadable": true,
+  "isProtected": false,
+  "description": "Military Tactical Backpack generated in Agisoft Photoscan for an Arma 3 mod.",
+  "price": null,
+  "downloadCount": 8462,
+  "editorUrl": "https://sketchfab.com/models/9fa2da2c42234b58896e8d23393cac24/edit",
+  "status": {
+    "warning": {},
+    "processing": "SUCCEEDED"
+  },
+  "source": "website",
+  "hasCommentsDisabled": false,
+  "updatedAt": "2022-07-21T00:12:38.937498",
+  "pbrType": "metalness",
+  "textureCount": 5,
+  "materialCount": 1
+}

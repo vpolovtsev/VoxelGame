@@ -1,0 +1,41 @@
+AERIAL LANDSCAPE REFERENCES
+
+Four images: U.S. Department of Agriculture, Farm Service Agency; USDA Farm Production and Conservation — Business Center, Geospatial Enterprise Operations (NAIP).
+One image: Contains data from Asiaq, Greenland Survey — Byortofotos, obtained 2026-12-10.
+
+These are civilian, natural-color orthophotos for side-by-side art review. None is a game texture, map layer or level plan. The original maps are not scale reconstructions. All five frames are 1024 × 1024, north up. Each entry in manifest.json gives its source record, original asset, exact cutout URL, ground dimensions, output sampling and SHA-256. The agencies do not endorse this use.
+
+USDA NATIONAL AGRICULTURE IMAGERY PROGRAM
+city.jpg, desert.jpg, forest.jpg, village.jpg
+
+The official USGS record for the NAIP collection specifies CC0 1.0 Universal. The Farm Service Agency requests photo/image credits; the NAIP Registry of Open Data entry calls the license “Public Domain with Attribution.” Retain the USDA byline when circulating comparison sheets. The acquisition dates and native ground sample distances are from the individual STAC items linked in the manifest. Microsoft Planetary Computer served the RGB cutouts from the identified NAIP orthoimage files. No third-party commercial basemap imagery, annotations or infrared false color are included.
+
+USGS collection: https://doi.org/10.5066/F7QN651G
+Rights field in the DOI record: https://api.datacite.org/dois/10.5066/F7QN651G
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+USDA photo-credit policy: https://www.fsa.usda.gov/help/policies-and-links#digital-rights-and-copyright
+NAIP registry license: https://registry.opendata.aws/naip/
+
+ASIAQ, GREENLAND SURVEY
+tundra.jpg
+
+Contains data from Asiaq, Greenland Survey — Byortofotos, obtained 2026-12-10. © Asiaq. Qeqertarsuaq orthophoto, 2021; dataset 1400QEQ_ortofoto_2021_10cm. This is a projected, cropped JPEG, not the unchanged source survey. Asiaq's terms permit copying, publishing, modifying and distributing the data worldwide, commercially or noncommercially. Retain the credit, dataset name, retrieval date and a link to the terms with any redistributed copy. Credit Asiaq on the front page if other sources are named there. Do not imply approval or endorsement, and use the data in accordance with Greenlandic law.
+
+Terms: https://www.asiaq.gl/wp-content/uploads/2026/04/EN_Terms_of_use_for_Asiaq_geodata.pdf
+Agency distribution and current terms link: https://www.asiaq.gl/data-distribution/
+Service license: https://kort.nunagis.gl/refserver/rest/services/Ortofoto/Byortofotos/ImageServer/info/iteminfo?f=pjson
+Original survey download directory: https://kortforsyning.asiaq.gl/files/1400QEQ_Qeqertarsuaq/ORTOFOTO/
+
+WHAT TO FRAME IN A COMPARISON
+
+City / Foundry Mile — Lambertville, New Jersey; 440 m across; 2025-07-05. The earlier biome-0 camera shows broad black road bands against almost continuous pale hardstand. Here a single block contains a street-facing line of narrow roofs, mature trees behind it, and a larger pale roof or paved court. Keep several adjoining blocks and the wide-to-narrow road transition in frame; one close-up facade cannot establish the pattern.
+
+Desert / Sirocco Basin — Wickenburg, Arizona; 820 m; 2025-06-10. The earlier biome-1 camera reads as two saturated flat surfaces. Here dark scrub and shade pick out branching gullies across a largely muted surface. Roads reach houses along an edge rather than tracing every gully. Frame a tapering drainage, a dry shelf, and the transition to settled lots together. Do not use the hue of the asphalt as the hue of the wash.
+
+Forest / Larch Divide — Rangeley Lakes area, Maine; 1,300 m; 2023-09-27. The earlier biome-2 camera is mostly grass punctuated by individual trees and broad straight tracks. The reference is mostly canopy: a thin, bending trunk track serves a few pale landings; scattered finer tracks partly disappear under growth. Frame one fork, one landing and enough uninterrupted canopy to see the imbalance. The autumn stand-color difference is not a prescription for the in-game season.
+
+Tundra / Aurora Sound — Qeqertarsuaq, Disko Island, Greenland; 760 m; 2021. The prior biome-3 camera shows a bright central pad with an abrupt cyan edge. The reference separates dry gray bedrock, shallow green drainage seams, dark ponds, gravel shore and open blue water. Small groups of roofs occupy dry ground along a bending lane. Frame pond-to-shore and dry-to-wet transitions in the same view. This is a snow-light reference: compare landform and settlement position, not a summer palette against in-game snow.
+
+Village / Alderbrook Parish — Refton, Pennsylvania; 1,250 m; 2022-05-17. The earlier biome-4 camera shows open grass and disconnected brown strips. Here unequal enclosed fields meet a lane-side ribbon of houses; tree belts link boundaries and curved headlands wrap around parcels. Use a view spanning a fork, a compact frontage, and at least two neighboring field interiors; don't scatter houses uniformly across crop land.
+
+For a fair pair, keep the whole aerial square or label any tighter crop with its reduced extent. Frame the corresponding relationships in the game; if the game view is oblique or does not have a calibrated ground scale, label it as such rather than treating a screen pixel as a metre. Prefer a terrain-readable survey view for layout and a separate gameplay view for art/readability. Do not trace either site's actual roads, lots or buildings.

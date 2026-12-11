@@ -1,0 +1,344 @@
+// Fitted exterior garments remain in the author's neutral coordinates. Each
+// transform carries one unique piece; boots are solved from the ground up.
+namespace figure {
+using J=RosterJoint;
+enum Bone { Pelvis,Chest,Head,Carry,Upper,Fore=Upper+2,Hand=Fore+2,Hip=Hand+2,Knee=Hip+2,Ankle=Knee+2,Count=Ankle+2 };
+int index(const RosterMount& m){
+    const int side=m.side>0;
+    switch(m.joint){
+    case J::Pelvis:return Pelvis;case J::Spine:return Chest;case J::Head:return Head;case J::Gear:return Carry;
+    case J::UpperArm:return Upper+side;case J::Forearm:return Fore+side;case J::Hand:return Hand+side;
+    case J::Thigh:return Hip+side;case J::Shin:return Knee+side;case J::Foot:return Ankle+side;
+    default:return Chest;
+    }
+}
+struct Bones {
+    const RosterMount* m[Count]{};
+    RigidPose pose[Count]{};
+    explicit Bones(const RosterRig& rig){for(const auto& p:rig.mounts)m[index(p)]=&p;}
+    V3 at(int j)const{return m[j]->pivot;}
+};
+RigidPose aligned(RigidPose r,V3 rest,V3 current){r.t=current-r.dir(rest);return r;}
+RigidPose tilt(float pitch){return RigidPose::hinge({}, {1,0,0},pitch);}
+RigidPose turn(float yaw){return RigidPose::hinge({}, {0,1,0},yaw);}
+RigidPose bank(float roll){return RigidPose::hinge({}, {0,0,1},roll);}
+// Shortest-arc rotation leaves the fabric's twist about its bone undisturbed.
+RigidPose axisTo(V3 src,V3 dst){
+    V3 a=norm(src),b=norm(dst),v=cross(a,b);float c=std::clamp(dot(a,b),-1.f,1.f);
+    if(c<-.9999f)return RigidPose::hinge({},norm(cross(a,std::abs(a.z)<.8f?V3{0,0,1}:V3{1,0,0})),Pi);
+    float h=1.f/(1.f+c);
+    auto spin=[&](V3 u){V3 q=cross(v,u);return u+q+cross(v,q)*h;};
+    return {spin({1,0,0}),spin({0,1,0}),spin({0,0,1})};
+}
+V3 chain(Bones& b,int a,int middle,int end,V3 start,V3 goal,V3 pole){
+    const V3 first=b.at(middle)-b.at(a),second=b.at(end)-b.at(middle),line=goal-start;
+    const float l=len(first),r=len(second),length=len(line);
+    const float d=std::clamp(length,std::abs(l-r)+.0001f,l+r-.0001f);
+    const V3 dir=length>.00001f?line*(1.f/length):V3{0,-1,0};
+    float along=(d*d+l*l-r*r)/(2*d);
+    V3 bend=norm(pole-dir*dot(pole,dir));
+    V3 hinge=start+dir*along+bend*std::sqrt(std::max(0.f,l*l-along*along));
+    goal=start+dir*d;
+    b.pose[a]=aligned(axisTo(first,hinge-start),b.at(a),start);
+    b.pose[middle]=aligned(axisTo(second,goal-hinge),b.at(middle),hinge);
+    return goal;
+}
+constexpr Ink neutral=0x8c8c8c;
+void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,const RigidPose& pack,float mud,bool carried,bool fallen){
+    const Ink dust=blend(neutral,0xcb975e,sat(mud)),webbing=blend(neutral,p.l.shadow,.67f);
+    for(const auto& m:rig.mounts){
+        if(m.joint==J::Gear&&!carried)continue;
+        F finish=m.joint==J::Foot?F::Rubber:m.joint==J::Gear?F::Metal:F::Cloth;
+        // Both shirt and scanned bag bind to Spine in FGR2. Only the bag
+        // lies wholly behind that socket; the garment encloses the spine.
+        const bool bag=m.joint==J::Spine&&m.center.z+.5f*m.size.z<m.pivot.z;
+        const Ink tint=bag?webbing:m.joint==J::Foot||m.joint==J::Shin?dust:neutral;
+        (bag?pack:b.pose[index(m)]).put(f,m.mesh,m.center,m.size,tint,finish);
+    }
+    // The helmet, face, fingers, knee pads and scanned pack move with their
+    // fitted garments. The cloth roll and shoulder wrap distinguish rear kits.
+    V3 back=b.at(Chest)+V3{0,.108f,-.085f};
+    if(p.index==2)pack.put(f,uint16_t(S::Bedroll),back+V3{0,.057f,.004f},{.141f,.036f,.043f},p.l.shadow,F::Cloth);
+    if(p.index==3)pack.put(f,uint16_t(S::Jerkin),back+V3{0,.050f,.017f},{.133f,.040f,.060f},p.l.cloth,F::Cloth);
+    if(!fallen){
+        // Fitted to the outer sleeve's slope, not a coloured lump hovering off
+        // the arm. The measured rest surface and its facing travel together.
+        const V3 label=mixPose(b.at(Upper+1),b.at(Fore+1),.33f)+V3{.0085f,.0098f,.0027f};
+        const V3 x{.511f,.443f,.7367f},z=norm(cross(x,b.at(Fore+1)-b.at(Upper+1)));
+        RigidPose cloth{x,cross(z,x),z,label};
+        b.pose[Upper+1].then(cloth).put(f,uint16_t(S::SleevePatch),{},{.0038f,.030f,.032f},p.mark,F::Marking);
+    }
+}
+struct Contact {V3 ankle; RigidPose orientation;};
+Contact footSupport(const Frame& f,const World* w,const RosterMount& m,Foot step){
+    V3 p=m.pivot;p.z+=step.fore;p.x-=m.side*step.gather;
+    const float toe=m.center.z+m.size.z*.5f-m.pivot.z,heel=m.center.z-m.size.z*.5f-m.pivot.z;
+    const float left=m.center.x-m.size.x*.5f-m.pivot.x,right=left+m.size.x;
+    RigidPose grade;float ground=0,a=0,d=0;
+    if(w){
+        auto sample=[&](float x,float z){return figureSupportHeight(*w,xz(f.world({p.x+x,0,p.z+z})))-f.p.y;};
+        float lh=sample(left,heel),rh=sample(right,heel),lt=sample(left,toe),rt=sample(right,toe);
+        // A passing toe cannot span a voxel cliff. Pull the step back to the
+        // member's traversable station rather than stretching the knee.
+        if(std::max({std::abs(lh),std::abs(rh),std::abs(lt),std::abs(rt)})>.23f){
+            p.x*=.48f;p.z=m.pivot.z;lh=sample(left,heel);rh=sample(right,heel);lt=sample(left,toe);rt=sample(right,toe);
+            if(std::max({std::abs(lh),std::abs(rh),std::abs(lt),std::abs(rt)})>.23f){
+                p.x*=.33f;p.z=0;lh=rh=lt=rt=figureSupportHeight(*w,xz(f.p))-f.p.y;
+            }
+        }
+        if(lh==lt&&lh==rh&&lh==rt)ground=lh;
+        else{
+            a=std::clamp((rh+rt-lh-lt)/(.00001f+2*m.size.x),-.6f,.6f);
+            d=std::clamp((lt+rt-lh-rh)/(.00001f+2*m.size.z),-.6f,.6f);
+            auto x=norm(V3{1,a,0}),y=norm(V3{-a,1,-d});
+            grade={x,y,cross(x,y)};
+            // Highest residual supports a convex ridge; planes remain flush.
+            ground=std::max({lh-a*left-d*heel,rh-a*right-d*heel,lt-a*left-d*toe,rt-a*right-d*toe});
+        }
+    }
+    const auto roll=grade.then(tilt(step.pitch));
+    // Roll around the end of the sole, not the ankle. In particular, easing
+    // a trailing heel down on Stop must not carry its loaded toe forward.
+    const float y0=m.center.y-.5f*m.size.y-m.pivot.y;
+    const V3 edge{0,y0,step.pitch>0?toe:heel},shift=grade.dir(edge)-roll.dir(edge);
+    p.x+=shift.x;p.z+=shift.z;ground+=a*shift.x+d*shift.z;
+    // Rotate about the loaded end of the actual boot. Its lowest support
+    // corner stays fixed in Y even during heel strike and toe-off.
+    auto gravity=[&](V3 axis){return a*axis.x+d*axis.z-axis.y;};
+    const float sx=gravity(roll.x),sz=gravity(roll.z);
+    p.y=ground+step.lift+y0*gravity(roll.y)+std::max(left*sx,right*sx)+std::max(heel*sz,toe*sz);
+    return {p,roll};
+}
+// Check the projected *posed* leather, not only the support at its corners.
+// A wall and the adjacent street can return exactly the same stepHeight.
+bool bootInSolid(const Frame& f,const World& w,const RosterMount& m,const Contact& boot){
+    const auto& r=boot.orientation;
+    const V3 centre=f.world(boot.ankle+r.dir(m.center-m.pivot)),half=m.size*.5f;
+    const float hy=std::abs(r.x.y)*half.x+std::abs(r.y.y)*half.y+std::abs(r.z.y)*half.z;
+    auto horiz=[&](V3 dir){return V2{f.c*dir.x+f.s*dir.z,f.c*dir.z-f.s*dir.x};};
+    const V2 x=horiz(r.x)*half.x,y=horiz(r.y)*half.y,z=horiz(r.z)*half.z;
+    const float hx=std::abs(x.x)+std::abs(y.x)+std::abs(z.x),hz=std::abs(x.z)+std::abs(y.z)+std::abs(z.z);
+    const int x1=int((centre.x+hx)*BrickEdge),z1=int((centre.z+hz)*BrickEdge);
+    const int y0=int((centre.y-hy+.0001f)*BrickEdge),y1=int((centre.y+hy)*BrickEdge);
+    for(int iz=int((centre.z-hz)*BrickEdge);iz<=z1;++iz)for(int ix=int((centre.x-hx)*BrickEdge);ix<=x1;++ix){
+        const V2 cell{(ix+.5f)*Pitch,(iz+.5f)*Pitch};
+        const int top=int(w.height(cell)*BrickEdge);
+        if(top<=y0||top<=int(w.ground(cell)*BrickEdge))continue;
+        // SAT on the three projected boot edges; an AABB-only check folds
+        // a free boot under the hip just for *passing* a diagonal jamb.
+        const V2 delta=cell-xz(centre);
+        auto apart=[&](V2 side){V2 n{-side.z,side.x};
+            return std::abs(dot(n,delta))>std::abs(dot(n,x))+std::abs(dot(n,y))+std::abs(dot(n,z))+.5f*Pitch*(std::abs(n.x)+std::abs(n.z));};
+        if(apart(x)||apart(y)||apart(z))continue;
+        // Reachable boards/curbs are support, not walls. A roof far above
+        // the cuff isn't an obstruction either. Only live cells in this
+        // boot's vertical span count, with the walking material convention.
+        const int floor=int(w.stepHeight(cell)*BrickEdge);
+        for(int iy=std::max(y0,floor);iy<=std::min(y1,top-1);++iy){
+            Mat material=w.get(ix,iy,iz);
+            if(material!=Mat::Air&&material!=Mat::Fabric&&material!=Mat::Leaf&&material!=Mat::Water)return true;
+        }
+    }
+    return false;
+}
+Contact foot(const Frame& f,const World* w,const Bones& b,int k,Foot step){
+    const auto& m=*b.m[Ankle+k];
+    Contact desired=footSupport(f,w,m,step);
+    if(!w||!bootInSolid(f,*w,m,desired))return desired;
+    // Both neutral boots fit inside a walkable member station. Keep the
+    // longest clear part of this same stride (including a heel-first
+    // backward contact); don't snap the boot all the way to the hip.
+    const float reach=step.fore;step.fore=0;
+    Contact best=footSupport(f,w,m,step);
+    float clear=0,blocked=1;
+    for(int i=0;i<6;++i){
+        const float t=(clear+blocked)*.5f;step.fore=reach*t;
+        auto candidate=footSupport(f,w,m,step);
+        if(bootInSolid(f,*w,m,candidate))blocked=t;else{clear=t;best=candidate;}
+    }
+    return best;
+}
+// Shoulder set, forward lean and the across/down angles of carried weight.
+// These are differences between wearers, not new motions or unit states.
+struct Carriage {float shoulder,lean,across,down;};
+constexpr Carriage walkers[]={
+    { .10f,-.05f,.54f,.18f}, {-.13f,-.02f,.28f,.38f}, { .17f,.065f,.85f,.21f},
+    {-.08f,.035f,.66f,.52f}, { .06f,-.035f,.47f,.28f}
+};
+float lookAlongWalk(float travel,float seed,int i){
+    // Head leads, lingers, then returns. Sample *distance*, not wall time
+    // or alternate footfalls: a held moving pose must hold its gaze too.
+    float q=travel*(.103f+i*.009f)+.86f*seed;q-=std::floor(q);
+    const float turnOut=window(q,.04f,.19f,.32f,.50f),returnLook=window(q,.62f,.75f,.81f,.96f);
+    return (i%2?-1.f:1.f)*(turnOut-.58f*returnLook);
+}
+
+void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& u,int i,float now,float seed,bool support,
+          float travel,float moving,float cover,const World* world,float transfer){
+    Bones b(rig);const bool loaded=support&&i==0;
+    const float stride=gait::stride(i,loaded),cycle=travel/stride+seed,stance=gait::stance(loaded);
+    const float phase=cycle*(2*Pi),sway=spring(moving,phase-.18f),trail=spring(moving,phase-.82f);
+    const float beat=2*cycle-std::floor(2*cycle);
+    // The pelvis sinks *after* heel contact. The loaded leg straightens
+    // beneath it while the other shin folds; a double-frequency bounce
+    // peaks too early and makes both legs look equally spring-loaded.
+    const float accept=moving*window(beat,0,.18f,.23f,.54f);
+    const float rise=moving*window(beat,.24f,.58f,.65f,1.f);
+    Gesture g=gesture(u,now);
+    float rest=(1-moving)*(1-.78f*std::max({g.kick,g.reload,g.toss}));
+    float rhythm=now*(1.22f+.061f*i)+seed*8.f,breath=spring(rest,rhythm*1.46f),weight=spring(rest,rhythm*.64f+.4f);
+    float low=std::max(cover,(loaded?.42f:(i==3?.25f:0.f))*(1-moving));
+    Contact feet[2];Foot steps[2];
+    for(int k=0;k<2;++k){
+        auto& step=steps[k];step=footfall(cycle+(k==0?.5f:0.f),moving,stride,stance);
+        step.lift*=loaded?.78f:1.f;feet[k]=foot(f,world,b,k,step);
+    }
+    // The reaching hip leads its foot; the opposite shoulder advances.
+    // Derive that shape from actual stride extension rather than making
+    // the shoulders and pelvis two delayed copies of one lateral sway.
+    const float lead=moving*(steps[1].fore-steps[0].fore)/(stride*stance);
+    const V3 hips=b.at(Pelvis);float yaw=-.22f*lead-.055f*weight;
+    const float lateral=(loaded?.024f:.021f)*sway+.010f*weight;
+    auto pelvis=aligned(turn(yaw).then(bank(-.087f*sway+.026f*weight)),hips,
+        hips+V3{lateral,-.017f-.108f*low+.004f*breath+.018f*rise-.023f*accept-.018f*std::abs(transfer),
+                -.037f*low+.011f*moving-.025f*transfer});
+    // Fit hip height to both supporting legs. Long steps compress the body
+    // slightly instead of pulling cuffs apart or lifting a planted boot.
+    float drop=0;
+    for(int k=0;k<2;++k){V3 hip=pelvis.point(b.at(Hip+k)),v=hip-feet[k].ankle;
+        float reach=len(b.at(Ankle+k)-b.at(Knee+k))+len(b.at(Knee+k)-b.at(Hip+k))-.001f;
+        drop=std::min(drop,feet[k].ankle.y+std::sqrt(std::max(.0001f,reach*reach-v.x*v.x-v.z*v.z))-hip.y);}
+    pelvis.t.y+=drop;b.pose[Pelvis]=pelvis;
+    for(int k=0;k<2;++k){chain(b,Hip+k,Knee+k,Ankle+k,pelvis.point(b.at(Hip+k)),feet[k].ankle,{k?.15f:-.15f,0,1});
+        b.pose[Ankle+k]=aligned(feet[k].orientation,b.at(Ankle+k),feet[k].ankle);}
+    // A short recoil beat must not yank the free glove across the chest.
+    // Re-gripping belongs to slowing, taking shelter or a longer hand clip.
+    const float relaxed=(1-std::max(g.reload,g.toss))*(1-low);
+    const float freeHand=!loaded&&(i==1||i==4)?relaxed*ease(moving/.68f):0.f;
+    const Carriage habit=loaded?Carriage{.16f,.04f,.19f,.07f}:walkers[i];
+    const float acting=moving*relaxed,lookOut=acting?acting*lookAlongWalk(travel,seed,i):0.f;
+    // As in the rear pack study: the shoulder under the load leads the
+    // belt a little. Let the upper chest follow only part of a head turn.
+    const float chestYaw=(loaded?.15f:.24f)*lead+acting*habit.shoulder+.15f*lookOut+
+        .095f*weight+.45f*g.draw-.34f*g.release+.14f*g.reload;
+    const float lean=.057f+.27f*low+(loaded?.28f:.20f)*moving+acting*habit.lean+.10f*transfer+
+        .023f*breath+.044f*accept-.13f*g.kick+.15f*g.release;
+    const float shoulderSet=.078f*sway-.021f*weight+.46f*acting*habit.shoulder;
+    auto chest=aligned(turn(chestYaw).then(tilt(lean)).then(bank(shoulderSet)),b.at(Chest),
+        pelvis.point(b.at(Chest))+V3{0,0,-.010f*g.kick});
+    b.pose[Chest]=chest;
+    // The top straps stay put. The lower load rolls a little after the
+    // wearer changes support; receiver and bedroll hang off this same bag.
+    const V3 harness=b.at(Chest)+V3{0,.173f,-.048f};
+    const auto bagR=bank(.095f*trail+.030f*weight).then(tilt(.067f*(rise-accept)-.14f*transfer));
+    const auto pack=chest.then(aligned(bagR,harness,harness));
+    float look=rhythm*.152f;look-=std::floor(look);
+    const float glance=rest*(i%2?-1.f:1.f)*(window(look,.02f,.19f,.40f,.55f)-.63f*window(look,.58f,.72f,.86f,.99f));
+    auto headR=turn(.21f*chestYaw+.48f*lookOut+.52f*glance-.041f*trail)
+        .then(tilt(.032f+.105f*low+.055f*transfer-.058f*g.kick-.026f*rise+.048f*std::abs(lookOut)))
+        .then(bank(-.035f*trail+.018f*glance-.032f*lookOut));
+    b.pose[Head]=aligned(headR,b.at(Head),chest.point(b.at(Head)));
+    // Carry the weight at the lower vest instead of levelling every prop
+    // at shoulder height. Across-body yaw brings the stock past the outer
+    // sleeve; the dominant glove and all fitted accessories share the grip.
+    const float drape=relaxed*(.62f+.38f*moving);
+    const float diagonal=loaded?.18f:(i==3?.83f:.62f),down=loaded?.08f:.34f;
+    // Hands and equipment share a cradle, but its inertia differs from
+    // the pack. The low single grip swings from the carrying shoulder;
+    // two forearms cushion the landing; the heavier load travels least.
+    const float swing=(.68f*lead-.32f*trail)*relaxed;
+    const float cushion=(accept-.66f*rise)*relaxed;
+    const float pitchSwing=loaded?.065f:.12f+.07f*freeHand;
+    const float lift=down*drape+(habit.down-down)*acting+.49f*freeHand+.035f*breath
+        +pitchSwing*swing+.10f*cushion+.62f*g.reload+.84f*g.toss-.24f*g.kick;
+    auto cradle=turn(-diagonal*drape+(diagonal-habit.across)*acting+.084f*trail-.10f*swing)
+        .then(tilt(lift-.10f*transfer)).then(bank(.12f*drape-.065f*sway+.075f*swing));
+    auto carry=chest.then(aligned(cradle,b.at(Carry),b.at(Carry)+
+        V3{.024f*drape+.005f*swing,-.026f*drape-.022f*freeHand-.009f*cushion-.012f*g.reload,
+           .012f*drape-(loaded?.009f:.021f)*swing-.038f*g.kick-.030f*g.reload}));
+    b.pose[Carry]=carry;
+    for(int k=0;k<2;++k){int side=k?1:-1;V3 base=b.at(Upper+k),shoulder=chest.point(base);
+        V3 grip=carry.point(b.at(Carry)+(k?V3{.002f,0,.001f}:V3{-.004f,.015f,.044f}));
+        if(!k){
+            // Let the elbow pass behind the ribs, not the glove. A hanging
+            // hand clears the belt by swinging below the shoulder in model
+            // space; tilting this whole arc with the pack pinches it aft.
+            const V3 loose=shoulder+V3{-.035f-.007f*std::max(0.f,-swing),
+                -.156f+.036f*std::max(0.f,swing),.030f+.071f*swing};
+            grip=mixPose(grip,loose,freeHand);
+            grip=mixPose(grip,chest.point(b.at(Chest)+V3{-.030f,.031f,.071f}),g.gather);
+        }
+        if(k){grip=mixPose(grip,chest.point(base+V3{.036f,.008f,.032f}),g.toss);
+            grip=mixPose(grip,chest.point(base+V3{.033f,.067f,-.086f}),g.draw);
+            grip=mixPose(grip,chest.point(base+V3{-.010f,.041f,.163f}),g.release);}
+        V3 palm=carry.dir(k?V3{-.011f,-.013f,.015f}:V3{.011f,.011f,.020f});
+        if(!k)palm=mixPose(palm,{-.006f,-.024f+.008f*swing,.013f+.014f*swing},freeHand);
+        // With the elbow out beside the vest its bend direction stays clear
+        // of the shoulder-wrist line, even when the hand hangs straight down.
+        V3 pole=chest.dir({side*(k?.80f:.66f),-.57f,k?-.46f:-.61f});
+        if(!k)pole=mixPose(pole,{-.48f,-.18f,-.76f},freeHand);
+        V3 wrist=chain(b,Upper+k,Fore+k,Hand+k,shoulder,grip-palm,pole);
+        // The source hand extends outwards from the wrist in the A pose. Turn
+        // the entire authored glove (including its cuff) into the palm target.
+        V3 finger{side*.030f,-.017f,.016f};b.pose[Hand+k]=aligned(axisTo(finger,palm),b.at(Hand+k),wrist);
+        if(k&&now>=u.throwAt&&now<u.throwAt+.50f)
+            f.put(S::Pod,wrist+palm,{.028f,.039f,.030f},p.l.panel,F::Paint);
+    }
+    outfit(f,p,rig,b,pack,u.mud,!loaded,false);
+    auto attachment=[&](S sh,V3 delta,V3 size,Ink ink,F finish){carry.put(f,uint16_t(sh),b.at(Carry)+delta,size,ink,finish);};
+    if(loaded){
+        attachment(S::Tube,{.006f,.028f,.022f},{.069f,.069f,.283f},p.l.shadow,F::Paint);
+        attachment(S::Bell,{.006f,.028f,.150f},{.082f,.082f,.044f},gunmetal,F::Metal);
+        if(u.weapon)attachment(S::Pod,{.006f,.033f,-.013f},{.091f,.090f,.183f},p.l.panel,F::Paint);
+    }else if(u.weapon){
+        attachment(S::Pod,{0,.053f,.025f},{.037f,.030f,.070f},p.l.shadow,F::Metal);
+        attachment(S::Stow,{.009f,-.019f,.038f},{.040f,.054f,.050f},p.l.panel,F::Cloth);
+    }
+    if(u.radio&&(i==0||i==2)){
+        // Clip the narrow receiver to the pack's outer gusset rather than
+        // covering its scanned flap. The whip clears both helmet and bedroll.
+        V3 back=b.at(Chest)+V3{.056f,.117f,-.090f};
+        pack.put(f,uint16_t(S::Stow),back,{.047f,.120f,.046f},p.l.shadow,F::Paint);
+        V3 socket=back+V3{.012f,.056f,-.004f};
+        V3 middle=socket+V3{.008f,.132f,-.004f};
+        V3 tip=middle+V3{.007f+.006f*sway,.121f,-.012f};
+        f.link(S::Mast,pack.point(socket),pack.point(middle),.015f,.015f,gunmetal,F::Metal);
+        f.link(S::Mast,pack.point(middle),pack.point(tip),.013f,.013f,gunmetal,F::Metal);
+    }
+}
+void fallen(const Frame& f,const Paint& p,const RosterRig& rig,const Casualty& c){
+    Bones b(rig);const float side=(c.seed&1)?1.f:-1.f;
+    auto rest=aligned(tilt(1.55f).then(turn(side*.15f)),b.at(Pelvis),{0,.074f,0});
+    b.pose[Pelvis]=rest;b.pose[Chest]=rest.then(RigidPose::hinge(b.at(Chest),{0,1,0},side*.08f));
+    b.pose[Head]=b.pose[Chest].then(RigidPose::hinge(b.at(Head),{0,1,0},-side*.81f));
+    for(int k=0;k<2;++k){float s=k?1.f:-1.f;bool bent=s==side;
+        // Solve in recumbent coordinates, then turn the cloth back into world
+        // space. Palms and toes lie beside the body, not underneath its weight.
+        auto settle=[&](int base,int middle,int end,const RigidPose& parent,V3 goal,V3 pole){
+            V3 d=goal-parent.t;
+            V3 hit=chain(b,base,middle,end,b.at(base),{dot(d,parent.x),dot(d,parent.y),dot(d,parent.z)},pole);
+            b.pose[base]=parent.then(b.pose[base]);b.pose[middle]=parent.then(b.pose[middle]);return parent.point(hit);
+        };
+        V3 ankle=settle(Hip+k,Knee+k,Ankle+k,rest,{s*(bent?.139f:.073f),.055f,bent?-.205f:-.293f},{s*.89f,0,.16f});
+        b.pose[Ankle+k]=aligned(tilt(.65f).then(turn(s*.48f)),b.at(Ankle+k),ankle);
+        V3 wrist=settle(Upper+k,Fore+k,Hand+k,b.pose[Chest],{s*(bent?.121f:.105f),.034f,bent?.261f:.032f},{s,0,-.13f});
+        b.pose[Hand+k]=aligned(rest.then(bank(s*(bent?1.73f:-.59f))),b.at(Hand+k),wrist);
+    }
+    // Settle the lowest transformed support on the supplied floor, not the
+    // original standing origin. The pack is behind the prone back, facing up.
+    float floor=1.f;
+    for(const auto& m:rig.mounts)if(m.joint!=J::Gear){const auto& r=b.pose[index(m)];float y=r.point(m.center).y;
+        floor=std::min(floor,y-.5f*(std::abs(r.x.y)*m.size.x+std::abs(r.y.y)*m.size.y+std::abs(r.z.y)*m.size.z));}
+    for(auto& pose:b.pose)pose.t.y-=floor;
+    outfit(f,p,rig,b,b.pose[Chest],0,false,true);
+}
+} // namespace figure
+
+void soldier(const Frame& f,const Paint& p,const SoldierCues& u,int i,float now,float seed,bool support,
+             float travel,float moving,float cover,const World* world,float transfer){
+    if(const auto* rig=rosterRig(u.kind,p.f))figure::live(f,p,*rig,u,i,now,seed,support,travel,moving,cover,world,transfer);
+    else originalSoldier(f,p,u,i,now,seed,support,travel,moving,cover);
+}
+void fallenSoldier(const Frame& f,const Paint& p,const Casualty& c){
+    if(const auto* rig=rosterRig(c.kind,p.f))figure::fallen(f,p,*rig,c);
+}

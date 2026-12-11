@@ -1,0 +1,479 @@
+{
+  "format": "Source-page license elements, source media digests and edit decisions for the FIELDGLASS library bank. Times are in the decoded source audio, not simulation timing.",
+  "sources": {
+    "495980": {
+      "title": "old radio button click.wav",
+      "author": "pooya.work",
+      "publisher_page_title": "Freesound - old radio button click.wav by pooya.work",
+      "source_page": "https://freesound.org/people/pooya.work/sounds/495980/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/495/495980_10755996-hq.mp3",
+      "source_audio_sha256": "9b81b412649cde0834e53b2b636f2b05a9bc2a8625fe12341dd9015846657a8b",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/495980/"
+    },
+    "369964": {
+      "title": "Old radio switch.wav",
+      "author": "eneibol",
+      "publisher_page_title": "Freesound - Old radio switch.wav by eneibol",
+      "source_page": "https://freesound.org/people/eneibol/sounds/369964/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/369/369964_3436902-hq.mp3",
+      "source_audio_sha256": "2d3de9a01d5939f05831cd580d0faf0742593c0eda358b0710cbfbcb94d72c35",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/369964/"
+    },
+    "362625": {
+      "title": "Metal Clang sound",
+      "author": "kermite607",
+      "publisher_page_title": "Freesound - Metal Clang sound by kermite607",
+      "source_page": "https://freesound.org/people/kermite607/sounds/362625/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/362/362625_3165091-hq.mp3",
+      "source_audio_sha256": "a8be20d01dddd4531e8763a2327ada175dbfb55309caea26b2691b9b0b12c7bc",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/362625/"
+    },
+    "536554": {
+      "title": "Bicycle Bell C6.wav",
+      "author": "gis_sweden",
+      "publisher_page_title": "Freesound - Bicycle Bell C6.wav by gis_sweden",
+      "source_page": "https://freesound.org/people/gis_sweden/sounds/536554/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/536/536554_1391542-hq.mp3",
+      "source_audio_sha256": "8df34bab4c24c1ec9c0eb6423f40dd8dbb2e6d2b992ffc13d269d1957baff07a",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/536554/"
+    },
+    "427597": {
+      "title": "AR15 rifle shot from 50 yards away",
+      "author": "michorvath",
+      "publisher_page_title": "Freesound - AR15 rifle shot from 50 yards away by michorvath",
+      "source_page": "https://freesound.org/people/michorvath/sounds/427597/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/427/427597_3094998-hq.mp3",
+      "source_audio_sha256": "1fc5baed2c7edd882d7557fb4645bef043447bc2aae8ee0c11f91ba4ee0c35d1",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/427597/"
+    },
+    "broll": {
+      "title": "1st Infantry Division Conducts M1A2 Abrams Table IV & V Gunnery in Bulgaria (B-Roll)",
+      "author": "Sgt. 1st Class Richard Perez, 7th Mobile Public Affairs Detachment, U.S. Army",
+      "source_page": "https://www.dvidshub.net/video/984276/1st-infantry-division-conducts-m1a2-abrams-table-iv-v-gunnery-bulgaria-b-roll",
+      "page_audio_url": "https://d34w7g4gy10iej.cloudfront.net/video/2510/DOD_111339636/DOD_111339636.mp4",
+      "license_text": "PUBLIC DOMAIN This work, 1st Infantry Division Conducts M1A2 Abrams Table IV & V Gunnery in Bulgaria (B-Roll) , by SFC Richard Perez , identified by DVIDS , must comply with the restrictions shown on https://www.dvidshub.net/about/copyright .",
+      "source_audio_sha256": "4c76ce562ae5d00cd6287c664599e4fc3c85d39eab608c52b37930b228f4709a"
+    },
+    "161341": {
+      "title": "Howitzer Artillery Gun Shot Sound Effect 03",
+      "author": "qubodup",
+      "publisher_page_title": "Freesound - Howitzer Artillery Gun Shot Sound Effect 03 by qubodup",
+      "source_page": "https://freesound.org/people/qubodup/sounds/161341/",
+      "upstream_creator_statement": "Firing a howitzer. Extracted from a video by the US Army, thus public domain. (Linked thumbnail omitted here.)",
+      "upstream_video": "https://www.youtube.com/watch?v=hFHMHo1_L70",
+      "upstream_video_title": "1-77 FA Gets Back to Basics",
+      "upstream_publisher": "U.S. Army Europe and Africa",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/161/161341_71257-hq.mp3",
+      "source_audio_sha256": "43dbcaa759c5b8bf4bb97dfbe9b126af53b11b0029eb1f447987ea87dfe9b598",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/161341/"
+    },
+    "548340": {
+      "title": "helicopter hovering (close)",
+      "author": "thegreatbelow",
+      "publisher_page_title": "Freesound - helicopter hovering (close) by thegreatbelow",
+      "source_page": "https://freesound.org/people/thegreatbelow/sounds/548340/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/548/548340_4589736-hq.mp3",
+      "source_audio_sha256": "b15957c383a0f66f58c6aa2a2278baccf0521c2ffedbcc3bb4fb084f84387f3a",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/548340/"
+    },
+    "135495": {
+      "title": "F-18 hornet pass 01.wav",
+      "author": "FreqMan",
+      "publisher_page_title": "Freesound - F-18 hornet pass 01.wav by FreqMan",
+      "source_page": "https://freesound.org/people/FreqMan/sounds/135495/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/135/135495_92661-hq.mp3",
+      "source_audio_sha256": "4ec3d29c33039c147f6c710faaae79a81f59fb3e519aed8738c1611b91b835dc",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/135495/"
+    },
+    "383852": {
+      "title": "Mini Quadcopter Flying Loop",
+      "author": "simeonradivoev",
+      "publisher_page_title": "Freesound - Mini Quadcopter Flying Loop by simeonradivoev",
+      "source_page": "https://freesound.org/people/simeonradivoev/sounds/383852/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/383/383852_2278166-hq.mp3",
+      "source_audio_sha256": "d601e9f31052d10ad680b094944b7fac65939ef313dd0f22c1ec9fc833961fef",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/383852/"
+    },
+    "388254": {
+      "title": "21 Gun Salute.wav",
+      "author": "contramundum",
+      "publisher_page_title": "Freesound - 21 Gun Salute.wav by contramundum",
+      "source_page": "https://freesound.org/people/contramundum/sounds/388254/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/388/388254_5028876-hq.mp3",
+      "source_audio_sha256": "34d19d9aa6071e1d480063311d8753085803a661086133cf3c28697f00a4d718",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/388254/"
+    },
+    "149506": {
+      "title": "Kitchen Timer — Done!",
+      "author": "dland",
+      "publisher_page_title": "Freesound - Kitchen Timer — Done! by dland",
+      "source_page": "https://freesound.org/people/dland/sounds/149506/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/149/149506_274531-hq.mp3",
+      "source_audio_sha256": "3f95937b07d45f515d63a6af405c054dc34623b8280f741f8f6092a1c0af264c",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/149506/"
+    },
+    "263881": {
+      "title": "Childrens Glockenspiel.wav",
+      "author": "JarredGibb",
+      "publisher_page_title": "Freesound - Childrens Glockenspiel.wav by JarredGibb",
+      "source_page": "https://freesound.org/people/JarredGibb/sounds/263881/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/263/263881_4056007-hq.mp3",
+      "source_audio_sha256": "ff098d7a00875b0033c219c20f95266be3d6af569ecd27af74b67b4ec1ea5e77",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/263881/"
+    },
+    "449946": {
+      "title": "Single Chime",
+      "author": "steffcaffrey",
+      "publisher_page_title": "Freesound - Single Chime by steffcaffrey",
+      "source_page": "https://freesound.org/people/steffcaffrey/sounds/449946/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/449/449946_1844073-hq.mp3",
+      "source_audio_sha256": "cf462b2f0e3373509c397d5c1e6ae6328673ef7ec3581153b879668ee13f8340",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/449946/"
+    },
+    "360568": {
+      "title": "Soft Wind Trees Moving Ambience.wav",
+      "author": "jordir",
+      "publisher_page_title": "Freesound - Soft Wind Trees Moving Ambience.wav by jordir",
+      "source_page": "https://freesound.org/people/jordir/sounds/360568/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/360/360568_501389-hq.mp3",
+      "source_audio_sha256": "a4a66822b724b7369512ca1e9529c981f1b88b95cf23ad0ea2de62626c758d97",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/360568/"
+    },
+    "201811": {
+      "title": "raindrops falling on leaves.mp3",
+      "author": "J_Bond",
+      "publisher_page_title": "Freesound - raindrops falling on leaves.mp3 by J_Bond",
+      "source_page": "https://freesound.org/people/J_Bond/sounds/201811/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/201/201811_2367413-hq.mp3",
+      "source_audio_sha256": "ebad57dd48f0c78c3c50352a8922dc0869d9083f45af036e2c27c58bcc67e586",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/201811/"
+    },
+    "455929": {
+      "title": "Fresh and light snowfall",
+      "author": "florianreichelt",
+      "publisher_page_title": "Freesound - Fresh and light snowfall by florianreichelt",
+      "source_page": "https://freesound.org/people/florianreichelt/sounds/455929/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/455/455929_6253486-hq.mp3",
+      "source_audio_sha256": "68244223285f913fea8c0c399091579c9c77613a6df8cec2b9a4617a62d18ab0",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/455929/"
+    },
+    "328614": {
+      "title": "Diesel engine 2.WAV",
+      "author": "Sandermotions",
+      "publisher_page_title": "Freesound - Diesel engine 2.WAV by Sandermotions",
+      "source_page": "https://freesound.org/people/Sandermotions/sounds/328614/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/328/328614_1402315-hq.mp3",
+      "source_audio_sha256": "8f0d0365d6f13e649c80d474e762cad6a13c5b48a9996a8093e132b712b99048",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/328614/"
+    },
+    "121531": {
+      "title": "tracked vehicle.wav",
+      "author": "cognito perceptu",
+      "publisher_page_title": "Freesound - tracked vehicle.wav by cognito perceptu",
+      "source_page": "https://freesound.org/people/cognito%20perceptu/sounds/121531/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/121/121531_57789-hq.mp3",
+      "source_audio_sha256": "1492475dd5b0d2f344126b48976aa16f69c4450aab38fe6eccccfc2a955b59d3",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/121531/"
+    },
+    "571937": {
+      "title": "Footsteps_Grass+Dirt_5",
+      "author": "Joao_Janz",
+      "publisher_page_title": "Freesound - Footsteps_Grass+Dirt_5 by Joao_Janz",
+      "source_page": "https://freesound.org/people/Joao_Janz/sounds/571937/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/571/571937_9961300-hq.mp3",
+      "source_audio_sha256": "c5a262a88fb8e18bca72c488a9716d1986a9d3e0a0f25fa5b69bfd3592182273",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/571937/"
+    },
+    "231317": {
+      "title": "Footsteps-Mud&Grass",
+      "author": "jonccox",
+      "publisher_page_title": "Freesound - Footsteps-Mud&Grass by jonccox",
+      "source_page": "https://freesound.org/people/jonccox/sounds/231317/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/231/231317_3261532-hq.mp3",
+      "source_audio_sha256": "9e357a4b27df8aa86030ce3a9d0f77463f907f79f9d0d1cf729b31f5b3422070",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/231317/"
+    },
+    "614137": {
+      "title": "Snow Footsteps Crunch 1 Mono.wav",
+      "author": "TheJinsDrummer",
+      "publisher_page_title": "Freesound - Snow Footsteps Crunch 1 Mono.wav by JRWEntertainment",
+      "source_page": "https://freesound.org/people/TheJinsDrummer/sounds/614137/",
+      "license_text": "Creative Commons 0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page_audio_url": "https://cdn.freesound.org/previews/614/614137_11322941-hq.mp3",
+      "source_audio_sha256": "f1455122e718883beb557aca862baf4ca28e1514b3c1b7e4cb2d71f9ee53367e",
+      "publisher_license_element": "<a class=\"bw-link--black text-20 h-spacing-left-2 padding-right-4\" href=\"http://creativecommons.org/publicdomain/zero/1.0/\" target=\"_blank\" title=\"Go to the full license text\">Creative Commons 0</a>",
+      "publisher_short_url": "https://freesound.org/s/614137/"
+    }
+  },
+  "clips": {
+    "select.wav": {
+      "source": "495980",
+      "excerpt_start_s": 0.133,
+      "excerpt_length_s": 0.195,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.017 s. Peak-normalized, PCM16.",
+      "frames": 6240,
+      "file_sha256": "7cc05dd0f56228165f83b36ea118d6f870127d3ff2ec8272d4e5dd0ca77bbaad"
+    },
+    "order.wav": {
+      "source": "369964",
+      "excerpt_start_s": 0.838,
+      "excerpt_length_s": 0.23,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.03 s. Peak-normalized, PCM16.",
+      "frames": 7360,
+      "file_sha256": "d9678703b19c992f2c915bd02a5bfd2369fcd470a9ecb62d6634936a60c5964d"
+    },
+    "build.wav": {
+      "source": "362625",
+      "excerpt_start_s": 0.008,
+      "excerpt_length_s": 0.22,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Sampled phrase (onset seconds, playback-speed ratio, relative gain): [(0, 0.82, 0.8), (0.12, 1, 1)] Playback speed x0.8. Fades 0.002/0.045 s. Peak-normalized, PCM16.",
+      "frames": 15534,
+      "file_sha256": "d20e2b1f4233b04ff70afa4b0890cf15ba405cbc0066d997006c35664cbfd779"
+    },
+    "train.wav": {
+      "source": "536554",
+      "excerpt_start_s": 0.006,
+      "excerpt_length_s": 1.12,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.27 s. Peak-normalized, PCM16.",
+      "frames": 35840,
+      "file_sha256": "b035ac842dbf553e6329372c55546a9576581a48740a819c070adfe452dbf8d8"
+    },
+    "rifle.wav": {
+      "source": "427597",
+      "excerpt_start_s": 0.58,
+      "excerpt_length_s": 1.15,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.2 s. Peak-normalized, PCM16.",
+      "frames": 36800,
+      "file_sha256": "0a118dc3eba6e7237905a40a104d35a506c9b17434079599b58f2112aa76d09f"
+    },
+    "cannon.wav": {
+      "source": "broll",
+      "excerpt_start_s": 124.832,
+      "excerpt_length_s": 1.0,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.35 s. Peak-normalized, PCM16.",
+      "frames": 32000,
+      "file_sha256": "d932ec163d57feb6164a5ed20b8b90016669e3d773e1b664e705743093674c69"
+    },
+    "artillery.wav": {
+      "source": "161341",
+      "excerpt_start_s": 0.018,
+      "excerpt_length_s": 1.31,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.19 s. Peak-normalized, PCM16.",
+      "frames": 41920,
+      "file_sha256": "fb831e3f57ff46f9fcea90223321e4bf0a6c481e2b71ebf4dffa4c6a2e780819"
+    },
+    "rotor.wav": {
+      "source": "548340",
+      "excerpt_start_s": 16,
+      "excerpt_length_s": 1.32,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.12/0.35 s. Peak-normalized, PCM16.",
+      "frames": 42240,
+      "file_sha256": "f3dedd4541f45bae715a1a5eef663f68f6a4cd95eacce8ddd1fc67dc5b7aba7d"
+    },
+    "jet.wav": {
+      "source": "135495",
+      "excerpt_start_s": 19.4,
+      "excerpt_length_s": 5.7,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 1.1/1.3 s. Peak-normalized, PCM16.",
+      "frames": 182400,
+      "file_sha256": "4bcdb11a4f259b5ef5c89d03765bf1f3b6279a034f4eab947cbdd186974c8d44"
+    },
+    "drone.wav": {
+      "source": "383852",
+      "excerpt_start_s": 0.08,
+      "excerpt_length_s": 1.04,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.08/0.22 s. Peak-normalized, PCM16.",
+      "frames": 33280,
+      "file_sha256": "e4fa54f009af84f47ef8fa633173bc68890c19bc0010d768c3bd1b8dcfd67faa"
+    },
+    "explosion.wav": {
+      "source": "388254",
+      "excerpt_start_s": 0.001,
+      "excerpt_length_s": 2.66,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Fades 0.002/0.29 s. Peak-normalized, PCM16.",
+      "frames": 85120,
+      "file_sha256": "9341d1aa1db34bc41d59e4e7613d1641d5b5a94964f478ed2e8b1074c6a7bd46"
+    },
+    "impact.wav": {
+      "source": "362625",
+      "excerpt_start_s": 0.018,
+      "excerpt_length_s": 0.215,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Playback speed x0.66. Fades 0.002/0.065 s. Peak-normalized, PCM16.",
+      "frames": 10425,
+      "file_sha256": "0fd25ee3d0ad9edf5bfb1a0e67cb1485c41aa45bc7784cbf543d2835db9a9db5"
+    },
+    "alert.wav": {
+      "source": "149506",
+      "excerpt_start_s": 2.057,
+      "excerpt_length_s": 1.17,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Playback speed x0.84. Fades 0.002/0.22 s. Peak-normalized, PCM16.",
+      "frames": 44572,
+      "file_sha256": "e93276794fd54fcc5a6aacd2a10d78a9cf8698590d9955cf1dee394ecb3266a4"
+    },
+    "victory.wav": {
+      "source": "263881",
+      "excerpt_start_s": 17.025,
+      "excerpt_length_s": 0.91,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Sampled phrase (onset seconds, playback-speed ratio, relative gain): [(0, 0.75, 0.63), (0.155, 0.94494, 0.72), (0.35, 1.124, 0.86), (0.58, 1.5, 0.74)] Fades 0.002/0.25 s. Peak-normalized, PCM16.",
+      "frames": 57388,
+      "file_sha256": "cda02d63377ce880f7a8eb3295f314213c8e700247ab4baa83479507863628db"
+    },
+    "defeat.wav": {
+      "source": "449946",
+      "excerpt_start_s": 0.001,
+      "excerpt_length_s": 1.46,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Sampled phrase (onset seconds, playback-speed ratio, relative gain): [(0, 0.75, 0.77), (0.42, 0.56123, 1)] Fades 0.002/0.4 s. Peak-normalized, PCM16.",
+      "frames": 96687,
+      "file_sha256": "67d099f0c35fd9c60285c2c8211abbebc4a920954e4e8c5e190e905443cdf38c"
+    },
+    "wind.wav": {
+      "source": "360568",
+      "excerpt_start_s": 25,
+      "excerpt_length_s": 6.3,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.42 s. Peak-normalized, PCM16.",
+      "frames": 188160,
+      "file_sha256": "c155aab829ab9ddd427c4ae9c3b84f0d64a05fd6e5f8057cbfa1c55b240a2401"
+    },
+    "rain.wav": {
+      "source": "201811",
+      "excerpt_start_s": 3.4,
+      "excerpt_length_s": 6.7,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.45 s. Peak-normalized, PCM16.",
+      "frames": 200000,
+      "file_sha256": "198c17535c418d4d966a10a80191fb22f09f5e35137608bd4e4f5da59771acd6"
+    },
+    "snow.wav": {
+      "source": "455929",
+      "excerpt_start_s": 1.3,
+      "excerpt_length_s": 5.85,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.45 s. Peak-normalized, PCM16.",
+      "frames": 172800,
+      "file_sha256": "1bbc4e9e6970288af0cbfa42229ce652917ef457a73cb7eace6fea64aed53633"
+    },
+    "engine.wav": {
+      "source": "328614",
+      "excerpt_start_s": 1.3,
+      "excerpt_length_s": 3.75,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.21 s. Peak-normalized, PCM16.",
+      "frames": 113280,
+      "file_sha256": "e8ee439f731cfae2de9d227def9714960f35edc8675fc940aac94d3f0806d76c"
+    },
+    "treads.wav": {
+      "source": "121531",
+      "excerpt_start_s": 1.2,
+      "excerpt_length_s": 3.61,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.16 s. Peak-normalized, PCM16.",
+      "frames": 110400,
+      "file_sha256": "000ebe72c55a4e2694943e0925417800e714e263b2fce7b9397782c487eb4137"
+    },
+    "steps.wav": {
+      "source": "571937",
+      "excerpt_start_s": 0.17,
+      "excerpt_length_s": 3.79,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.07 s. Peak-normalized, PCM16.",
+      "frames": 119040,
+      "file_sha256": "32aeb82e79bd38648cb6556369261c7a54abae67bd0bcb75663f730ead3a5527"
+    },
+    "mud.wav": {
+      "source": "231317",
+      "excerpt_start_s": 0.3,
+      "excerpt_length_s": 5.19,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.12 s. Peak-normalized, PCM16.",
+      "frames": 162240,
+      "file_sha256": "2c156e3e87a9597bef5d10fef0947cec3643ddf70c436e427e0b3f6fcc5c3402"
+    },
+    "crunch.wav": {
+      "source": "614137",
+      "excerpt_start_s": 2.5,
+      "excerpt_length_s": 4.32,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.14 s. Peak-normalized, PCM16.",
+      "frames": 133760,
+      "file_sha256": "52fbd26d97510ec04ffb4d1784f99ec3b0a976d518ca5468bbad5ad759dc5769"
+    },
+    "rotors.wav": {
+      "source": "548340",
+      "excerpt_start_s": 23,
+      "excerpt_length_s": 4.1,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.23 s. Peak-normalized, PCM16.",
+      "frames": 123840,
+      "file_sha256": "6cb23a8f528cc1270319bebcf4c4202e10e04da65606115e867a2d1f5f389929"
+    },
+    "turbine.wav": {
+      "source": "135495",
+      "excerpt_start_s": 24.1,
+      "excerpt_length_s": 4.45,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.32 s. Peak-normalized, PCM16.",
+      "frames": 132160,
+      "file_sha256": "99603dc50108a761f9f06370e8db70c8d561c00077af730f252d68256bd4d078"
+    },
+    "propellers.wav": {
+      "source": "383852",
+      "excerpt_start_s": 0.025,
+      "excerpt_length_s": 2.95,
+      "edits": "Mono downmix, 32 kHz resampling, subsonic roll-off. Circular crossfade 0.12 s. Peak-normalized, PCM16.",
+      "frames": 90560,
+      "file_sha256": "11999ec3ae885739620f2e8f06b1bd0f94fb83e8025f2a364ff4702ed98c48a9"
+    }
+  }
+}

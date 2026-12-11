@@ -1,0 +1,262 @@
+[
+  {
+    "kind": "Recon",
+    "factions": [
+      "NATO",
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
+    "credit": "twinboom",
+    "depiction": "Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe.",
+    "parts": [
+      {
+        "node": "Scout shell",
+        "joint": "body"
+      },
+      {
+        "node": "Rear propeller",
+        "joint": "prop",
+        "pivot": [
+          0.00071332,
+          0.1234443,
+          -0.09603198
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "Recon",
+    "factions": [
+      "China",
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/drones/scout-vtail.glb",
+    "credit": "wildfire",
+    "depiction": "Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller.",
+    "parts": [
+      {
+        "node": "V-tail survey glider",
+        "joint": "body"
+      }
+    ]
+  },
+  {
+    "kind": "Loiter",
+    "factions": [
+      "NATO",
+      "China",
+      "Russia",
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/drones/loiter-delta.glb",
+    "credit": "zephyr",
+    "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+    "parts": [
+      {
+        "node": "Delta shell",
+        "joint": "body"
+      },
+      {
+        "node": "Elevon R",
+        "joint": "control",
+        "pivot": [
+          0.48686423,
+          0.12880786,
+          -0.19270879
+        ],
+        "axis": [
+          0.94593827,
+          0.0,
+          -0.3243467
+        ],
+        "side": 1
+      },
+      {
+        "node": "Elevon L",
+        "joint": "control",
+        "pivot": [
+          -0.48686423,
+          0.12880786,
+          -0.19270879
+        ],
+        "axis": [
+          0.94593663,
+          0.0,
+          0.32435149
+        ],
+        "side": -1
+      },
+      {
+        "node": "Pusher propeller",
+        "joint": "prop",
+        "pivot": [
+          -3e-08,
+          0.12983597,
+          -0.04224767
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "FPV",
+    "factions": [
+      "NATO",
+      "Russia"
+    ],
+    "asset": "references/asset-library/roster/drones/fpv-violet.glb",
+    "credit": "racing-duo",
+    "depiction": "Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+    "parts": [
+      {
+        "node": "Racer frame",
+        "joint": "body"
+      },
+      {
+        "node": "Rear rotor L",
+        "joint": "rotor",
+        "pivot": [
+          -0.18909272,
+          0.08748221,
+          -0.26103456
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "side": -1
+      },
+      {
+        "node": "Forward rotor L",
+        "joint": "rotor",
+        "pivot": [
+          -0.18909272,
+          0.08748221,
+          0.26103456
+        ],
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "side": -1
+      },
+      {
+        "node": "Rear rotor R",
+        "joint": "rotor",
+        "pivot": [
+          0.18909272,
+          0.08748221,
+          -0.26103456
+        ],
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "side": 1
+      },
+      {
+        "node": "Forward rotor R",
+        "joint": "rotor",
+        "pivot": [
+          0.18909272,
+          0.08748221,
+          0.26103456
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "side": 1
+      }
+    ]
+  },
+  {
+    "kind": "FPV",
+    "factions": [
+      "China",
+      "Iran"
+    ],
+    "asset": "references/asset-library/roster/drones/fpv-ember.glb",
+    "credit": "racing-duo",
+    "depiction": "Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+    "parts": [
+      {
+        "node": "Racer frame",
+        "joint": "body"
+      },
+      {
+        "node": "Rear rotor L",
+        "joint": "rotor",
+        "pivot": [
+          -0.19046563,
+          0.08793587,
+          -0.2629298
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "side": -1
+      },
+      {
+        "node": "Forward rotor L",
+        "joint": "rotor",
+        "pivot": [
+          -0.19046563,
+          0.08793587,
+          0.2629298
+        ],
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "side": -1
+      },
+      {
+        "node": "Rear rotor R",
+        "joint": "rotor",
+        "pivot": [
+          0.19046563,
+          0.08793587,
+          -0.2629298
+        ],
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "side": 1
+      },
+      {
+        "node": "Forward rotor R",
+        "joint": "rotor",
+        "pivot": [
+          0.19046563,
+          0.08793587,
+          0.2629298
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "side": 1
+      }
+    ]
+  }
+]

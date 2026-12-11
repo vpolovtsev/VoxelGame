@@ -1,0 +1,19 @@
+# Moving miniatures: motion references
+
+The WebM originals and the timestamped JPEG contact sheets here are for art review, not game assets. No footage is sampled by the game. Both videos are **CC BY-SA 4.0**. Both derived sheets are also CC BY-SA 4.0: selected frames, resized and arranged, with time and attribution added. [License](https://creativecommons.org/licenses/by-sa/4.0/).
+
+| Local original | Film / author | Original download | SHA-256 |
+|---|---|---|---|
+| `matilda.webm` | [Matilda II bovington 2021](https://commons.wikimedia.org/wiki/File:Matilda_II_bovington_2021.webm), [Geni](https://commons.wikimedia.org/wiki/User:Geni), Tankfest, September 2021 | [WebM](https://upload.wikimedia.org/wikipedia/commons/8/80/Matilda_II_bovington_2021.webm) | `24f7310a52334a16830818eeb571ef8fa95019c7d2da1ad691520cb7c597d305` |
+| `takeoff.webm` | [4X-BDI takeoff at LLRS 22-05-2015](https://commons.wikimedia.org/wiki/File:4X-BDI_takeoff_at_LLRS_22-05-2015.webm), [Oyoyoy](https://commons.wikimedia.org/wiki/User:Oyoyoy), Rishon LeZion airfield, May 2015 | [WebM](https://upload.wikimedia.org/wikipedia/commons/6/6d/4X-BDI_takeoff_at_LLRS_22-05-2015.webm) | `f9e891ef364113ce19439dda3a11d53b9e55d1e725a2a0fe3dee1ac461dff9c7` |
+
+- **Tank, 00.20–02.60 and 04.00–07.72.** Watch the light front edge of the track and the straight dark band at the grass. They pass fixed foreground posts while the panning camera nearly holds the hull in place. The roofline stays almost level; the nose and rear change height only slightly relative to the bottom run. The upper silhouette doesn't bounce wheel-for-wheel. For the miniature: distance drives the moving belt and wheels; the sprung body gets a much smaller, slower displacement, not a whole-model bob.
+- **Helicopter, 01.00–16.02.** The blade silhouette changes repeatedly while the skid rails stay down; blade phase alone is not a cue for tipping or rolling the cabin. **17.48–20.49:** first little clearance under the rails, then a clear gap and a shadow separated from the skids. **20.49–22.49:** while crossing to the right and away, the cabin and skids incline together, the disc is inclined over the mast, and the hub stays attached. For the miniature: blade rotation, disc inclination and the slower body response are distinct, all hung from one mast. Do not roll a stationary jet just because the clock runs.
+
+`python -B make_reference_strips.py` rebuilds the two contact sheets from the originals with local OpenCV. Timestamps in the sheets are the decoded frame timestamps (seeks round to a frame). These are qualitative visible-motion observations, not measurements of vehicle performance.
+
+## Local pose studies (not film adaptations)
+
+`rig-ground-strip.png` and `rig-flight-strip.png` show **sampled source geometry, not in-game backbuffers**. The current `unitParts` emitted the posed instances for unit 53, NATO. The production mesh loader filled the shared Shape slots from `assets/models/atlas.fga` and the built-in fittings; the model-check orthographic raster sampled the loaded textures with a triangle depth buffer. Columns sample 0.15 s and 1.55 s at rest, then 1.83 s with normalized drive/turn 0.39/0.22 and travel 0.082, then 2.18 s at 0.98/0.89 and travel 0.311. The held column resamples that last pose and time. No figures or apparent motion were painted into the images.
+
+For an in-engine comparison, use `FieldglassCheck kinetic <capture-directory>`: four rows of native Battle backbuffers from a flat review yard, with two rest samples per row followed by **Move forward → Move right → Pause** and a second draw at the held presentation time. The native run tracks the current subject with the same lens on each row; it saves `kinetic/kinetic-strip.bmp` plus the full individual frames. It is a controlled encounter, not footage of a played skirmish.

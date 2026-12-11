@@ -1,0 +1,133 @@
+FIELDGLASS / LIBRARY AUDIO CREDITS
+
+These are edited third-party recordings, not renders from the Generated bank.
+The game contains the PCM itself and does not contact any of the sources.
+Each line below identifies the shipped WAV(s), creator, source and adaptation.
+All files: mono mix, 32 kHz resampling, subsonic roll-off, trim, normalization
+and conversion to 16-bit PCM. One-shots have edge fades; beds have a circular
+crossfade. source-records.json and motor-records.json record cuts, sources,
+SHA-256 digests, adaptations and license information for the two sets of
+recorded cues. The editable tank recipe is tools/audio/bake_motors.py.
+
+FIELD RECORDINGS / COMBAT AND AIRCRAFT
+
+rifle.wav — michorvath, rifle shot field recording. Single report and tail.
+  https://freesound.org/people/michorvath/sounds/427597/ — CC0 1.0
+
+cannon.wav — Excerpt of the original tank cannon report in “1st Infantry
+  Division Conducts M1A2 Abrams Table IV & V Gunnery in Bulgaria (B-Roll)”.
+  Video by Sgt. 1st Class Richard Perez, 7th Mobile Public Affairs Detachment,
+  U.S. Army, via DVIDS. Audio only. DVIDS identifies this specific work as
+  PUBLIC DOMAIN; this is U.S. government footage. No personnel or insignia
+  from the footage appear in the game. Source/public-domain statement:
+  https://www.dvidshub.net/video/984276/1st-infantry-division-conducts-m1a2-abrams-table-iv-v-gunnery-bulgaria-b-roll
+  https://www.dvidshub.net/about/copyright
+
+artillery.wav — “Howitzer Artillery Gun Shot Sound Effect 03”, edited by
+  qubodup from a U.S. Army recording of artillery firing. Original official
+  footage: U.S. Army Europe and Africa, “1-77 FA Gets Back to Basics”. Trim
+  of the Freesound edit. The original is identified as U.S. government public
+  domain by the contributor; their edit is published under CC0 1.0.
+  https://freesound.org/people/qubodup/sounds/161341/
+  https://www.youtube.com/watch?v=hFHMHo1_L70
+
+The appearance of U.S. Department of Defense (DoD) visual information does not
+imply or constitute DoD endorsement. No source endorses FIELDGLASS.
+
+explosion.wav — contramundum, “21 Gun Salute.wav”. A single burst excerpt of
+  the author's layered fireworks field recording and cup/steel-table impact.
+  This is blast foley, not a recording of a combat detonation.
+  https://freesound.org/people/contramundum/sounds/388254/ — CC0 1.0
+
+impact.wav, build.wav — kermite607, “Metal Clang sound”. Recorded mechanical
+  stamp release; pitched lower for debris, arranged as two taps for building.
+  https://freesound.org/people/kermite607/sounds/362625/ — CC0 1.0
+
+rotor.wav, rotors.wav — thegreatbelow, “helicopter hovering (close)”. Two
+  different extracts from a police helicopter: accent and sustained bed.
+  https://freesound.org/people/thegreatbelow/sounds/548340/ — CC0 1.0
+
+jet.wav, turbine.wav — FreqMan, “F-18 hornet pass 01.wav”. Recorded flyover;
+  slow pass envelope and a separate engine loop from the same recording.
+  https://freesound.org/people/FreqMan/sounds/135495/ — CC0 1.0
+
+drone.wav, propellers.wav — simeonradivoev, “Mini Quadcopter Flying Loop”.
+  Short flyby accent and loop for the fictional unmanned aircraft families.
+  https://freesound.org/people/simeonradivoev/sounds/383852/ — CC0 1.0
+
+WEATHER AND MOTION
+
+wind.wav — jordir, “Soft Wind Trees Moving Ambience.wav”. Breeze bed.
+  https://freesound.org/people/jordir/sounds/360568/ — CC0 1.0
+rain.wav — J_Bond, “raindrops falling on leaves.mp3”. Rain on raspberry leaves.
+  https://freesound.org/people/J_Bond/sounds/201811/ — CC0 1.0
+snow.wav — florianreichelt, “Fresh and light snowfall”. Snowfall bed.
+  https://freesound.org/people/florianreichelt/sounds/455929/ — CC0 1.0
+  https://www.instagram.com/florianreichelt/
+engine.wav — Sandermotions, “Diesel engine 2.WAV”. A stationary ferry diesel
+ stands in for non-tank ground vehicles.
+  https://freesound.org/people/Sandermotions/sounds/328614/ — CC0 1.0
+treads.wav — cognito perceptu, “tracked vehicle.wav”. Construction track
+  mechanism used as vehicle tread foley.
+  https://freesound.org/s/121531/ — CC0 1.0
+steps.wav — Joao_Janz, “Footsteps_Grass+Dirt_5”. Dry infantry steps.
+  https://freesound.org/people/Joao_Janz/sounds/571937/ — CC0 1.0
+mud.wav — jonccox, “Footsteps-Mud&Grass”. Recorded boots on muddy grass;
+  also used quietly underneath the track sound of a bogging vehicle.
+  https://freesound.org/people/jonccox/sounds/231317/ — CC0 1.0
+crunch.wav — TheJinsDrummer, “Snow Footsteps Crunch 1 Mono.wav”. Recorded feet
+  on hard snow, looped for snow-covered ground.
+  https://freesound.org/people/TheJinsDrummer/sounds/614137/ — CC0 1.0
+
+TANK MOTORS
+
+tank_fan.wav, tank_rush.wav — two different moving-tank excerpts of the
+public-domain M1A2 Abrams field footage by Sgt. 1st Class Richard Perez,
+7th Mobile Public Affairs Detachment, U.S. Army, via DVIDS, credited above
+under cannon.wav (same source, different cuts). Downmixed, trimmed, EQ'd,
+circularly crossfaded and levelled. The source identifies the Abrams, but
+these are exterior perspective mixes, NOT isolated engine-channel recordings
+or measured idle/load states. Fan and rush are the quieter and louder layers.
+
+tank_idle.wav — “WAR-TANK, LEOPARD-ENGINE STAND BY-Leopard 2A4 48000 cc diesel
+engine close by-0003.wav” by JoniHeinonen (recording devices: Into Hiltunen).
+  https://freesound.org/people/JoniHeinonen/sounds/161897/ — CC BY 3.0
+tank_pull.wav — “WAR-TANK-ENGINE RUNNING-Leopard 2A4 engine running-0001.wav”
+by JoniHeinonen (recording devices: Into Hiltunen).
+  https://freesound.org/people/JoniHeinonen/sounds/161895/ — CC BY 3.0
+  License for both recordings: https://creativecommons.org/licenses/by/3.0/
+Both are excerpts of the author's tank field recordings at Tampere, Finland;
+trimmed, filtered, looped, levelled, and dynamically pitched/mixed in play.
+These diesels represent the game family: NOT recordings of the Type 99A,
+T-90A or Karrar. Their different voicings are artistic rather than measured.
+
+track_catch.wav — two-strike composite of cognito perceptu's tracked vehicle
+foley and kermite607's mechanical stamp (both CC0, see treads.wav and
+impact.wav). Trimmed, staggered, EQ'd, enveloped and levelled; represents
+track take-up / release, not a recording of a specific transmission.
+All Generated-mode tank motors and catches are original synthesized sounds.
+
+COMMAND DESK
+
+select.wav — pooya.work, “old radio button click.wav”. Single button press.
+  https://freesound.org/people/pooya.work/sounds/495980/ — CC0 1.0
+order.wav — eneibol, “Old radio switch.wav”. One valve-radio switch click.
+  https://freesound.org/people/eneibol/sounds/369964/ — CC0 1.0
+build.wav — see mechanical stamp release under impact.wav above.
+train.wav — gis_sweden, “Bicycle Bell C6.wav”. Recorded, tuned bicycle bell.
+  https://freesound.org/people/gis_sweden/sounds/536554/ — CC0 1.0
+alert.wav — dland, “Kitchen Timer — Done!”. A lowered excerpt of the ding.
+  https://freesound.org/people/dland/sounds/149506/ — CC0 1.0
+victory.wav — JarredGibb, “Childrens Glockenspiel.wav”. A four-note signal
+  arranged by repitching one recorded strike; not a synthesized oscillator.
+  https://freesound.org/people/JarredGibb/sounds/263881/ — CC0 1.0
+defeat.wav — steffcaffrey, “Single Chime”. Two descending overlapping strokes
+  from the author's recorded garden chime.
+  https://freesound.org/people/steffcaffrey/sounds/449946/ — CC0 1.0
+
+CC0 1.0 Universal public-domain dedication and fallback license:
+  https://creativecommons.org/publicdomain/zero/1.0/
+  https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+The fictional game roles share class-level sound cues. The recordings are
+not claims of exact vehicle identity, acoustics, or faction-specific models.

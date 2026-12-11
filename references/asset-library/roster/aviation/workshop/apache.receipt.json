@@ -1,0 +1,35 @@
+{
+  "source": "references/asset-library/roster/aviation/apache.glb",
+  "source_sha256": "dc2ab4f5472100102962e6c413a2cc264328b6cb6e8a593010430cdace063b9c",
+  "glb_sha256": "e9da8f2c22758602354b5360578b57b7cc1940c855a58670e98126b1ad1168dc",
+  "editable": "apache.blend",
+  "dcc": "Blender 4.5.17 LTS",
+  "credit": "aviation-apache",
+  "changes": "Lifted the original olive paint while retaining its normal and occlusion maps. Fitted physical gaskets to the original tandem glazing, graded the panes, and added vent banks and side steps to the fixed cabin shell.",
+  "nodes": [
+    "Body",
+    "MainRotor",
+    "TailRotor"
+  ],
+  "game_space_aabb": [
+    [
+      -0.974761,
+      0.0,
+      -1.4
+    ],
+    [
+      0.974761,
+      0.946721,
+      1.4
+    ]
+  ],
+  "channels": [
+    "baseColorTexture",
+    "normalTexture",
+    "occlusionTexture"
+  ],
+  "triangles_including_alternate_frames": {
+    "donor": 3694,
+    "edition": 5222
+  }
+}
