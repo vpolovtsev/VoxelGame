@@ -57,20 +57,34 @@ void roofCollector(Painter& p,float x,float z,float deck) {
     barrel(p,{x,deck+.61f,z+.068f},{1,0,0},.612f,.162f,frame,CivicInk::Enamel);
 }
 
+// Wired glass carried above the sheet on folded metal returns. The bars
+// across the light follow the rake too; only those bars divide the panes.
+void raisedLight(Painter& p,float l,float back,float r,float front,float y,float slope,float thick,int panes) {
+    constexpr float lift=.113f,lip=.081f;
+    const float u=(l+r)*.5f,v=(back+front)*.5f;
+    // Stop both the pane and its controls at the inner faces. Counting the
+    // steel row as missing glass would punch holes in an intact edge.
+    pitchedPanel(p,l+lip,back+lip,r-lip,front-lip,y+lift+lip*slope,slope,0,thick,Mat::Glass);
+    auto rail=[&](float x,float z,float half,float depth,bool edge){
+        float top=y+(x-l)*slope+thick+lift;
+        // Carry the deep outside return down into the sheet. A shallow
+        // bead alone would leave a gap on the steep cottage pitch.
+        p.hull(ShellShape::backedBox({1,edge?1.f:.5f,1}),{x,top+(edge?-.073f:.028f),z},
+               {half,slope*half,0},{0,edge?.133f:.073f,0},{0,0,depth},
+               Mat::Steel,edge?CivicInk::Enamel:CivicInk::None);
+    };
+    for(float x:{l,r})rail(x,v,lip,(front-back)*.5f,true);
+    for(float z:{back,front})rail(u,z,(r-l)*.5f+lip,lip,true);
+    for(int i=1;i<panes;++i)rail(u,back+(front-back)*i/panes,(r-l)*.5f,.073f,false);
+}
+
 // A complete strip of a slope, with the centre sheet replaced by glass.
 // Neither the control spans nor the metal sheets continue under the light.
 void roofLight(Painter& p,float l,float back,float r,float front,float y,float slope,float thick,
                float a,float b) {
-    auto level=[&](float x){return y+(x-l)*slope;};
     pitchedPanel(p,l,back,a,front,y,slope,0,thick,Mat::RoofSheet);
-    pitchedPanel(p,a,back,b,front,level(a)+.027f,slope,0,thick,Mat::Glass);
-    pitchedPanel(p,b,back,r,front,level(b),slope,0,thick,Mat::RoofSheet);
-    auto flashing=[&](float x,float v,float wide,float deep){
-        p.hull(ShellShape::backedBox({1,.5f,1}),{x,level(x)+thick+.035f,v},
-               {wide,slope*wide,0},{0,.08f,0},{0,0,deep},Mat::Steel);
-    };
-    for(float x:{a,b})flashing(x,(back+front)*.5f,.083f,(front-back)*.5f);
-    for(float v:{back,front})flashing((a+b)*.5f,v,(b-a)*.5f+.083f,.083f);
+    pitchedPanel(p,b,back,r,front,y+(b-l)*slope,slope,0,thick,Mat::RoofSheet);
+    raisedLight(p,a,back,b,front,y+(a-l)*slope,slope,thick,front-back>1.f?2:1);
 }
 
 // Fix the fall pipe to an end pier. Across the back of a wide cottage the
@@ -95,4 +109,11 @@ void hippedWing(Painter& p,float x,float z,float h,float pitch,Mat roof) {
         p.span(ix,iz,y,y+.18f,roof);
     });
     p.foldedSheet(-x-.20f,-z-.20f,x+.20f,z+.20f,.18f,roof,planes);
+    // The four folded hip caps follow the actual intersection of the long
+    // and short pitches. Their ends stop inside the existing eave cuts.
+    const float ratio=pitch/.67f,tip=x-z*ratio,run=(z+.122f)*.5f;
+    for(float sx:{-1.f,1.f})for(float sz:{-1.f,1.f})
+        p.hull(ShellShape::backedBox({.875f,.8125f,1}),
+               {sx*(tip+run*ratio),h+pitch*(z-run)+.18f,sz*run},
+               {sx*.079f,0,-sz*.079f*ratio},{0,.081f,0},{sx*run*ratio,-pitch*run,sz*run},Mat::Steel);
 }

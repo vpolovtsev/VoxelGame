@@ -21,7 +21,7 @@ Contact quickTrace(float3 o,float3 d,float maximum,out float3 source,out uint mo
                 // Shade a rounded edge from the surviving 3x3x3 support,
                 // but keep physical depth rather than searching for another
                 // implicit root over the next several control cells.
-                uint bits=shellBits(cell,false,bank,owned?raw.mat:0);
+                uint bits=shellBits(cell,false,bank,owned?raw.mat:0,0,0);
                 float3 edge=-shellField(bits,saturate(p*8-cell)).xyz;
                 if(dot(edge,edge)>.002 && dot(edge,raw.n)>0)raw.n=normalize(edge);
             }

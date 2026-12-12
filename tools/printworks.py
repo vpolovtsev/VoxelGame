@@ -60,15 +60,23 @@ def plates(before, after, media):
     forces = ('nato', 'china', 'russia', 'iran')
     if (before/'art/detail-nato-0.bmp').is_file():
         # Native crops: don't shrink a whole inspection yard over the detail.
-        comparison('model-pairs.jpg', (
+        subjects = (
             ('Cloth, helmet and shoulder fit', 'art/detail-nato-0', (478, 248, 1258, 684)),
             ('Field packs and helmet backs', 'art/reverse-iran-0', (472, 140, 1252, 576)),
+            ('Loaded team · shoulder and collar', 'art/detail-russia-1', (478, 248, 1258, 684)),
+            ('Side stowage and rear deck', 'art/reverse-china-2', (491, 412, 1271, 848)),
+            ('Canvas and cargo fittings', 'art/reverse-nato-3', (499, 365, 1279, 801)),
             ('Cab, wheel arches and glazing', 'art/detail-china-9', (503, 416, 1283, 852)),
+            ('Visor and cab trim', 'art/detail-iran-9', (515, 395, 1295, 831)),
             ('Survey airframe', 'art/detail-nato-4', (390, 331, 1170, 767)),
             ('Wing fabric and markings', 'art/detail-nato-5', (355, 262, 1135, 698)),
+            ('Quad · body and lens', 'art/detail-china-6', (535, 348, 1315, 784)),
             ('Canopy and panel finish', 'art/detail-russia-7', (473, 483, 1253, 919)),
             ('Rotary wing · cockpit', 'art/detail-iran-8', (495, 477, 1275, 913)),
-        ), (780, 436))
+        )
+        # Early shoots combined the teams and only recorded two reverse views.
+        matched = [row for row in subjects if all((folder/(row[1]+'.bmp')).is_file() for folder in (before, after))]
+        comparison('model-pairs.jpg', matched, (780, 436))
     lineup = ((0, 'Field team'), (9, 'Communications'), (4, 'Survey'), (7, 'Fixed wing'), (8, 'Rotary wing'))
     w, h = 548, 365
     canvas = Image.new('RGB', (4*(w+10)+22, 72+len(lineup)*(h+43)), bg)

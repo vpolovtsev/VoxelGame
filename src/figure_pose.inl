@@ -316,8 +316,8 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // One continuous orbit for both sides, with the support change and
     // landing impulse still registered to the actual heel events. The
     // belt crosses first; the hanging load is still going the other way.
-    const float drive=moving?moving*bearing*std::cos(Pi*beat):0;
-    const float crossing=spring(moving*bearing,Pi*beat);
+    const float heel=moving?std::cos(Pi*beat):0,pass=moving?std::sin(Pi*beat):0;
+    const float drive=moving*bearing*heel,crossing=moving*bearing*pass;
     const float sway=.98f*crossing+.16f*drive;
     const float trail=.84f*crossing-.53f*drive;
     const float pressure=bearing*(2*ease(beat/(2*stance-.90f))-1);
@@ -344,7 +344,10 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
         const float sideLoad=k?bias:-bias;
         const float recovery=.32f*(rebound-.5f)-.39f*sideLoad+.48f*launch-.17f*brake;
         auto step=footfall(elapsed,seed+(k==0?.5:0),force,stride,stance,habit.open,recovery);
-        step.lift*=(loaded?.74f:1.f)*(1-.14f*sideLoad+.10f*launch-.16f*brake);
+        // Less room to fold the shin under a lowered seat. The two
+        // heels sweep different arcs without changing either print.
+        step.lift*=(loaded?.74f:1.f)*(1-.50f*low)*(1-.14f*sideLoad+.10f*launch-.16f*brake);
+        step.gather*=1-.20f*sideLoad;
         feet[k]=plantedFoot(floorFrame,world,b,k,step,travel,soles);
         feet[k].ankle.y+=tier;feet[k].level+=tier;
     }
@@ -374,18 +377,22 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // underneath a stationary pelvis, especially on the first exchange.
     const float settle=(1-moving)*std::clamp(.5f*(feet[0].ankle.z+feet[1].ankle.z)-
                                               b.at(Ankle).z,-.057f,.057f);
-    // Make room for extension *before* the limit hits. Land with a
-    // flexed knee, accept the weight, then drive up over the flat boot.
-    // A fast stop carries the belt past the planted foot before settling.
+    // Move the belt over the reaching heel *before* it lands, then
+    // sink into that knee. Squared projections of the stride orbit
+    // carry the load continuously through the change of bearing. Using
+    // boot separation alone made the long leg pull the hips down and
+    // bounce them back up just before the real weight transfer.
+    const float reachAhead=.94f*heel-.34f*pass;
+    const float compress=.96f*heel+(.24f+.08f*lag)*pass;
     const float wide=lead*spread;
     const float load=launch*(1.32f-.64f*moving);
     const float push=launch*(.68f+.64f*moving);
     // Keep the crown travelling level through the pass. A running
     // stride gets its clearance by folding the leg, not vaulting the hip.
     const float height=level-.017f-.108f*low+.002f*breath+still*(.007f+.008f*weight*weight)
-        -.009f*moving-.011f*jog-.024f*wide-(.009f+.006f*rebound)*accept
+        -.009f*moving-.011f*jog-.006f*wide-.023f*moving*compress*compress-(.004f+.0025f*rebound)*accept
         +.004f*rise-.023f*load-.028f*brake-.010f*bend;
-    const float advance=settle-.037f*low+.005f*moving+.009f*wide-.007f*accept
+    const float advance=settle-.037f*low+.005f*moving+.003f*wide+.014f*moving*reachAhead*reachAhead-.006f*accept
         -.017f*load+.026f*brake+.011f*weight*spread;
     // The free hip drops as the opposite knee accepts weight, then
     // recovers as that leg passes. On a step favour the loaded floor,

@@ -1,14 +1,14 @@
 {
   "format": "FGR2",
-  "sha256": "971aff26423f738244b5f5ff2608ce31c61ede4d0ea10335565847ae282c4341",
+  "sha256": "22dbb7b122091ecdcaf4e79681c1911ff0d0e44d2c7874f1b33ec7ad3e4a92ee",
   "resources": {
     "rigs": 35,
     "mounts": 377,
     "ranges": 348,
-    "vertices": 389099,
-    "indices": 877071,
+    "vertices": 396293,
+    "indices": 901149,
     "material_pages": 26,
-    "bytes": 62543422
+    "bytes": 62706682
   },
   "recipe": "python -B tools/roster/cook.py",
   "changes": "Fitted and quantized the articulated parts, preserving outward-facing creases. Tailored sleeve, collar and trouser geometry, fitted portrait and pack finishes, weathered chassis and aircraft surfaces, and separate operator liveries on shared airframes. These are fictional game depictions, not exact replicas. The Russian tank and NATO helicopter use editable Blender workshop exteriors.",
@@ -17,7 +17,7 @@
     {
       "kind": "Rifle",
       "faction": "NATO",
-      "depiction": "NATO rifle team: sand-washed canvas, staggered bellows pockets and a low turned collar, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "NATO rifle team: sand-washed canvas, taped crown, staggered bellows pockets and a low turned collar, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -25,12 +25,12 @@
       "asset": "references/asset-library/roster/infantry/nato-field.glb",
       "rig": 31,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "Rifle",
       "faction": "China",
-      "depiction": "China rifle team: fern print, a narrow high collar and box-pleated pockets, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "China rifle team: fern print, close-cut cover, stand collar and box-pleated pockets, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -38,12 +38,12 @@
       "asset": "references/asset-library/roster/infantry/china-field.glb",
       "rig": 32,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "Rifle",
       "faction": "Russia",
-      "depiction": "Russia rifle team: slate twill, a deep storm collar and broad pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "Russia rifle team: slate twill, broad padded cover, deep storm collar and wide pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -51,12 +51,12 @@
       "asset": "references/asset-library/roster/infantry/russia-field.glb",
       "rig": 33,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "Rifle",
       "faction": "Iran",
-      "depiction": "Iran rifle team: wind-streaked ochre, diagonal neck folds and slanted pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "Iran rifle team: wind-streaked ochre, long nape, diagonal neck folds and slanted pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -64,12 +64,12 @@
       "asset": "references/asset-library/roster/infantry/iran-field.glb",
       "rig": 34,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "AntiTank",
       "faction": "NATO",
-      "depiction": "NATO support team: sand-washed canvas, staggered bellows pockets and a low turned collar, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "NATO support team: sand-washed canvas, taped crown, staggered bellows pockets and a low turned collar, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -77,12 +77,12 @@
       "asset": "references/asset-library/roster/infantry/nato-field.glb",
       "rig": 31,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "AntiTank",
       "faction": "China",
-      "depiction": "China support team: fern print, a narrow high collar and box-pleated pockets, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "China support team: fern print, close-cut cover, stand collar and box-pleated pockets, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -90,12 +90,12 @@
       "asset": "references/asset-library/roster/infantry/china-field.glb",
       "rig": 32,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "AntiTank",
       "faction": "Russia",
-      "depiction": "Russia support team: slate twill, a deep storm collar and broad pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "Russia support team: slate twill, broad padded cover, deep storm collar and wide pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -103,12 +103,12 @@
       "asset": "references/asset-library/roster/infantry/russia-field.glb",
       "rig": 33,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "AntiTank",
       "faction": "Iran",
-      "depiction": "Iran support team: wind-streaked ochre, diagonal neck folds and slanted pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
+      "depiction": "Iran support team: wind-streaked ochre, long nape, diagonal neck folds and slanted pocket flaps, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
@@ -116,7 +116,7 @@
       "asset": "references/asset-library/roster/infantry/iran-field.glb",
       "rig": 34,
       "parts": 17,
-      "rest_triangles": 7933
+      "rest_triangles": 7929
     },
     {
       "kind": "Tank",
@@ -140,7 +140,7 @@
       "asset": "references/asset-library/roster/ground/rigs/workshop/t90.glb",
       "rig": 1,
       "parts": 30,
-      "rest_triangles": 17281
+      "rest_triangles": 17275
     },
     {
       "kind": "Tank",
@@ -152,7 +152,7 @@
       "asset": "references/asset-library/roster/ground/rigs/t72.glb",
       "rig": 2,
       "parts": 30,
-      "rest_triangles": 16445
+      "rest_triangles": 16301
     },
     {
       "kind": "Artillery",
@@ -165,7 +165,7 @@
       "asset": "references/asset-library/roster/ground/rigs/lys.glb",
       "rig": 3,
       "parts": 29,
-      "rest_triangles": 15971
+      "rest_triangles": 15897
     },
     {
       "kind": "Artillery",
@@ -177,7 +177,7 @@
       "asset": "references/asset-library/roster/ground/rigs/msta-olive.glb",
       "rig": 6,
       "parts": 28,
-      "rest_triangles": 7569
+      "rest_triangles": 7795
     },
     {
       "kind": "Artillery",
@@ -189,7 +189,7 @@
       "asset": "references/asset-library/roster/ground/rigs/msta.glb",
       "rig": 5,
       "parts": 28,
-      "rest_triangles": 7405
+      "rest_triangles": 7433
     },
     {
       "kind": "Artillery",
@@ -202,7 +202,7 @@
       "asset": "references/asset-library/roster/ground/rigs/lys-ochre.glb",
       "rig": 4,
       "parts": 29,
-      "rest_triangles": 15839
+      "rest_triangles": 16055
     },
     {
       "kind": "Recon",
@@ -310,7 +310,7 @@
       "asset": "references/asset-library/roster/drones/fpv-violet.glb",
       "rig": 27,
       "parts": 5,
-      "rest_triangles": 3924
+      "rest_triangles": 3996
     },
     {
       "kind": "FPV",
@@ -322,7 +322,7 @@
       "asset": "references/asset-library/roster/drones/fpv-ember.glb",
       "rig": 29,
       "parts": 5,
-      "rest_triangles": 3924
+      "rest_triangles": 3996
     },
     {
       "kind": "FPV",
@@ -334,7 +334,7 @@
       "asset": "references/asset-library/roster/drones/fpv-violet.glb",
       "rig": 28,
       "parts": 5,
-      "rest_triangles": 3924
+      "rest_triangles": 3996
     },
     {
       "kind": "FPV",
@@ -346,7 +346,7 @@
       "asset": "references/asset-library/roster/drones/fpv-ember.glb",
       "rig": 30,
       "parts": 5,
-      "rest_triangles": 3924
+      "rest_triangles": 3996
     },
     {
       "kind": "Plane",
@@ -358,7 +358,7 @@
       "asset": "references/asset-library/roster/aviation/falcon.glb",
       "rig": 11,
       "parts": 5,
-      "rest_triangles": 9436
+      "rest_triangles": 9580
     },
     {
       "kind": "Plane",
@@ -370,7 +370,7 @@
       "asset": "references/asset-library/roster/aviation/chengdu.glb",
       "rig": 12,
       "parts": 3,
-      "rest_triangles": 17712
+      "rest_triangles": 17952
     },
     {
       "kind": "Plane",
@@ -382,7 +382,7 @@
       "asset": "references/asset-library/roster/aviation/flanker.glb",
       "rig": 13,
       "parts": 3,
-      "rest_triangles": 13814
+      "rest_triangles": 14630
     },
     {
       "kind": "Plane",
@@ -394,7 +394,7 @@
       "asset": "references/asset-library/roster/aviation/phantom.glb",
       "rig": 14,
       "parts": 3,
-      "rest_triangles": 7416
+      "rest_triangles": 8088
     },
     {
       "kind": "Heli",
@@ -406,7 +406,7 @@
       "asset": "references/asset-library/roster/aviation/workshop/apache.glb",
       "rig": 15,
       "parts": 3,
-      "rest_triangles": 11364
+      "rest_triangles": 11700
     },
     {
       "kind": "Heli",
@@ -430,7 +430,7 @@
       "asset": "references/asset-library/roster/aviation/hind.glb",
       "rig": 17,
       "parts": 3,
-      "rest_triangles": 9210
+      "rest_triangles": 9546
     },
     {
       "kind": "Heli",
@@ -442,7 +442,7 @@
       "asset": "references/asset-library/roster/aviation/cobra.glb",
       "rig": 18,
       "parts": 3,
-      "rest_triangles": 13204
+      "rest_triangles": 13300
     },
     {
       "kind": "Jammer",
@@ -455,7 +455,7 @@
       "asset": "references/asset-library/roster/ground/rigs/humvee-signal.glb",
       "rig": 7,
       "parts": 6,
-      "rest_triangles": 8231
+      "rest_triangles": 8349
     },
     {
       "kind": "Jammer",
@@ -468,7 +468,7 @@
       "asset": "references/asset-library/roster/ground/rigs/komodo-signal.glb",
       "rig": 8,
       "parts": 6,
-      "rest_triangles": 9333
+      "rest_triangles": 9537
     },
     {
       "kind": "Jammer",
@@ -481,7 +481,7 @@
       "asset": "references/asset-library/roster/ground/rigs/ural-signal.glb",
       "rig": 9,
       "parts": 8,
-      "rest_triangles": 10579
+      "rest_triangles": 10889
     },
     {
       "kind": "Jammer",
@@ -494,7 +494,7 @@
       "asset": "references/asset-library/roster/ground/rigs/gaz-signal.glb",
       "rig": 10,
       "parts": 6,
-      "rest_triangles": 8879
+      "rest_triangles": 9165
     }
   ],
   "credits": {
@@ -1102,17 +1102,17 @@
     "references/asset-library/roster/drones/loiter-delta.glb": "a1c74dddc5a3d4d894c9b33e2a2b10cfcba37eb6decd4b26ee20a03b5988de91",
     "references/asset-library/roster/drones/fpv-violet.glb": "93c0936c76998ce87a6866b21453addf4ca4f2ec12fe9dd9a9a8a372294624b7",
     "references/asset-library/roster/drones/fpv-ember.glb": "807f1aba84d0c2ee3e41d97ba443481ce01a5092bca3ee9b2e533a57ca543117",
-    "references/asset-library/roster/infantry/rigs.json": "d1ea2f61a41a5cfb780ac767294cc79a02e544a2fb02f0e2aa26a0a8b91360ee",
+    "references/asset-library/roster/infantry/rigs.json": "42a3d993c5f829d0a40bd8d07043ddd1e26cf28d3ae38458324a0391f1806a93",
     "references/asset-library/roster/infantry/sources.json": "78f7a15a57d20d27444fd2b72dfb65862e57adcce4cd774cd5448337010cae8f",
-    "references/asset-library/roster/infantry/nato-field.glb": "8c7366f75c4b6797a975518db57a326a428f64270ee8e1f6c15fded4186b19f8",
-    "references/asset-library/roster/infantry/china-field.glb": "711b7e383a2393536a03bde4cd032c722481771255c7814c919455beca4b52a1",
-    "references/asset-library/roster/infantry/russia-field.glb": "14c0dcf93e80cffda820acf28a387fcc215d63e2e59e9a218231a0aaa6af5244",
-    "references/asset-library/roster/infantry/iran-field.glb": "e9a82ffa71aeec3797a69b03afa566aee3c0f5e7d6e7ae89f77f525217d5e7c1",
-    "references/asset-library/roster/infantry/field.receipt.json": "4b1767552580b3415ee1b53f4ecab23f53e37b28e5829a1780fb478464bc6249",
-    "tools/roster/infantry_cook.py": "5f2cf4684eec94c2e034c21da266ddc314d2226c5a5b6675973a3767fa920c1b",
-    "tools/roster/infantry_drape.py": "38f80c4bb86ec7d1657734e1d0c8216d86d9b2c564ac0b0058e8c24e6ad9717c",
-    "tools/roster/infantry_finish.py": "0401340c159c09a0cb14a5c6f8482e4e8c91b5401e8a93e7510c2399724532cd",
-    "tools/roster/ground_finish.py": "89251c34496d99cd2dcad46e62ae0ce8591aa99527e44ef3164facb62d7c3b8d",
-    "tools/roster/air_finish.py": "e1f61992d028d930f09f3ec7e0663ed8247b9e845536f250d8d23848333c8dbf"
+    "references/asset-library/roster/infantry/nato-field.glb": "4c64dc7d35c7676e559ab5b5f55c38efc373211fe1af3d39b1bc2986a1028d97",
+    "references/asset-library/roster/infantry/china-field.glb": "603d9d6301a6c04d461c8c8ad0658ba0c6eaa3c4fe72ad2c8afd52ae26555066",
+    "references/asset-library/roster/infantry/russia-field.glb": "31d1709e10f516dbe74a8f9c1593342bb614a0329cefc7a9cbaf1d68826dfa26",
+    "references/asset-library/roster/infantry/iran-field.glb": "b763eb907f3dfb9e4fbfe1e751c6d37de95e7346ba5cd38b140ee8b0199d64f1",
+    "references/asset-library/roster/infantry/field.receipt.json": "5255e3e57f340e98632352b6dcc76798fa76e9b47f9e7994a35f57209fc04a0e",
+    "tools/roster/infantry_cook.py": "5cb41601544f1e3e7b44074b7b6bbaf8db1dbabebd501a3c387c9ac60d576c87",
+    "tools/roster/infantry_drape.py": "556555e3218a18523a3dc5ab0b0cdc197baa5fd23373588b8052d2e670320f40",
+    "tools/roster/infantry_finish.py": "cfdf68f8710b0a68440bc5b8ea9427eb95c2fd9e2af4b1eab8accba0224c337e",
+    "tools/roster/ground_finish.py": "f29dd43a17bb87892c75ebb13a8454020954b62fdc05163cb841f1af62e95deb",
+    "tools/roster/air_finish.py": "9ffa83810ea910c26ab5816e283a8d1ca8e24f3ce445d74331de4034e6de4217"
   }
 }

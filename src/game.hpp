@@ -68,6 +68,11 @@ float figureSupportHeight(const World&,V2);
 // and its derivative in fixed-tick units. Kept with the pose, not the camera.
 struct VehicleFlex {
     V3 load{},rate{};
+    // A body can turn without its course turning, or reverse course at
+    // unchanged speed. Follow accepted velocity in world XZ, in units of
+    // one full stride, and keep its derivative across the tick boundary.
+    V2 velocity{},acceleration{};
+    float heave=0,heaveRate=0; // station-keeping trim, not world altitude
 };
 struct Pose {
     V2 pos{};

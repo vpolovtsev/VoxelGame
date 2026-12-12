@@ -655,6 +655,14 @@ void flightLine(){
         const float swept=advance(*spindle,start,end);
         need(std::abs(swept-advance(*spindle,other,later))>.005f,"formation propellers remained phase locked");
         need(std::abs(advance(*spindle,end,held))<.0001f,"drawing another actor wound the held rotor");
+        if(k==Kind::Heli){
+            // With five identical sweeps, one blade spacing per fixed tick
+            // looks like a stationary head even though the shaft turns.
+            const auto five=Faction::Russia;
+            const auto* rotor=joint(*rosterRig(k,five),J::Rotor);
+            auto a=sample(u,five,4),b=sample(u,five,4+SimulationStep);
+            need(std::abs(std::remainder(advance(*rotor,a,b),2*Pi/5))>.06f,"five-blade silhouette froze at fixed-tick cadence");
+        }
         if(k==Kind::FPV)for(const auto& m:rig.mounts)if(m.joint==J::Rotor&&m.side!=spindle->side&&m.axis.y==spindle->axis.y)
             need(std::abs(swept-advance(m,start,end))>.005f,"diagonal quad rotors remained phase locked");
     }
@@ -680,6 +688,14 @@ void halfTickResponse(Game& g){
     const V3 nearNose=nose(8),farNose=nose(1200);
     need(nearNose.y>.001f&&len(nearNose-farNose)<.0001f,"legal large-map stride reset the aircraft attitude");
 
+    // After a reversal cancels the velocity spring the unsigned drive
+    // envelope can still be decaying. It must not pitch a stopped nose down.
+    for(auto kind:{Kind::FPV,Kind::Heli}){
+        Unit stopped;stopped.kind=kind;stopped.y=stopped.previous.y=10;
+        stopped.previous.driveBlend=.011f;stopped.driveBlend=.0069f;
+        need(std::abs(rotate(body(stopped),{0,0,1}).y)<.0001f,"settled rotorcraft nodded forward again after braking");
+    }
+
     // Remove support beneath the centre, but not beneath either tire path.
     // The same straight passage should put the cab at the same height and pitch.
     Unit u;u.kind=Kind::Jammer;u.pos={36.0625f,70.0625f};
@@ -702,13 +718,22 @@ void halfTickResponse(Game& g){
 void steeredContact(Game& g,Unit& u){
     const auto f=g.players[u.owner].faction;
     const auto& rig=*rosterRig(u.kind,f);
-    auto draw=[&](){
-        std::vector<Part> parts;vehicleParts(g.world,u,g.pose(u),f,0,g.presentationTime(),parts);
+    auto draw=[&](const Pose& pose){
+        std::vector<Part> parts;vehicleParts(g.world,u,pose,f,0,g.presentationTime(),parts);
         return parts;
     };
     // Sample either side of midtick. Follow an actual bottom point on the
     // rolling tire, not the projected centre velocity or an odometer field.
-    const auto before=draw();g.step(.01f);const auto after=draw();
+    const auto before=draw(g.pose(u));g.step(.01f);
+    const auto pose=g.pose(u);const auto after=draw(pose);
+    const auto* cab=joint(rig,J::Body);
+    // The tires have already pressed ruts into the clay. Isolate the
+    // departure load from the grade and engine vibration at this same pose.
+    Pose coast=pose;coast.flex={};coast.turnBlend=0;
+    const auto level=draw(coast);
+    auto up=[&](const auto& parts){return rotate(*part(parts,cab->mesh),{0,1,0});};
+    const auto lean=up(after)-up(level);
+    need(lean.x<-.022f&&std::abs(lean.z)<.015f,"a sideways departure loaded the rear springs instead of the outside tires");
     bool inside=false;
     for(const auto& m:rig.mounts)if(m.joint==J::Steer){
         const auto& a=*part(before,m.mesh);const auto& b=*part(after,m.mesh);
@@ -726,10 +751,11 @@ void steeredContact(Game& g,Unit& u){
 
 void acceptedMotion(std::ostream& out){
     Game g;Config cfg;cfg.side=1;cfg.faction=Faction::China;cfg.climate=Climate::Clear;
-    // Keep both HQs on their live stamps: this yard needs no restored lanes
-    // over the opening pads, and integrity is checked during the manoeuvre.
-    g.world.reset(96);g.world.fillTerrain(std::vector<Tile>(96*96,{2,Mat::Clay}));g.world.freezeSurvey();
-    g.deploy(cfg,{"Vehicle yard",{{48,80},{48,16}}});
+    // Keep both HQs on live stamps, but separate the starts far enough
+    // that the advancing opponent cannot interrupt the whole flight line.
+    constexpr int edge=160;
+    g.world.reset(edge);g.world.fillTerrain(std::vector<Tile>(edge*edge,{2,Mat::Clay}));g.world.freezeSurvey();
+    g.deploy(cfg,{"Vehicle yard",{{48,80},{144,16}}});
     g.players[1].credits=0;
     auto it=std::find_if(g.units.begin(),g.units.end(),[](const auto& u){return u.owner==0&&u.kind==Kind::Tank;});
     need(it!=g.units.end(),"yard has no vehicle");auto& u=*it;u.pos=u.goal={43,74};u.y=2;u.yaw=u.turret=0;
@@ -810,6 +836,49 @@ void acceptedMotion(std::ostream& out){
     u.pos=u.goal={39,70};u.y=2;u.previous={u.pos,u.y};
     order(Action::Move,{4,0});g.step(.095f); // 50 ms carry + 95 ms: 45% through the first stride
     steeredContact(g,u);
+    // The front tire test leaves 55 ms of carry. Start each flight at a
+    // boundary, then sample *displayed* axes inside the accepted strides.
+    g.step(.045f);
+    for(Kind kind:{Kind::Heli,Kind::FPV,Kind::Recon,Kind::Loiter}){
+        u=Unit{};u.id=id;u.kind=kind;u.hp=spec(kind).hp;
+        const V2 pad{39,70};const float height=kind==Kind::Heli?10.f:kind==Kind::FPV?7.f:9.f;
+        u.pos=u.goal=pad;u.y=height;u.previous={pad,height};
+        const auto f=g.players[u.owner].faction;
+        const auto& kit=*rosterRig(kind,f);const auto* shell=joint(kit,J::Body);
+        auto draw=[&](){
+            need(g.unit(id)==&u&&u.kind==kind,"motion yard lost the staged aircraft");
+            std::vector<Part> parts;
+            vehicleParts(g.world,u,g.pose(u),f,0,g.presentationTime(),parts);
+            const auto* p=part(parts,shell->mesh);need(p,"missing airborne body");
+            return *p;
+        };
+        const auto centre=(kit.lo+kit.hi)*.5f;
+        auto anchor=[&](){return placed(draw(),*shell,centre)-centre;};
+        order(Action::Stop,{});g.step(1.1f);
+        float low=1.e5f,high=-1.e5f;
+        for(int i=0;i<12;++i){
+            g.step(.2f);const V3 held=anchor();
+            low=std::min(low,held.y);high=std::max(high,held.y);
+            need(len(xz(held)-pad)<.0001f&&len(u.pos-pad)==0&&u.y==height,
+                 "station keeping moved the route or circled a held position");
+            g.step(0);need(len(anchor()-held)<.00001f,"paused altitude correction advanced");
+        }
+        need(high-low>.002f&&high-low<.065f,"held craft froze in space or bounced beyond a trim correction");
+        if(kind==Kind::Recon||kind==Kind::Loiter)continue;
+        auto lean=[&](){return rotate(draw(),{0,1,0});};
+        order(Action::Move,{12,0});g.step(.15f);const auto side=lean();
+        need(side.x>.055f&&std::abs(side.z)<.018f,"side departure leaned toward the nose before it had turned");
+        order(Action::Stop,{});g.step(.30f);
+        need(lean().x<-.012f,"braking lost the sideways course while yaw was still catching up");
+        order(Action::Move,{0,12});g.step(.8f);
+        need(lean().z>.10f,"airframe did not settle into forward flight");
+        order(Action::Move,{0,-12});g.step(.1498f);
+        const auto reverse=lean();
+        need(reverse.z<-.11f,"equal-speed reversal kept the old forward trim");
+        g.step(.0004f);
+        need(len(lean()-reverse)<.008f,"lean jumped across the first reversing tick");
+        g.step(.0998f);
+    }
     out<<"  Accepted tread distances (L/R): straight "<<straight.x<<"/"<<straight.z<<", right "<<right.x<<"/"<<right.z
        <<", left "<<left.x<<"/"<<left.z<<"; bridge rejection and pause held.\n";
 }

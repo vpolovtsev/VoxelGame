@@ -181,7 +181,12 @@ constexpr float driveFollow=tick/(.17f+tick),riseRate=7.f,sinkRate=4.f;
 // Implicit midpoint gives a mean velocity; integrating the linear velocity
 // through the interval keeps both the pose and its rate continuous at t=1.
 // The next snapshot carries that endpoint, including while off screen.
-VehicleFlex vehicleFlex(const Unit& u,float t){
+template<class T>void followLoad(T position,T rate,T target,float w,float t,T& value,T& derivative){
+ const T mean=(rate+(target-position)*(.5f*w*w))*(1.f/(1.f+w*(.72f+.25f*w)));
+ const T change=(mean-rate)*t;
+ value=position+(rate+change)*t;derivative=rate+change*2.f;
+}
+VehicleFlex vehicleFlex(const Unit& u,float t,unsigned frame){
  const auto& p=u.previous;const auto& start=p.flex;
  if(squad(u.kind)||t==0)return start;
  const auto& s=spec(u.kind);
@@ -196,11 +201,26 @@ VehicleFlex vehicleFlex(const Unit& u,float t){
  const V3 target{u.turnBlend*u.driveBlend,
                  s.airborne?dy/lift:std::clamp(rise/Pitch,-1.f,1.f),
                  (u.driveBlend-p.driveBlend)/driveFollow};
- if(dot(target,target)==0&&dot(start.load,start.load)+dot(start.rate,start.rate)<1.e-8f)return {};
+ VehicleFlex sample;
  const float w=tick*(s.airborne?11.f:s.tracked?13.f:15.f);
- const V3 mean=(start.rate+(target-start.load)*(.5f*w*w))*(1.f/(1.f+w*(.72f+.25f*w)));
- const V3 change=(mean-start.rate)*t;
- return {start.load+(start.rate+change)*t,start.rate+change*2.f};
+ if(dot(target,target)>0||dot(start.load,start.load)+dot(start.rate,start.rate)>=1.e-8f)
+  followLoad(start.load,start.rate,target,w,t,sample.load,sample.rate);
+ const V2 step=u.pos-p.pos;
+ if(step.x||step.z||dot(start.velocity,start.velocity)+dot(start.acceleration,start.acceleration)>=1.e-8f)
+  followLoad(start.velocity,start.acceleration,step*(1.f/(tick*s.speed)),w,t,sample.velocity,sample.acceleration);
+ if(frame&&s.airborne&&u.kind!=Kind::Plane&&
+    (u.driveBlend<.999f||std::abs(start.heave)+std::abs(start.heaveRate)>.0001f)){
+  // A hovering craft makes small, irregular height corrections. Change the
+  // pressure on the spring, never the pose itself, at staggered fixed ticks.
+  // The setpoint fades on departure; a passing camera cannot restart it.
+  const unsigned interval=u.kind==Kind::FPV?4u:u.kind==Kind::Heli?8u:11u;
+  uint32_t n=(frame+u.id%interval)/interval+u.id*0x9e3779b9u;
+  n^=n>>16;n*=0x7feb352du;n^=n>>15;n*=0x846ca68bu;n^=n>>16;
+  const float rest=1-u.driveBlend;
+  const float hold=rest*rest*float(n>>8)*(1.f/16777216.f);
+  followLoad(start.heave,start.heaveRate,hold,3.6f/interval,t,sample.heave,sample.heaveRate);
+ }
+ return sample;
 }
 // The centre traverses a chord while its local forward rotates uniformly.
 // Integrate only rolling motion, then add each fitted rail's signed turn arc.
@@ -212,7 +232,7 @@ V2 treadBiasStep(Kind k,Faction f,V2 chord,float distance,float yaw,float sweep)
  const auto& rail=(k==Kind::Tank?tankPatch:k==Kind::Jammer?tirePatch:artilleryPatch)[int(f)];
  return {slip-rail.left*sweep,slip-rail.right*sweep};
 }
-Pose snapshot(const Unit& u){return {u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive,vehicleFlex(u,1.f),u.steerBias(1.f)};}
+Pose snapshot(const Unit& u,unsigned frame=0){return {u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive,vehicleFlex(u,1.f,frame),u.steerBias(1.f)};}
 }
 const std::vector<uint16_t>& Game::visionMask()const{return impl->fog;}
 float Game::presentationTime()const{
@@ -235,7 +255,7 @@ Pose Game::pose(const Unit& u)const {
          p.travelPhase+(u.travelPhase-p.travelPhase)*t,p.cover+(u.cover-p.cover)*t,
          p.driveBlend+(u.driveBlend-p.driveBlend)*t,p.turnBlend+(u.turnBlend-p.turnBlend)*t,angle(p.secondaryYaw,u.secondaryYaw),
          p.secondaryPitch+(u.secondaryPitch-p.secondaryPitch)*t,
-         bias,p.discDrive+(u.discDrive-p.discDrive)*t,vehicleFlex(u,t),u.steerBias(t)};
+         bias,p.discDrive+(u.discDrive-p.discDrive)*t,vehicleFlex(u,t,impl->frame),u.steerBias(t)};
 }
 bool Game::presentVisible(int viewer,const Unit& u,const Pose& display)const{
  return players[u.owner].team==players[viewer].team || (visibleTo(viewer,u.pos) && visibleTo(viewer,display.pos));
@@ -308,7 +328,7 @@ void Game::step(float dt){
  impl->remainder+=dt;
  while(impl->remainder+1.e-7>=SimulationPeriod&&status==Status::Running){
   impl->remainder-=SimulationPeriod;
-  for(size_t i=0;i<units.size();++i){auto& u=units[i];u.previous=snapshot(u);if(squad(u.kind))impl->prepareMembers(*this,u,impl->controls[i]);}
+  for(size_t i=0;i<units.size();++i){auto& u=units[i];u.previous=snapshot(u,impl->frame);if(squad(u.kind))impl->prepareMembers(*this,u,impl->controls[i]);}
   impl->advance(*this);
  }
 }

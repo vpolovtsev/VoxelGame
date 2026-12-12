@@ -1,6 +1,6 @@
 """Relief cuts in the Mercenaries donor's rest pose. All lengths are garment units."""
 import numpy as np
-from infantry_finish import clamp, facing, unit
+from infantry_finish import INLAY, clamp, facing, unit
 
 
 # The donor already has separate, matching outlines here. Cutting through the
@@ -34,13 +34,31 @@ def unpick(tris,boxes):
     return panel,tris[~keep],edges
 
 
-def lining(edges,tip,axis,roll=False):
-    """Turn a panel under into its neighbour; use the panel's own edge dye.
-    A recessed lining can be shallow. Round the exposed shoulder and neck."""
+def inlay(edges,center,normal):
+    """Cut an unbroken facing across a moving seam. Project both sides into
+    the same cloth offcut; the original UVs run around several disjoint islands."""
+    tangent = unit(np.cross(normal,[0,0,1]))
+    plane = np.stack((tangent,np.cross(normal,tangent)),axis=1)
+    uv = (edges[:,:,:3]-center)@plane
+    edges[:,:,6:] = INLAY+uv*((26/1024)/np.abs(uv).max())
+
+
+def lining(edges,tip,axis,roll=False,cloth=False):
+    """Turn a panel under into its neighbour. The outward normals on a donor
+    sleeve face *away* from its cut end. Reusing them flips the cap triangles
+    under backface culling, exposing the inside when the shoulder rolls."""
     axis = unit(axis)
+    rim = edges.copy()
+    delta = rim[:,:,:3]-tip
+    radial = delta-(delta@axis)[:,:,None]*axis
+    radial /= np.maximum(np.linalg.norm(radial,axis=2,keepdims=True),.05)
+    rim[:,:,3:6] = axis+radial*(1.48 if roll else .57)
+    if cloth:
+        inlay(rim,tip,axis)
     out = []
-    for a,b in edges:
-        c = np.array([*tip,*axis,*((a[6:]+b[6:])*.5)])
+    for a,b in rim:
+        uv = INLAY if cloth else (a[6:]+b[6:])*.5
+        c = np.array([*tip,*axis,*uv])
         if roll:
             d,e = .69*a+.31*c,.69*b+.31*c
             d[:3] += .081*axis
@@ -49,6 +67,19 @@ def lining(edges,tip,axis,roll=False):
         else:
             out.append((a,b,c))
     return facing(out)
+
+
+def armscye(upper,side):
+    """Tuck the two square underarm corners into the fixed yoke. Round the
+    sleeve and its return together, well inside the shoulder label seat."""
+    p,n = upper[:,:,:3],upper[:,:,3:6]
+    offset = p[:,:,1:3]-[7.11,.006]
+    radius = np.maximum(np.linalg.norm(offset,axis=2),.05)
+    free = clamp((1.119-side*p[:,:,0])*7)*clamp((radius-.25)*4)
+    direction = offset/radius[:,:,None]
+    p[:,:,1:3] -= (.58*free*np.maximum(radius-.502,0))[:,:,None]*direction
+    n[:,:,0] += free*(-.47*side-n[:,:,0])
+    n[:,:,1:3] += free[:,:,None]*(direction-n[:,:,1:3])
 
 
 def _sleeve_cap(tris,side):

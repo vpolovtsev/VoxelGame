@@ -111,7 +111,7 @@ def _texels(s):
 def _coachwork(page,panels,kit,parts,nodes):
     # Sample the actual fitted trim, including the backs of the baggage and
     # the long skirt returns. No projected shadow, decals or extra faces.
-    q=np.concatenate([p for p,_ in kit.patches])
+    q=np.concatenate([p for p,_,_ in kit.patches])
     w,h=np.ceil(np.linalg.norm(q[:,[1,3]]-q[:,:1],axis=2)/.022).astype(int).T+1
     n=w*h
     k=np.repeat(np.arange(len(q)),n)
@@ -271,6 +271,11 @@ def _trimmings(page,name):
     cloth=_grain(h,w)*.7+18*fold*np.exp(-crease*9)-37*np.exp(-crease*26)
     cloth-=10+14*np.cos(t)+21*np.exp(-((edge-.044)*68)**2)
     cloth+=10*np.cos(9*t+u*48)*np.exp(-abs(edge)*15)
+    # The lap turns under on the exposed face of a folded cover. A raised
+    # cord and a worn stitch line flank the shadow just under the overlap.
+    lap=v-.682-.018*np.sin(13*u+1.3)+.037*np.exp(-crease*18)
+    cloth+=19*np.exp(-((lap+.037)*38)**2)-42*np.exp(-(lap*39)**2)
+    cloth+=np.exp(-((lap+.073)*65)**2)*(10+12*np.cos(220*u))
     p,d=(a[y:y+h,x:x+w] for a in page)
     p[:,:,:3]=_byte(cloth[:,:,None]+canvas)
     p[:,:,3]=_byte(222-cloth*.7)
@@ -283,6 +288,21 @@ def _trimmings(page,name):
     v,u=np.mgrid[:16,:16].astype(np.float32)-7.5
     r=np.hypot(u,v)
     _relief(cap,normal,13+17*np.sin(r*2.8+np.arctan2(v,u))-25*np.exp(-(r/2)**2))
+    # Webbing and ash slats use the existing strap and chalk cells. Leave
+    # their centre samples intact for plain trim; keep even the far ends
+    # of a slat within the two mip-3 texel centres.
+    cx,cy=uv['strap']
+    p,d=(a[cy-8:cy+8,cx-8:cx+8] for a in page)
+    seam=np.exp(-((abs(u)-2.6)*1.6)**2)
+    _relief(p,d,seam*(39+19*np.cos(v*2.2))-15*np.exp(-((abs(u)-3.9)*2)**2))
+    uv['binding']=[cx,cy]+np.array([[-3.8,-3.8],[-3.8,3.8],[3.8,3.8],[3.8,-3.8]])
+    cx,cy=uv['chalk']
+    p,d=(a[cy-8:cy+8,cx-8:cx+8] for a in page)
+    grain=10*np.sin(v*3.1+.6*np.cos(u*.8))+5*np.sin(5*v+.3*u)
+    board=(abs(u)>1)|(abs(v)>1)
+    p[board,:3]=_byte([174,137,88]+grain[board,None])
+    _relief(p,d,np.where(board,grain-58*np.exp(-((abs(v)-4)*1.4)**2),0))
+    uv['ash']=[cx,cy]+np.array([[-3.8,-3.8],[-3.8,3.8],[3.8,3.8],[3.8,-3.8]])
     # The pressed case and skirt enamel share one die, with a grimy lower
     # return and a rubbed perimeter rather than a uniform bright outline.
     cx,cy=uv['case']
@@ -319,19 +339,32 @@ class _Trim:
         if side:frame=np.array([[0,0,-side],[0,1,0],[side,0,0]])@frame
         return _Trim(self.uv,self.patches,point@self.basis+self.center,frame@self.basis)
 
-    def panels(self,points,material):
+    def panels(self,points,material,*,rounds=False):
         p=np.asarray(points).reshape(-1,4,3)@self.basis+self.center
         uv=self.uv[material] if isinstance(material,str) else material
-        self.patches.append((p,np.broadcast_to(uv,p.shape[:2]+(2,))))
+        self.patches.append((p,np.broadcast_to(uv,p.shape[:2]+(2,)),rounds))
 
     def box(self,center,size,material):
         self.panels(_BOX*size+center,material)
 
     def surface(self,body):
-        p,uv=(np.concatenate(a) for a in zip(*self.patches))
+        p=np.concatenate([q for q,_,_ in self.patches])
+        uv=np.concatenate([t for _,t,_ in self.patches])
         n=np.cross(p[:,1]-p[:,0],p[:,3]-p[:,0]);n/=np.linalg.norm(n,axis=1)[:,None]
+        normals=np.repeat(n[:,None],4,axis=1)
+        # Soften the round of a bedroll but not the corded ends or cinches.
+        # The eight panels of each course share light, not vertices or UVs.
+        start=0
+        for q,_,rounds in self.patches:
+            end=start+len(q)
+            if rounds:
+                arc=n[start:end].reshape(-1,8,3)
+                edge=arc+np.roll(arc,1,axis=1)
+                edge/=np.linalg.norm(edge,axis=2,keepdims=True)
+                normals[start:end]=edge[:,(np.arange(8)[:,None]+[0,1,1,0])%8].reshape(-1,4,3)
+            start=end
         faces=(np.arange(len(p))[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3)
-        return Surface(p.reshape(-1,3),np.repeat(n,4,axis=0),uv.reshape(-1,2)/EDGE,faces,body.material,body.node)
+        return Surface(p.reshape(-1,3),normals.reshape(-1,3),uv.reshape(-1,2)/EDGE,faces,body.material,body.node)
 
     def band(self,left,right,material):
         self.panels(np.stack([left,np.roll(left,-1,0),np.roll(right,-1,0),right],1),material)
@@ -413,26 +446,72 @@ class _Trim:
         self.box((0,h+.0008,0),(w*.23,.003,d*.24),'shadow')
         self.box((0,h+.004,0),(w*.18,.005,d*.09),'steel')
 
+    def _wrap(self,rings,u,cap,*,rounds=False,closed=True):
+        # Same cutting pattern as the cloth chart, with two actual bands
+        # replacing the compressed strips. No coplanar strap overlays.
+        self.panels(rings[0,_CAP][:,::-1],cap[_CAP][:,::-1])
+        self.panels(rings[-1,_CAP],cap[_CAP])
+        i=np.arange(len(u)-1)[:,None,None]+[0,0,1,1]
+        j=np.arange(8 if closed else 7)[:,None]+[0,1,1,0]
+        origin,scale=self.uv['linen']
+        uv=np.empty((len(u)-1,len(j),4,2))
+        uv[:,:,:,0]=u[i];uv[:,:,:,1]=j/8
+        uv*=scale;uv+=origin
+        uv[(u[:-1]==.20)|(u[:-1]==.74)]=self.uv['binding']
+        self.panels(rings[i,j%8],uv.reshape(-1,4,2),rounds=rounds)
+
+    def quilt(self,w,h,d,drop=0):
+        # Folded waterproof: turned rear edge, stuffed crown, projecting
+        # lap and tucked-under hem. The lip hangs past the bearer if there
+        # is room, otherwise the bottom is buried in the fitted seat.
+        profile=np.array([[0,-.45],[.62,-.5],[.91,-.37],[1,.23],
+                          [.80,.45],[.42,.514],[.12,.493],[0,.41]])
+        u=np.array([0,.20,.26,.53,.74,.80,1])
+        fullness=np.array([.94,.78,.78,1,.83,.83,.88])[:,None]
+        y,z=profile.T
+        rings=np.empty((len(u),8,3))
+        rings[:,:,0]=w*(u[:,None]-.5+.017*z*np.sin(9*u[:,None]))
+        rings[:,:,1]=h*fullness*y-drop*np.array([0,0,0,0,0,.38,1,1])
+        rings[:,:,2]=d*z*(.79+.21*fullness)
+        origin,scale=self.uv['linen']
+        cap=origin+scale*np.column_stack((.5+.72*z,.11+.62*y))
+        self._wrap(rings,u,cap,closed=drop>0)
+
     def roll(self,w,h,d):
         # Gathered ends and recessed straps follow the actual silhouette.
         t=np.arange(-4,4)*np.pi/4
-        prev=None
-        origin,scale=self.uv['linen']
         cap=self.uv['welt']+3.9*np.column_stack((np.cos(t),np.sin(t)))
-        for u,r in ((0,.76),(.05,.96),(.15,1.03),(.20,.88),(.26,.88),(.32,1),(.56,1.05),
-                    (.69,1),(.74,.88),(.80,.88),(.87,1.04),(.96,.98),(1,.79)):
-            y=np.cos(t)*r;z=np.sin(t)*r
-            ring=np.column_stack([w*(u-.5)+.004*y*np.sin(11*u), h*(.46+.48*y), d*.5*z])
-            if prev is None:self.panels(ring[_CAP][:,::-1],cap[_CAP][:,::-1])
-            else:
-                v=np.arange(8)/8
-                uv=np.empty((8,4,2));uv[:,:,0]=[start,start,u,u];uv[:,:,1]=v[:,None]+[0,.125,.125,0]
-                self.band(prev,ring,'strap' if u in (.26,.80) else origin+scale*uv)
-            prev=ring;start=u
-        self.panels(ring[_CAP],cap[_CAP])
+        u=np.array([0,.05,.15,.20,.26,.32,.56,.69,.74,.80,.87,.96,1])
+        r=np.array([.76,.96,1.03,.88,.88,1,1.05,1,.88,.88,1.04,.98,.79])[:,None]
+        y=np.cos(t)*r;z=np.sin(t)*r
+        x=w*(u[:,None]-.5)+.004*y*np.sin(11*u[:,None])
+        rings=np.stack((x,h*(.46+.48*y),d*.5*z),-1)
+        self._wrap(rings,u,cap,rounds=True)
         for side in (-1,1):
             self.box((side*w*.27,h*.89,0),(w*.083,h*.07,d*.20),'brass')
             self.box((side*w*.27,h*.935,0),(w*.045,h*.025,d*.12),'strap')
+
+    def slats(self,w,h,d):
+        # The four boards close the top of the crate. The iron bands
+        # continue over the ends and all the way down to the bearer.
+        self.panels(_BOX[:5]*[w,h,d]+[0,h*.5,0],'strap')
+        for z in (-.375,-.125,.125,.375):
+            self.panels(_BOX[5]*[w,0,d*.25]+[0,h,z*d],'ash')
+        for s in (-1,1):
+            self.box((0,h*.45,s*d*.49),(w*.98,h*.67,d*.07),'welt')
+            self.box((s*w*.36,h*.52,0),(w*.067,h*1.06,d*1.09),'steel')
+            self.box((s*w*.36,h*.58,d*.551),(w*.05,h*.28,d*.034),'brass')
+
+    def peak(self,w,d):
+        # Folded rain visor. Wrap the leading edge back underneath; the
+        # short end cheeks meet the window pillars, not the glass.
+        a=w*.5
+        left=np.array([[-a,0,0],[-.93*a,-.21*d,d],[-.93*a,-.32*d,d],
+                       [-a,-.38*d,0]])
+        right=left*[-1,1,1]
+        self.panels([left[::-1],right],'case')
+        for i,material in enumerate(('case','lip','shadow')):
+            self.panels([left[i],left[i+1],right[i+1],right[i]],material)
 
     def step(self,length):
         for side in (-1,1):
@@ -643,7 +722,13 @@ def _skirt(kit,name):
             panel.band(ring-[0,0,.006],inset,'rubber')
             uv=panel.uv['case']+inset[:,:2]*[5/w,12/h]
             panel.panels(inset[_CAP],uv[_CAP])
-            panel.box((0,.31*h,.009),(pitch*.78,.007,.008),'lip')
+            # Press the ridge into the panel instead of six box faces per
+            # lip. This pays for the folded cover on the busiest assembly.
+            rib=np.array([[-w*.78,.31*h-.005,.009],[-w*.75,.31*h,.013],
+                          [-w*.78,.31*h+.005,.009]])
+            far=rib*[-1,1,1]
+            panel.panels([rib[0],far[0],far[1],rib[1]],'case')
+            panel.panels([rib[1],far[1],far[2],rib[2]],'lip')
 
 
 def _scan_nose(kit,body,desert):
@@ -677,6 +762,8 @@ def _touring(page,kit,name,body):
         _grade(page,(0,0,368,368),(40,49,33),(153,151,113),strength=.39,wear=.66,metal=36)
         kit.at((.438,.389,-.680),1,.025).roll(.266,.082,.131)
         kit.at((-.437,.389,-.687),-1,.025).case(.244,.071,.144)
+        # Seat the blanket along the unmarked sloping shoulder.
+        kit.at((-.431,.315,.736),rise=-.184).at((0,0,0),-1).quilt(.386,.083,.196)
         for s in (-1,1):
             kit.box((s*.534,.316,-.03),(.019,.016,1.38),'rubber')
             for z in (-.57,-.08,.42):kit.box((s*.543,.312,z),(.01,.032,.048),'steel')
@@ -686,6 +773,7 @@ def _touring(page,kit,name,body):
         _grade(page,(0,0,400,400),(24,29,26),(156,151,126),strength=.26,wear=.88)
         kit.at((.350,.365,-.635),1,.055).case(.178,.073,.151)
         kit.at((-.348,.365,-.634),-1,.055).roll(.195,.088,.137)
+        kit.at((.354,.358,.737),rise=-.087).at((0,0,0),1).slats(.302,.069,.144)
     elif name=='t72':
         for rect in ((0,0,296,296),(296,0,216,216)):
             _grade(page,rect,(30,27,22),(171,141,101),strength=.91,wear=1.38)
@@ -697,7 +785,8 @@ def _touring(page,kit,name,body):
                 p.box((0,0,0),(.398,.026,.014),'case')
                 p.box((0,.014,.006),(.39,.007,.009),'lip')
                 p.box((-.162,0,.008),(.029,.052,.013),'steel')
-            kit.at((s*.395,.360,.639),s,-.126).case(.261,.054,.126)
+        kit.at((-.395,.360,.639),rise=-.126).at((0,0,0),-1).case(.261,.054,.126)
+        kit.at((.434,.354,.667),rise=-.13).at((0,0,0),1).quilt(.347,.081,.19,.058)
     elif name in ('lys','lys-ochre'):
         desert=name=='lys-ochre'
         shade,sun=((42,30,26),(194,156,105)) if desert else ((24,35,35),(132,151,146))
@@ -710,15 +799,20 @@ def _touring(page,kit,name,body):
             k.box((0,0,.009),(1.2,.025,.071),'steel')
             k.box((0,.109,.009),(1.2,.013,.017),'lip')
             if desert:
+                # Long double stow: folded fly below, bedroll above. The
+                # outer hem clears the scan's rolling artwork.
+                k.at((0,-.044,.058)).quilt(1.09,.086,.064,.018)
                 k.at((0,.009,.045)).roll(.763,.106,.099)
                 for end in (-1,1):k.box((end*.515,.036,.024),(.018,.076,.035),'brass')
             else:
-                for x in (-.31,.19):k.at((x,.009,.037)).case(.356,.108,.079)
+                k.at((s*.32,.009,.037)).case(.454,.108,.079)
+                k.at((-s*.216,.009,.037)).slats(.478,.092,.067)
         if desert:
             kit.at((-.275,.556,.575),-1).case(.302,.092,.195)
             kit.at((.345,.454,.732),1,-.262).roll(.247,.106,.137)
         else:
             kit.at((.31,.467,.680),1,-.267).roll(.36,.117,.182)
+            kit.at((-.216,.444,.915),rise=-.425).slats(.403,.063,.115)
     else:
         jade=name=='msta-olive'
         shade,sun=((52,75,63),(116,144,106)) if jade else ((33,34,29),(166,151,120))
@@ -730,11 +824,18 @@ def _touring(page,kit,name,body):
                 for i in (-1,1):
                     p.box((i*.119,.107,0),(.012,.005,.133),'chalk')
                 kit.at((s*.48,.311,-.22),s).step(.535)
+                kit.at((s*.502,.321,-.233),s).quilt(.418,.078,.083,.019)
             else:
                 p.roll(.373,.116,.15)
                 kit.box((s*.487,.297,-.12),(.02,.026,1.44),'rubber')
                 for z in (-.73,-.21,.31):kit.box((s*.496,.30,z),(.014,.044,.045),'brass')
-        if jade:kit.at((0,.381,-.94)).roll(.435,.083,.108)
+        if jade:
+            kit.at((0,.381,-.94)).roll(.435,.083,.108)
+            kit.at((0,.315,.825),rise=-.34).slats(.418,.058,.165)
+        else:
+            # Broad low cover over the rear return, hanging down rather
+            # than building up into the swept space above the deck.
+            kit.at((0,.373,-.953)).reverse().quilt(.514,.035,.142,.108)
 
 
 def _glass(page,body,material):
@@ -885,6 +986,7 @@ def _light_truck(page,kit,body):
     nose.at((0,.229,.714)).bumper(.682,.073,.084)
     nose.at((0,.308,.682)).grille(.242,.063,9)
     nose.at((0,.222,-.737)).reverse().bumper(.663,.064,.069)
+    nose.at((0,.579,.208)).peak(.633,.087)
     _flaps(nose,.301,.176,-.696,.118)
     for s in (-1,1):
         nose.at((s*.16,.31,.684)).lamp(.034)
@@ -911,6 +1013,8 @@ def _light_truck(page,kit,body):
     boot.rack(.472,.289)
     boot.at((-.074,.017,0)).case(.265,.097,.207)
     boot.at((.136,.016,0),1).roll(.225,.109,.119)
+    # The folded tent covers the tailboard, below the sloped rack.
+    kit.at((mid,.48,-.667),rise=.27).reverse().quilt(.536,.08,.135,.098)
     return (panel,)
 
 
@@ -959,6 +1063,18 @@ def _panel_truck(page,kit,body):
     kit.at((0,.714,-.623)).rack(.56,.311)
     kit.at((-.12,.73,-.625),-1).case(.245,.106,.221)
     kit.at((.126,.73,-.624),1).roll(.264,.128,.179)
+    # Retracted awning laced to the kerbside gutter and a short roof
+    # ladder fitted between the rear hinge straps and the door pulls.
+    kit.at((.326,.696,-.224),1).quilt(.945,.096,.097,.04)
+    # Pull and hinge leave x=.0665.. .1675. Leave .007 clear either
+    # side of the stiles and turn both ends into the rear rack bearer.
+    ladder=kit.at((.117,.31,-.824)).reverse()
+    half_span=.037
+    for x in (-half_span,half_span):
+        ladder.box((x,.194,0),(.013,.397,.018),'steel')
+        ladder.bar((x,.39,0),(x,.411,-.083),.012,'steel')
+    for y in (.04,.148,.256,.364):
+        ladder.box((0,y,0),(2*half_span+.006,.014,.013),'lip')
     for s in (-1,1):
         kit.at((s*.282,.426,.794),rise=.4).lamp(.037)
         kit.at((s*.333,.427,.793),rise=.4).lamp(.016,'indicator')
@@ -1049,6 +1165,22 @@ def _long_truck(page,kit,body):
     kit.at((0,.665,.342)).rack(.387,.19)
     kit.box((0,.676,.335),(.378,.014,.035),'steel')
     kit.at((0,.68,.335)).roll(.334,.109,.133)
+    kit.at((0,.659,.419)).peak(.447,.085)
+    # Lace the skirt back to the existing bed clips. Each pair of tapes
+    # rises over the belly of its own bay, from clip to sewn tab and back.
+    for a,b in zip(ties,ties[1:]):
+        path=np.array([[-.5,0,.005],[-.24,.041,.009],[0,.102,.015]])*[b-a,1,1]
+        left=path-[.007,0,0];right=path+[.007,0,0]
+        tape=np.stack((left[:-1],right[:-1],right[1:],left[1:]),1)
+        pair=np.stack((tape,tape[:,::-1]*[-1,1,1]))
+        for s in (-1,1):
+            bay=kit.at((s*.319,.444,(a+b)*.5+.008),s)
+            bay.panels(pair,'welt')
+            bay.box((0,.101,.011),(.041,.041,.011),'strap')
+            bay.box((0,.104,.017),(.021,.014,.005),'brass')
+    # Pull the storm flap over the outermost bow and turn it down the
+    # back, clear of the badge bay.
+    kit.at((0,.721,-.852)).reverse().quilt(.554,.059,.182,.136)
     return (cab,)
 
 
@@ -1090,7 +1222,13 @@ def _cab_over(page,kit,body):
             kit.box((s*.306,.391,z),(.012,.029,.024),'brass')
     kit.at((0,.738,.463)).rack(.453,.21)
     kit.at((0,.754,.465)).case(.375,.102,.158)
+    kit.at((0,.708,.613)).peak(.546,.103)
     for s in (-1,1):
+        # Three short rain hoods sit on the existing sewn window outlines.
+        # Use only the solid bay between them for the hanging satchel.
+        for z in (.083,-.211,-.696):
+            kit.at((s*.298,.692,z),s).peak(.202,.061)
+        kit.at((s*.341,.413,-.46),s).quilt(.213,.215,.086,.019)
         kit.at((s*.212,.347,.801)).lamp(.036)
         kit.at((s*.212,.419,.786)).lamp(.018,'indicator')
         kit.at((s*.31,.544,.534)).mirror(s)

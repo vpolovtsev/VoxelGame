@@ -133,6 +133,14 @@ void commandHouse(Painter& p,float x,float z,Mat mark) {
     commandRoof(p,x,-z,split,z-.26f,h);
     roofAerial(p,h+.17f,mark);
     flatRoof(p,split-.17f,-z,x,z-.26f,annex,Mat::RoofSheet,concrete,.15f);
+    // Two blades shade the high windows over the lower roof. The brackets
+    // land on the two intermediate masonry piers and stop short of the mast.
+    for(int i=0;i<2;++i)
+        p.hull(ShellShape::backedBox({1,.4375f,1}),{split+.068f+i*.197f,2.79f-i*.061f,-.04f},
+               {.085f,-.061f,0},{0,.078f,0},{0,0,z-.36f},steel,CivicInk::Enamel);
+    for(float v:{-(z-.28f)/3,(z-.28f)/3})
+        p.hull(ShellShape::backedBox({1,.625f,.5f}),{split+.14f,2.58f,v},
+               {.151f,.119f,0},{0,.08f,0},{0,0,.084f},steel);
     Facade workshop{p,Face::Right,x,concrete,.34f,brick};
     workshop.windows(z-.28f,2,0,annex,.67f,.65f,1.37f,Light::Paired);
     workshop.band(-z+.28f,z-.28f,.51f,.65f,0,.19f,concrete);
@@ -145,7 +153,7 @@ void commandHouse(Painter& p,float x,float z,Mat mark) {
     // underside of the original door head visible below the folded fascia.
     p.hull(ShellShape::backedBox({1,.5f,1}),{.685f,1.53f,z-.18f},
            {1.505f,0,0},{0,.08f,0},{0,-.047f,.18f},Mat::RoofSheet);
-    formedBar(p,{.685f,1.465f,z-.08f},{1.505f,.073f,.08f},{1,.75f,.5f},steel);
+    formedBar(p,{.685f,1.465f,z-.08f},{1.505f,.073f,.08f},{1,.75f,.5f},steel,CivicInk::Enamel);
     // Folded cheeks pick up the counter canopy at the two jambs, never
     // across the serving opening. A short lifted shutter hangs behind it.
     for(float u:{.738f,2.17f})
@@ -205,19 +213,19 @@ void barracks(Painter& p,float x,float z,Mat mark) {
     if(p.cap) {
         gableRoof(p,a,b,h,pitch,.16f,true,Mat::Fabric,brick);
         float ridge=h+b*pitch;
-        for(float u:{-.92f,.92f}) {
+        for(float u:{-canvasPurlin,canvasPurlin}) {
             p.pole({u,h-.05f,-b+.09f},{u,ridge,0},.105f,steel);
             p.pole({u,ridge,0},{u,h-.05f,b-.09f},.105f,steel);
         }
         // A raised canvas fly over the ridge. Its hems stand off the main
         // pitch on two battens, leaving a shadow gap along both long edges.
         for(float side:{-1.f,1.f}) {
-            formedBar(p,{side*.92f,ridge+.24f,0},{.085f,.087f,.23f},{.6875f,1,1},Mat::Wood);
+            formedBar(p,{side*canvasPurlin,ridge+.24f,0},{.085f,.087f,.23f},{.6875f,1,1},Mat::Wood);
             p.hull(ShellShape::backedBox({1,.5625f,1}),{0,ridge+.278f,side*.18f},
                    {a,0,0},{0,.076f,0},{0,-.072f,side*.18f},Mat::Fabric);
             // Two raised felled seams continue down the canvas from the fly
             // to the eaves, on the same axes as the purlins under the cover.
-            for(float u:{-.92f,.92f}) {
+            for(float u:{-canvasPurlin,canvasPurlin}) {
                 float run=(z-.36f)*.5f,v=.36f+run;
                 p.hull(ShellShape::backedBox({.625f,.6875f,1}),{u,ridge+.23f-pitch*v,side*v},
                        {.085f,0,0},{0,.074f,0},{0,-pitch*run,side*run},Mat::Fabric);
@@ -238,9 +246,9 @@ void barracks(Painter& p,float x,float z,Mat mark) {
         // tails are above the last masonry course and inside the eaves.
         for(float side:{-1.f,1.f}) {
             float u=side*(a+.515f)*.5f;
-            barrel(p,{u,1.283f,b+.051f},{1,0,0},(a-.735f)*.5f,.098f,Mat::Fabric);
-            formedBar(p,{side*(a-.54f),1.244f,b+.073f},{.083f,.112f,.085f},
-                      {.8125f,1,1},Mat::Wood);
+            barrel(p,{u,1.233f,b+.051f},{1,0,0},(a-.735f)*.5f,.098f,Mat::Fabric);
+            formedBar(p,{side*canvasPurlin,1.255f,b+.073f},{.083f,.115f,.085f},
+                      {.625f,1,1},Mat::Wood);
         }
     }
     front.band(.40f,.76f,.87f,1.12f,-.07f,.11f,mark);
@@ -287,11 +295,15 @@ void motorPool(Painter& p,float x,float z,Mat mark) {
             // The tie is behind the side glass, spanning along the beam.
             float at=side*(x-.394f);
             formedBar(p,{at,1.632f,0},{.088f,.079f,z-.23f},{1,.75f,1},steel);
+            // Tilted vents sit at the heads of the two side lights, wholly
+            // recessed in the concrete frame and above the last masonry lift.
+            Facade reveal{p,side>0?Face::Right:Face::Left,side*(x-.17f),brick};
+            for(float v:{-z*.5f,z*.5f})weatherHood(reveal,v,z*.66f,1.469f,.17f,.088f,steel);
         }
 
         float slope=rise/x;
         for(float l:{-x,0.f}) {
-            float r=l+x,lo=r-.81f,hi=r-.21f;
+            float r=l+x,lo=r-1.065f,hi=r-.31f;
             constexpr float start=-.76f,end=1.40f;
             // Actual glass in the high part of each slope, not glazing laid
             // over a metal roof. Leave the rear bay solid for the extraction.
@@ -300,23 +312,22 @@ void motorPool(Painter& p,float x,float z,Mat mark) {
                 if(std::abs(v)>z-.27f || u>x-.20f)p.span(ix,iz,h,deck,brick);
                 else if(u>-.20f && u<0)p.span(ix,iz,h,deck,Mat::Glass);
                 bool light=u>=lo && u<hi && v>=start && v<end;
-                p.span(ix,iz,deck,deck+.18f,light?Mat::Glass:Mat::RoofSheet);
+                if(!light)p.span(ix,iz,deck,deck+.18f,Mat::RoofSheet);
             });
             p.sheet(l,-z,lo,z,h,slope,0,.18f,Mat::RoofSheet);
             p.sheet(hi,-z,r,z,h+slope*(hi-l),slope,0,.18f,Mat::RoofSheet);
             float base=h+slope*(lo-l);
             p.sheet(lo,-z,hi,start,base,slope,0,.18f,Mat::RoofSheet);
-            p.sheet(lo,start,hi,end,base,slope,0,.18f,Mat::Glass);
             p.sheet(lo,end,hi,z,base,slope,0,.18f,Mat::RoofSheet);
-            for(float v:{start,-.04f,.68f,end})
-                p.hull(ShellShape::backedBox({1,.5f,.5f}),{(lo+hi)*.5f,base+slope*.30f+.202f,v},
-                       {.34f,.34f*slope,0},{0,.076f,0},{0,0,.08f},steel);
+            raisedLight(p,lo,start,hi,end,base,slope,.18f,3);
+            // Cap the exposed cut across both gables, not just the ridge.
+            // All returns finish inside the reserved workshop footprint.
+            p.hull(ShellShape::backedBox({1,1,1}),{l+x*.5f,h+rise*.5f+.137f,z-.084f},
+                   {x*.5f,rise*.5f,0},{0,.105f,0},{0,0,.084f},steel,CivicInk::Enamel);
             formedBar(p,{r-.10f,h+rise+.20f,0},{.10f,.075f,z},{1,.5f,1},steel);
-            // The standing seam and high-side glazing bar follow the same
-            // rake as the sheet. Brick stops at the underface of each tooth.
-            for(float d:{.442f,x-.824f})
-                p.hull(ShellShape::backedBox({.625f,.625f,1}),{l+d,h+slope*d+.222f,0},
-                       {.077f,slope*.077f,0},{0,.078f,0},{0,0,z},steel);
+            constexpr float seam=.442f;
+            p.hull(ShellShape::backedBox({.625f,.625f,1}),{l+seam,h+slope*seam+.222f,0},
+                   {.077f,slope*.077f,0},{0,.078f,0},{0,0,z},steel);
             for(float v:{-z,z-.27f})p.ramp(l,v,r,v+.27f,h,h,h+rise,true,brick);
         }
         p.ramp(-.20f,-z+.27f,0,z-.27f,h,h+rise-.20f*slope,h+rise,true,Mat::Glass);

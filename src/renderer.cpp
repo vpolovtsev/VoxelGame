@@ -221,7 +221,7 @@ struct Renderer::Impl {
  ComPtr<ID3D11DepthStencilState> replaceDepth;
  ComPtr<ID3D11BlendState> blend;ComPtr<Buffer> cb,weatherCB,resolveCB,vertices,indices;
  ComPtr<IDXGIDevice2> completionQueue;HANDLE completed=nullptr;
- ComPtr<ID3D11VertexShader> fullscreen,modelVS,modelDepthVS,castVS,fragmentVS,effectVS,shotVS,weatherVS;ComPtr<ID3D11PixelShader> terrainPS,terrainLocalPS,modelPS,fragmentPS,softPS,shotPS,resolvePS,contactPS;
+ ComPtr<ID3D11VertexShader> fullscreen,modelVS,modelDepthVS,castVS,fragmentVS,effectVS,shotVS,weatherVS;ComPtr<ID3D11PixelShader> terrainPS,terrainLocalPS,modelPS,modelLocalPS,fragmentPS,softPS,shotPS,resolvePS,contactPS;
  ComPtr<ID3D11PixelShader> terrainResolvePS,compositePS;
  ComPtr<ID3D11VertexShader> selectionVS;ComPtr<ID3D11PixelShader> selectionPS;
  ComPtr<ID3D11InputLayout> selectionLayout;Stream selectionStream;std::vector<SelectionRing> rings;
@@ -294,7 +294,8 @@ struct Renderer::Impl {
   vs("coverVS",coverVS);ps("coverPS",coverPS);
   cs("coverCS",coverCS);
   createSurfaceFill();
-  auto model=vs("modelVS",modelVS);vs("modelDepthVS",modelDepthVS);vs("castVS",castVS);ps("modelPS",modelPS);
+  auto model=vs("modelVS",modelVS);vs("modelDepthVS",modelDepthVS);vs("castVS",castVS);
+  ps("modelPS",modelPS);ps("modelLocalPS",modelLocalPS);
   vs("mirrorVS",mirrorVS);ps("mirrorPS",mirrorPS);mirrorCB=constants(dev.Get(),sizeof(F4));
   D3D11_INPUT_ELEMENT_DESC modelFields[]={
    vertex("POSITION",DXGI_FORMAT_R32G32B32_FLOAT,0),vertex("NORMAL",DXGI_FORMAT_R32G32B32_FLOAT,12),vertex("TEXCOORD",DXGI_FORMAT_R32G32_FLOAT,24),vertex("OCCLUSION",DXGI_FORMAT_R32_FLOAT,32),
@@ -876,7 +877,7 @@ struct Renderer::Impl {
    auto* depthTarget=actors.color?actors.depthTarget.Get():terrain.depthTarget.Get();
    ctx->OMSetRenderTargets(0,nullptr,depthTarget);drawParts(modelDepthVS.Get(),nullptr);
    ctx->OMSetRenderTargets(1,&target,depthTarget);ctx->OMSetDepthStencilState(readDepth.Get(),0);
-   drawParts(modelVS.Get(),modelPS.Get());ctx->OMSetDepthStencilState(writeDepth.Get(),0);
+   drawParts(modelVS.Get(),local?modelLocalPS.Get():modelPS.Get());ctx->OMSetDepthStencilState(writeDepth.Get(),0);
   }
   groundCover(visible,g,v,views,samplers);
   drawPaper(false);

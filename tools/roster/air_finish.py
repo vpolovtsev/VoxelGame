@@ -32,7 +32,7 @@ def _unit(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True).clip(1e-12)
 
 
-def _mold(lid, letter):
+def _mold(lid, letter, delta):
     # Reprofile the existing twelve-point transverse sections from drones_finish.
     # The bed stays seated; the two hard caps follow the smooth upper molding.
     count = len(np.unique(lid.position[:, 2]))
@@ -51,6 +51,18 @@ def _mold(lid, letter):
         gain, width = .99+.38*np.sin(t*t*np.pi), .76+.28*t
     p[:, :, 0] *= 1+(width-1)*crown
     p[:, :, 1] = foot+height*gain
+    if delta:
+        # Flare the skirt, not the crown or its catches. The long blue
+        # haunches, forward jade shield, square frost saddle and waisted
+        # sandstone shell all use the same seven seated transverse sections.
+        flare = {
+            'A': (0, .74, .68, .41, .18, .04, 0),
+            'J': (0, .03, .15, .53, .56, .18, 0),
+            'R': (.29, .55, .51, .48, .41, .17, 0),
+            'S': (0, .63, .17, .07, .33, .19, 0),
+        }[letter]
+        p[:, :, 0] *= 1+np.asarray(flare)[:, None]*np.clip((.95-crown)*1.65, 0, 1)
+        lid.position[(count+2)*12:] = p[:, [0, -1]].reshape(-1, 3)
     lid.position[count*12:(count+2)*12] = p[[0, -1]].reshape(-1, 3)
     # Both cut ends used to sample one dark texel. Turn the existing hem
     # onto the caps, from the rubber bed to the matching enamel just inside
@@ -66,6 +78,133 @@ def _mold(lid, letter):
     return p
 
 
+def _scout_edges(group, letter):
+    """Refit the fixed outer panels in place, including the split UV edges.
+    Transport the normals with each fold. Keep the roots and span endpoints.
+    """
+    if letter in ('A', 'S'):
+        s = group[0]
+        x, y, z = s.position.T*1000
+        nx, ny, nz = s.normal.T
+        outer = (abs(x) > 159) & (z > 29)
+        t = (abs(x[outer])-159)/376
+        rise, sweep, pinch = (29, -59, .15) if letter == 'A' else (7, 17, .36)
+        dz = sweep-pinch*(z[outer]-110)
+        s.position[outer, 1] += .001*t*rise
+        s.position[outer, 2] += .001*t*dz
+        nz[outer] /= 1-pinch*t
+        nx[outer] -= np.sign(x[outer])*(ny[outer]*rise+nz[outer]*dz)/376
+        # Kick out just the upper ears of the twin fins. Their roots and
+        # the transverse member keep the donor's original common seam.
+        ear = (z < -398) & (y > 162)
+        t = (y[ear]-162)/72
+        rake = (33 if letter == 'A' else -15)*np.sign(x[ear])
+        s.position[ear, 0] += .001*t*rake
+        ny[ear] -= nx[ear]*rake/72
+        s.normal = _unit(s.normal)
+    else:
+        # The long triangles at the straight trailing seam span both tips.
+        # Shape only the free, rounded lip and the outer ends of the V.
+        for i, s in enumerate(group[1:4]):
+            x, _, z = s.position.T*1000
+            if i == 0:
+                start, length = 295, 255
+                slope = -.41 if letter == 'J' else .16
+                dz = slope*np.maximum(z-194, 0)
+                slope = np.where(z > 194, slope, 0)
+            else:
+                start, length = 6, 85
+                slope = -.38 if letter == 'J' else .16
+                dz = 9+slope*(z+406)
+            t = np.maximum(0, abs(x)-start)/length
+            s.position[:, 2] += .001*t*dz
+            s.normal[:, 2] /= 1+slope*t
+            s.normal[:, 0] -= np.where(t > 0, np.sign(x)*dz/length, 0)*s.normal[:, 2]
+            s.normal = _unit(s.normal)
+
+
+def _dress_edges(s, moved):
+    # Only the hard-edged chamfers move. Average the incident faces within
+    # each donor smoothing island; don't weld the printed returns together.
+    a, b, c = s.position[s.faces].transpose(1, 0, 2)
+    normals = np.zeros_like(s.normal)
+    face = _unit(np.cross(b-a, c-a))
+    for corner in s.faces.T:
+        np.add.at(normals, corner, face)
+    s.normal[moved] = _unit(normals[moved])
+
+
+def _winglets(s, letter):
+    # Only four corners per fixed end plate. Stay inside the overall bounds
+    # and clear of the thin shell return stitched into this same primitive.
+    _, y, z = s.position.T*1000
+    upper = y > 166
+    lower = (y < 90) & (z > -200)
+    back, front, run, toe = {
+        'A': (187, 171, -143, -154),  # long cut-back
+        'J': (195, 158, -186, -133),  # high trailing crest
+        'R': (185, 185, -123, -120),  # broad square return
+        'S': (164, 191, -162, -169),  # peaked shoulder
+    }[letter]
+    s.position[upper, 1] = .001*np.where(z[upper] < -220, back, front)
+    s.position[upper & (z > -220), 2] = .001*run
+    s.position[lower, 2] = .001*toe
+    _dress_edges(s, upper | lower)
+
+
+def _racer(group, letter, fitted, offset):
+    """Fold a pair of short cheek skins around the existing carbon deck.
+    Each closes on itself below the deck lip. The unused half of this
+    edition's paired resin chart holds the folded strip and enlarged lens.
+    """
+    shell = group[2]
+    x, y, z = shell.position.T*1000
+    roof, corner = y > 156, abs(x) > 44
+    rise, bevel, stations = {
+        'A': (6, 4, ((-122, 48, 94), (-76, 94, 112), (43, 75, 104), (112, 50, 95))),
+        'J': (11, 9, ((-105, 49, 91), (7, 71, 103), (84, 97, 121), (119, 54, 97))),
+        'R': (4, 2, ((-120, 57, 95), (-91, 88, 119), (86, 88, 119), (114, 57, 95))),
+        'S': (8, 7, ((-105, 51, 96), (-20, 99, 110), (29, 93, 120), (110, 50, 94))),
+    }[letter]
+    shell.position[roof, 0] -= np.sign(x[roof])*bevel*.001
+    shell.position[roof, 1] += .001*rise
+    shell.position[roof, 2] -= .004*np.sign(z[roof]-135)
+    shell.position[corner, 0] += .004*np.sign(x[corner])
+    _dress_edges(shell, roof | corner)
+
+    # Clockwise section looking from the front. Duplicate the inner edge
+    # only for the UV seam. Four stations, 36 triangles per side incl. caps.
+    rings = np.array([[(35, 93, z), (w-11, h, z), (w, h-16, z),
+                       (.81*w, 53, z), (35, 43, z), (35, 93, z)] for z, w, h in stations])
+    along, across = np.gradient(rings, axis=(0, 1))
+    normals = _unit(np.cross(along, across))
+    u = np.interp(rings[:, :, 2], rings[[0, -1], 0, 2], (8, 111))
+    v = np.broadcast_to((6, 26, 35, 52, 56, 58), u.shape)
+    tex = fitted(np.stack((u+offset, v), axis=-1).reshape(-1, 2))
+    k = np.arange(24).reshape(4, 6)[:-1, :-1].reshape(-1, 1)
+    sides = (k+[0, 6, 7, 0, 7, 1]).reshape(-1, 3)
+    cap = np.array([(0, 1, 2), (0, 2, 3), (0, 3, 4)])
+    # The end folds use face normals, not the interpolated side facing.
+    faces = np.vstack((sides, cap+24, cap[:, ::-1]+29))
+    ends = rings[[0, -1], :5].reshape(-1, 3)
+    xyz = np.vstack((rings.reshape(-1, 3), ends))*.001
+    normals = np.vstack((normals.reshape(-1, 3), np.repeat(((0, 0, -1), (0, 0, 1)), 5, axis=0)))
+    tex = np.vstack((tex, tex[:5], tex[18:23]))
+    for sign in (-1, 1):
+        mirror = np.array((sign, 1, 1))
+        group.append(type(shell)(xyz*mirror, normals*mirror, tex, faces if sign > 0 else faces[:, ::-1],
+                                 shell.material, shell.node))
+
+    # The circular insert used to cover less than five texels. Its front
+    # disk has a separate UV seam from the black barrel and bevel.
+    insert = group[10]
+    x, y, z = insert.position.T*1000
+    pane = (insert.normal[:, 2] > .8) & (z < 157)
+    center = (offset+32, 92)
+    insert.uv[pane] = fitted(center+1.98*np.column_stack((x[pane]-16, 128-y[pane])))
+    return center
+
+
 def _survey(row, nodes, paint, detail):
     # One fitted 240px chart and its 8px extrusions, in any of the four slots.
     # Locate it from the UV of the actual lid, not the order of assignments.
@@ -76,7 +215,10 @@ def _survey(row, nodes, paint, detail):
     coat = paint[block].astype('f4')
     surface = detail[block]
     field, ink, tape, flash, letter = EDITIONS[row['factions'][0]]
-    rings = _mold(lid, letter)
+    kind = row['kind']
+    rings = _mold(lid, letter, kind == 'Loiter')
+    def fitted(coords):
+        return (coords*(239/240)+[left+8.5, top+8.5])/len(paint)
     y, x = (np.indices((256, 256), dtype='f4')-7.5).clip(.5, 239.5)
     # Use the old pigment's value as a transfer plate. Preserve printed marks,
     # seam shadow, straps, weave, abrasions and the artist's tangent normals.
@@ -109,6 +251,7 @@ def _survey(row, nodes, paint, detail):
         elif letter == 'J':
             d = span-.44-.32*chord
             glaze(d > 0, ink, .67)
+            glaze((span < .36-.16*chord) & (lead > 4), tape, .39)
             glaze((abs(d+.024) < .011) & (chord < .57), flash, .67)
             glaze((span > .90) & (lead > 4), tape, .44)
         elif letter == 'R':
@@ -121,6 +264,21 @@ def _survey(row, nodes, paint, detail):
             glaze(d > 0, ink, .48)
             glaze((d > 0) & (d < .078), flash, .89)
             glaze(abs(d-.083) < .012, tape, .64)
+        if kind == 'Loiter':
+            # Cut the central fabric to match the flared skirt. Keep the
+            # outer cuffs and the badge and inventory areas clear of this.
+            if letter == 'A':
+                seam = span-.19-.19*chord
+            elif letter == 'J':
+                seam = span-.44+.31*chord
+            elif letter == 'R':
+                seam = span-.34+.11*(chord > .54)
+            else:
+                seam = span-.22-.32*abs(chord-.46)
+            shoulder = (lead > 4) & (lead < depth-3)
+            glaze(shoulder & (seam < 0), ink, .47)
+            glaze(shoulder & (abs(seam) < .019), flash, .86)
+            glaze(shoulder & (abs(seam-.037) < .009), tape, .82)
 
         # The underside is chalkier, the roots dirtier. Run a brushed lip,
         # compression marks and a narrow shadow along the donor's joins.
@@ -140,7 +298,33 @@ def _survey(row, nodes, paint, detail):
         coat[at], surface[at] = c, mat
         relief[at] = .32*lip+.16*rub-.53*joint
 
-    kind = row['kind']
+    if kind == 'Loiter' or row['credit'] == 'twinboom':
+        # Keep the existing moving surface. Unstack just the twin's black
+        # islands into the spare strip below its paint; the other prop is
+        # already projected lengthwise. No body paint crosses a moving seam.
+        if kind == 'Recon':
+            prop = next(nodes[m['node']][0] for m in row['parts'] if m['joint'] == 'prop')
+            px, py, _ = prop.position.T*1000
+            prop.uv = fitted(np.column_stack((94+.58*(px-.7), 220+.69*(py-123.4))))
+            run, across = abs(x-94)/81, (y-220)/13
+            strip = (y > 197) & (x < 185)
+        else:
+            run, across = abs(x-44)/36, (y-221)/9
+            strip = (y > 204) & (x < 85)
+        # Graphite weave, turned alloy edge, paired copper ferrules and
+        # weathered linen tip. Match the returns on either face.
+        rim = _soft(abs(across)-.75, .19)
+        coat[strip, :3] = [60, 68, 69]+(26*rim[strip]+9*across[strip])[:, None]
+        coat[strip, 3] = 153-37*rim[strip]
+        surface[strip, 2] = 47+69*rim[strip]
+        cuff = strip & ((abs(run-.24) < .036) | (abs(run-.83) < .046))
+        coat[cuff, :3] = flash
+        coat[strip & (run > .92), :3] = np.multiply(tape, .82)
+        boss = strip & (run < .16)
+        coat[boss] = (115, 116, 102, 109)
+        surface[boss, 2] = 127
+        relief[cuff] = .32
+
     if kind == 'FPV':
         second = letter in ('J', 'S')
         u = x-120*second
@@ -153,17 +337,68 @@ def _survey(row, nodes, paint, detail):
         band = u+.5*(y-98)
         dye(arm & (band > 30), ink, 111, .14)
         dye(arm & (abs(band-29) < 1.45), flash, 122, .24)
+        # Roll a colored brow over the original stepped camera box, leaving
+        # the square black bezel and the offset lens on their own islands.
         face = (abs(u-14.6) < 8.3) & (abs(y-57.8) < 13.1)
-        coat[face, :3] = .58*coat[face, :3]+.42*np.asarray(ink)
+        dye(face, ink, 78, rough=161)
+        brow = (abs(u-31.5) < 6.1) & (abs(y-58.2) < 13.6)
+        dye(brow, field, 113, rough=151)
+        dye(brow & (abs(u-35) < 1.2), tape, 120, .22)
+        dye(face & (y > 61) & (abs(u-13.9) < 4.8), field, 92, .17)
+        dye(face & (y > 63) & (abs(u-14) < 1.6), flash, 91, .33)
         rim = (abs(u-11.45) < 6.8) & (abs(y-81) < 6.7)
         dye(rim, ink, 76, .19, 123)
         surface[rim, 2] = 76
-        lens = np.hypot(u-86.1, y-35.6)
-        pane = lens < 2.65
-        gleam = _soft(u[pane]-85.1+.32*(y[pane]-35.6), .93)
-        coat[pane, :3] = [12, 24, 32]+gleam[:, None]*[50, 77, 84]
-        coat[pane, 3] = 59
-        surface[pane] = (128, 128, 23, 243)
+        offset = 120*(not second)
+        lens_x, lens_y = _racer(nodes[name], letter, fitted, offset)
+        a = x-offset
+        # The eight-texel page inset puts this split at packed row 72,
+        # between mip-3 blocks. Extend the cheek through its last block;
+        # the lens gets a separate 64x56 cell in this unused resin half.
+        panel = (a >= 0) & (a < 120) & (y < 64)
+        coat[panel, :3] = field
+        coat[panel, 3] = 159
+        surface[panel] = (128, 128, 21, 245)
+        if letter == 'A':
+            shape = a-.34*y-26
+        elif letter == 'J':
+            shape = 88-a-.45*y
+        elif letter == 'R':
+            shape = abs(a-59)-34
+        else:
+            shape = a-22-1.26*abs(y-24)
+        sill = panel & ((shape < 0) | (y > 34))
+        coat[sill, :3] = ink
+        coat[panel & (abs(shape-4) < 3), :3] = flash
+        coat[panel & (abs(shape-10) < 1.6) & (y < 35), :3] = tape
+        edge = panel & ((abs(y-25) < 1.7) | (abs(y-49) < 1.5))
+        coat[edge, :3] = np.multiply(tape, .78)
+        coat[edge, 3] = 116
+        surface[edge, 2] = 99
+        relief[edge] = .42
+        grille = panel & (abs(y-41) < 4.3) & (abs(a-57) < 28)
+        coat[grille, :3] = [29, 36, 39]
+        ribs = grille & ((a+.45*y) % 9 < 3.4)
+        coat[ribs, :3] = field
+        relief[grille & ~ribs] = -.49
+        for cx in (17, 101):
+            stud = panel & (np.hypot(a-cx, y-17) < 3.6)
+            coat[stud] = (63, 70, 68, 122)
+            coat[stud & (abs(a-cx) < 1.5), :3] = tape
+            relief[stud] = -.27
+
+        dx, dy = (x-lens_x)/20, (y-lens_y)/20
+        lens = np.hypot(dx, dy)
+        # Carry the bezel and its material through the corners too; circular
+        # padding alone leaves resin in the diagonal filter footprints.
+        pane = (a >= 0) & (a < 64) & (y >= 64) & (y < 120)
+        glint = _soft(dy+.44-.26*dx, .19)*_soft(dx+.27, .52)
+        glass = _soft(lens-.76, .16)+1.7*glint+.48*_soft(dy-.54, .27)
+        coat[pane, :3] = [13, 24, 34]+glass[pane, None]*[42, 92, 105]
+        coat[pane, 3] = 53
+        surface[pane] = (128, 128, 25, 248)
+        coat[pane & (lens > .91)] = (52, 57, 52, 132)
+        coat[abs(lens-.92) < .056] = (159, 156, 119, 91)
     elif row['credit'] == 'twinboom':
         # The original upper and lower skins, vertical returns and boom
         # sides all run in different directions. Paint them in model space
@@ -192,6 +427,7 @@ def _survey(row, nodes, paint, detail):
         c[:, :3] += (12*rail-29*recess-16*hull*_soft(sy-106, 14))[:, None]
         coat[at] = c
         relief[at] -= .48*recess
+        _scout_edges(nodes[name], letter)
     elif kind == 'Recon':
         a = abs(x-120)
         b = y-np.where(y < 42, 4, 46)
@@ -211,6 +447,7 @@ def _survey(row, nodes, paint, detail):
         ferrule = (y > 84) & (y < 141) & (abs(x-90) < 2.5)
         dye(ferrule, tape, 159, .18, 127)
         surface[ferrule, 2] = 89
+        _scout_edges(nodes[name], letter)
     else:
         a = abs(x-120)
         b = np.where(y < 102, y-4, (y-106)*94/90)
@@ -228,9 +465,29 @@ def _survey(row, nodes, paint, detail):
         dye(wing & (du < 9) & (dv < 7) & (du+dv < 14), ink, 108, -.21)
         dye(wing & (a > 102), ink, 73)
         dye(wing & (abs(a-99) < 1.6), flash, 162, .19)
-        fin = (x > 89) & (x < 157) & (y > 207) & (y < 235)
-        dye(fin & (y > 217) & (value < 97), field, 55)
-        dye(fin & (abs(y-228) < 1.5), ink, 52, -.25)
+        _winglets(nodes[name][1], letter)
+        # Wrap the same cut of enamel around the two fitted upright returns.
+        # Keep the pale inventory number and the separate prop chart clear.
+        fin = (x > 87) & (x < 159) & (y > 204) & (y < 238)
+        sweep = x-124+{'A': .58, 'J': -1.1, 'R': 0., 'S': .92}[letter]*(y-220)
+        coat[fin, :3] = ink
+        coat[fin & (sweep > -4), :3] = field
+        coat[fin & (abs(sweep-4) < 2.4), :3] = flash
+        coat[fin & ((abs(sweep+4) < 1.3) | (y > 230)), :3] = tape
+        coat[fin, 3] = 147
+        relief[fin & (abs(y-218) < 1.1)] = -.32
+
+        # Give the rectangular covers already in the fabric an inset tray,
+        # raised hinge and recessed clasp rather than a barely visible loop.
+        du, dv = a-51, b-.255*a-34
+        box = np.maximum.reduce((abs(du)-8.6, abs(dv)-6, .7*(abs(du)+abs(dv)-12.5)))
+        cover = wing & (box < 1.3)
+        dye(cover & (abs(box) < .95), ink, 98, -.43, 175)
+        inner = cover & (box < -1.1)
+        coat[inner, :3] += .41*(ink-coat[inner, :3])
+        dye(inner & (abs(dv+3) < 1.1), tape, 126, .44, 119)
+        dye(inner & (abs(du) < 1.9) & (abs(dv-1.7) < 1.4), flash, 119, .36, 121)
+        surface[inner, 2] = 61
 
     # Paint the lid in its own local chart. Keep all four catches, webbing and
     # mold shut lines; the inset is satin enamel with a harder rolled edge.
@@ -273,7 +530,7 @@ def _survey(row, nodes, paint, detail):
     # shoulders. Endpoints are buried in the sidewall at both ends of each band.
     def point(c, d):
         texel = uv.min(0)+np.ptp(uv, axis=0)*[c, d]
-        return (texel*(239/240)+[left+8.5, top+8.5])/len(paint)
+        return fitted(texel)
     for v0 in (.19, .81):
         z0 = (1-v0)*rings[-1, 0, 2]+v0*rings[0, 0, 2]
         j = np.searchsorted(rings[:, 0, 2], z0)
@@ -549,9 +806,16 @@ def _glass(air, p, coat, surface):
     rgb += _soft(cloud-.17, .103)[:, None]*[9, 18, 26]
     rgb += _soft(arc-1.43+.15*t, .075)[:, None]*[33, 31, 24]
     line = np.minimum.reduce([abs(z-z0) for z0 in frames])
-    seal = np.maximum(_soft(line, 9.5), .78*_soft(arc-1.68, .14))
-    rgb *= (1-.82*seal)[:, None]
-    rgb += _soft(line-12, 5.1)[:, None]*[34, 34, 31]
+    # Carry the sky around the side lights. A dark, planar cheek used to
+    # swallow both the pilot's profile and the lower edge of the glass.
+    profile = np.clip((arc-.76)/.39, 0, 1)
+    horizon = h/width-.60-.21*np.sin(5.4*t)+.09*x/width
+    sheen = profile*(.13+.22*_soft(horizon, .34)+.13*_soft(horizon+.16, .074))
+    rgb += sheen[:, None]*tint
+    rgb += (profile*_soft(horizon-.51, .17))[:, None]*[23, 17, 9]
+    seal = np.maximum(_soft(line, 8.5), .73*_soft(arc-1.68, .12))
+    rgb *= (1-.68*seal)[:, None]
+    rgb += (_soft(line-12, 5.1)+.7*_soft(arc-1.57, .059))[:, None]*[37, 37, 33]
     coat[:, :3] = rgb
     coat[:, 3] = 45+11*arc+9*sky+85*seal
     surface[:, :2] = 128
@@ -571,6 +835,29 @@ def _metalwork(group, paint, detail, air):
         y, x = np.unravel_index(score.argmin(), score.shape)
         return (np.array((x, y))+.5)/len(paint)
     trim = swatch((119, 123, 107, 139), 54)
+    if air in _PLATES:
+        # Fold an alloy binding around the existing aft lips. Keep the
+        # graphite donor's six flats and use a short hem on the pearl skin,
+        # which is close to the assembly's triangle limit.
+        centers, level, z, radius, count = {
+            'falcon': ((2.4,), 302.5, -1318, 95, 6),
+            'chengdu': ((0,), 185.3, -1271, 68, 10),
+            'flanker': ((-151, 157.5), 95.8, -1199, 45, 12),
+            'phantom': ((-69.8, 69), 172.8, -745, 62, 14),
+        }[air]
+        angle = np.arange(count)*(2*np.pi/count)
+        for center in centers:
+            path = np.column_stack((center+radius*np.cos(angle), level+radius*np.sin(angle),
+                                    np.full(count, z)))
+            _bead(group, trim, path, 5.5, (0, 0, 1), closed=True)
+        if air == 'chengdu':
+            return
+        if air == 'flanker':
+            for hand in (-1, 1):
+                edge = [(28, 282, 465), (49, 273, 564), (57, 273, 642),
+                        (56, 266, 761), (46, 259, 843), (29, 250, 909)]
+                _bead(group, trim, np.array(edge)*[hand, 1, 1], 5.2, (1, 0, 0))
+            return
     rubber = swatch((36, 43, 42, 183))
     metal = swatch((156, 149, 124, 110), 97)
     if air in ('tiger', 'phantom'):
@@ -585,6 +872,12 @@ def _metalwork(group, paint, detail, air):
             path = [(2.4+side*x, y, z) for x, y, z in
                     ((10, 423, 183), (54, 431, 319), (74, 427, 469), (69, 420, 567), (28, 384, 680))]
             _bead(group, trim, path, 7.5, (1, 0, 0))
+    if air == 'apache':
+        # Paired bright inner returns, just inside the workshop's dark seal.
+        for side in (-1, 1):
+            path = [(59, 510, 642), (64, 520, 690), (64, 517, 729), (64, 500, 827),
+                    (65, 490, 854), (74, 417, 1010), (72, 360, 1072), (65, 353, 1070)]
+            _bead(group, trim, np.array(path)*[side, 1, 1], 5.4, (1, 0, 0))
     if air == 'cobra':
         for side in (-1, 1):
             for path in ([(90, 418, 474), (87, 436, 528), (81, 431, 795), (84, 408, 859), (84, 294, 972)],
@@ -593,12 +886,18 @@ def _metalwork(group, paint, detail, air):
                 _bead(group, trim, np.array(path)*[side, 1, 1], 6.8, (1, 0, 0))
             _bead(group, metal, np.array([(151, 12, 280), (161, 21, 316), (160, 22, 505), (151, 11, 554)])*
                   [side, 1, 1], 6, (1, 0, 0))
+        _bead(group, rubber, [(1, 432, 794), (1, 437, 818), (1, 422, 863),
+                              (1, 309, 975), (1, 294, 977)], 6.2, (1, 0, 0))
     if air == 'hind':
         for z, w, h, drop in ((899, 78, 318, 87), (1050, 68, 247, 74)):
             angle = np.linspace(-1.59, 1.59, 11)
             path = np.column_stack((-46+w*np.sin(angle), h-drop*(1-np.cos(angle)), z-13*np.cos(angle)))
             path[[0, -1], 0] = (-95, 3)
             _bead(group, rubber, path, 7, (0, 0, 1))
+        for hand in (-1, 1):
+            rim = [(58, 289, 780), (74, 272, 810), (73, 262, 850), (66, 253, 894),
+                   (60, 243, 917), (68, 228, 956), (73, 210, 1022), (57, 188, 1059)]
+            _bead(group, trim, np.array(rim)*[hand, 1, 1]+[-46, 0, 0], 6.7, (1, 0, 0))
     if air in ('tiger', 'apache'):
         # Sculpted sidewall stripe and stepped bright wheel boss on the flat
         # black wheels. Endpoints intentionally cross into the wheel and body.
@@ -717,6 +1016,17 @@ def _panels(air, p, normal, skin, coat, surface):
         rgb[wing] += rub[wing, None]*([165, 166, 157]-rgb[wing])
         rough[wing] -= 49*rub[wing]
         surface[wing, 2] += 85*rub[wing]
+        # Roll the pale top lip down the thin vertical return. Keep the
+        # broad upper panel, its walk strip and the hinge break legible.
+        edge = ((a > span[0]+28) & (a < span[-1]-15) & (y >= floor) & (y <= ceiling)
+                & (nose > -34) & (nose < 29) & (z > heel+39))
+        facing = edge & (abs(normal[1]) <= .47)
+        rgb[facing] += .49*([106, 116, 117]-rgb[facing])
+        rough[facing] = 133
+        surface[facing, 2] = 76
+        stitch = edge & (normal[1] > .47) & (nose < 18)
+        dye(stitch, (172, 173, 164), 128, 71, .42)
+        dye(stitch & (abs(a-span[1]) < 15), (84, 90, 88), 159, 37, .76)
         distance = a-span[0]-.094*nose
         walk = wing & top & (q > .12) & (q < .80)
         strip = walk & (distance < 81) & (distance > -13)
@@ -908,6 +1218,15 @@ def _crew(air, s, paint, detail, *, glazing=False):
         pigment(skin & (abs(y-674) < 9) & (z < -1000), (187, 142, 71))
         code = _stencil('38', 3.5-(z+506)*np.sign(x)/22, (393-y)/22)
         pigment(skin & code, (227, 219, 188))
+        # A dark top panel slopes away immediately below the windscreen.
+        # Give its flat facets a rolled shoulder and a recessed sill.
+        cowl = (z > 817) & (z < 1160) & (a < 93) & (y > 238) & (normal[1] > .42)
+        rim = _soft(a+.052*(z-818)-71, 7)
+        bead = _soft(z-854+.19*a, 6.)
+        rgb[cowl] = ([59, 72, 71]+(32*rim-23*bead+12*normal[1])[cowl, None]
+                     +.31*rgb[cowl])
+        rough[cowl] = 176-48*rim[cowl]
+        surface[cowl, 2] = 23+37*rim[cowl]
         # Recessed, clipped-corner cheek panels and a separate row of slats.
         dz, dy = abs(z-151), abs(y-519)
         lid = np.maximum.reduce((dz-86, dy-36, .72*(dz+dy-110)))
@@ -948,6 +1267,14 @@ def _crew(air, s, paint, detail, *, glazing=False):
         spine = skin & (y > 370) & (z > -783) & (z < 294)
         pigment(spine & (abs(a-39) < 4), (76, 72, 58), 189)
         pigment(spine & (abs(a-28) < 5) & (abs((z+42) % 151-75) < 12), (191, 178, 135), 125, 78)
+        # Bed the donor's two printed yellow disks in smoked bronze.
+        ring = np.hypot(a-69.4, y-172.8)
+        inset = (ring < 64) & (z < -684) & (z > -754)
+        oxide = _soft(ring-43, 6)+.62*_soft(ring-23, 4)
+        rgb[inset] = [33, 32, 30]+oxide[inset, None]*[44, 37, 28]
+        rough[inset] = 137
+        surface[inset, 2] = 91
+        skin &= ~inset
     elif air in ('falcon', 'chengdu'):
         if air == 'falcon':
             window = (a < 81) & (z > 162) & (z < 685) & (y > 354)
@@ -998,6 +1325,23 @@ def _crew(air, s, paint, detail, *, glazing=False):
         _extrude(s, at, paint, detail, split=True)
 
 
+def _tip(s, mount, paint, detail):
+    """Turn the shared solid straw swatch into a wrapped, rubbed paint edge.
+    A one-dimensional gradient fits both blade sets with four texels of
+    guard on either side. The original end geometry is untouched.
+    """
+    x, y = (s.uv[0]*len(paint)).astype(int)
+    cell = np.s_[y-8:y+8, x-8:x+8]
+    strip = paint[cell]
+    strip[:, :5] = (86, 85, 73, 159)
+    strip[:, 5:7] = (158, 134, 89, 151)
+    strip[:, 7:11] = (176, 169, 135, 176)
+    strip[:, 11:] = (130, 129, 110, 132)
+    detail[cell][:, :, 2] = 34
+    r = np.linalg.norm(s.position-mount['pivot'], axis=1)
+    s.uv[:, 0] = (x-3.5+7*(r-r.min())/np.ptp(r))/len(paint)
+
+
 def _moving(air, mount, s, paint, detail):
     # Brush only the source surfaces that move. No blade, cap or silhouette
     # is added to the stationary mesh or to the rotating one.
@@ -1013,29 +1357,34 @@ def _moving(air, mount, s, paint, detail):
     coat = paint[sample].astype('f4')
     surface = detail[sample]
     grain = np.sin(.137*x-.041*z)*np.cos(.084*z+.052*y)
-    if mount['joint'] == 'rotor':
-        cx, _, cz = mount['pivot']
-        r = np.hypot(x-cx*1000, z-cz*1000)
-        # Muted tips have their own existing material, except on the combined
-        # chart where their ochre ink must be reserved explicitly.
-        blade = r > 144
+    if mount['joint'] in ('rotor', 'tailrotor'):
+        tail = mount['joint'] == 'tailrotor'
+        cx, cy, cz = mount['pivot']
+        r = np.hypot(y-cy*1000 if tail else x-cx*1000, z-cz*1000)
+        blade = r > (47 if tail else 144)
         if air == 'tiger':
-            blade &= coat[:, 0] < 151
-        # A darker composite shank and rubbed outer sleeve. Use radius in
-        # the neutral pose: the source stacks the separate blade UVs.
-        radius = np.hypot(s.position[:, 0]-cx, s.position[:, 2]-cz).max()*1000
+            # Here the tip is painted into the shank chart.
+            tip = blade & (coat[:, 0] > 151)
+            coat[tip, :3] += .72*([169, 160, 128]-coat[tip, :3])
+            blade &= ~tip
+        axis = 1 if tail else 0
+        radius = np.hypot(s.position[:, axis]-(cy if tail else cx), s.position[:, 2]-cz).max()*1000
         run = r[blade]/radius
         cuff = _soft(run-.93, .029)
         polish = _soft(run-.81, .16)
         wash = coat[blade, :3].mean(1)
-        tone = .51*wash+4*grain[blade]+13*polish-17*cuff
-        coat[blade, :3] = [31, 35, 35]+tone[:, None]
-        coat[blade, 3] = 171+11*grain[blade]-34*polish+25*cuff
-        surface[blade, 2] = 32+31*polish
-        rim = blade & (abs(r-204) < 18)
-        coat[rim] = (133, 131, 110, 128)
+        # Two narrow returns and a brushed sleeve, not a row of equally
+        # spaced high-contrast bars that flashes in motion.
+        root = _soft(run-.33, .092)
+        edge = _soft(run-.42, .019)+.68*_soft(run-.53, .016)
+        tone = .39*wash+3*grain[blade]+17*polish-19*cuff-19*root+31*edge
+        coat[blade, :3] = [42, 48, 48]+tone[:, None]
+        coat[blade, 3] = 171+11*grain[blade]-34*polish+25*cuff-36*edge
+        surface[blade, 2] = 32+31*polish+36*edge
+        rim = blade & (abs(r-(68 if tail else 204)) < (8 if tail else 18))
+        coat[rim] = (126, 126, 108, 128)
         surface[rim, 2] = 113
-        coat[blade & (abs(r-239) < 8)] = (40, 45, 44, 191)
+        coat[blade & (abs(r-(82 if tail else 239)) < (5 if tail else 8))] = (40, 45, 44, 191)
     else:
         a = abs(x)
         aft = mount['node'].startswith('Stabilator')
@@ -1069,9 +1418,11 @@ def finish(row, glb, nodes, pages, layer):
     # On the twin-fin edition, sample the old paint for each control before
     # the body receives its new projections. The narrow rim is unoccupied.
     for mount in row['parts']:
-        if mount['joint'] in ('control', 'rotor'):
+        if mount['joint'] in ('control', 'rotor', 'tailrotor'):
             for s in nodes[mount['node']]:
-                if glb.material(s.material)['name'] != 'Muted straw tip':
+                if glb.material(s.material)['name'] == 'Muted straw tip':
+                    _tip(s, mount, paint, detail)
+                else:
                     _moving(air, mount, s, paint, detail)
     for s in body:
         material = glb.material(s.material)['name']
@@ -1085,5 +1436,4 @@ def finish(row, glb, nodes, pages, layer):
             patch = np.s_[y-8:y+8, x-8:x+8]
             paint[patch] = (64, 72, 79, 94) if material == 'Metal' else (132, 141, 146, 127)
             detail[patch][..., 2] = 114
-    if air not in ('chengdu', 'flanker'):
-        _metalwork(body, paint, detail, air)
+    _metalwork(body, paint, detail, air)

@@ -10,8 +10,8 @@ void pitchedPanel(Painter& p,float l,float back,float r,float front,float y,floa
 
 // A formed section with a real, sub-pitch visible gauge. Its editable
 // controls follow only the section itself, never the opening it surrounds.
-void formedBar(Painter& p,V3 center,V3 half,V3 gauge,Mat m) {
-    p.hull(ShellShape::backedBox(gauge),center,{half.x,0,0},{0,half.y,0},{0,0,half.z},m);
+void formedBar(Painter& p,V3 center,V3 half,V3 gauge,Mat m,CivicInk ink=CivicInk::None) {
+    p.hull(ShellShape::backedBox(gauge),center,{half.x,0,0},{0,half.y,0},{0,0,half.z},m,ink);
 }
 
 #include "scenery_roofwork.inl"
@@ -46,8 +46,17 @@ void entryFlags(Painter& p,float x,float z,float half) {
 void weatherHood(const Facade& f,float u,float width,float y,float reach,float fall,Mat m) {
     float bite=f.inset+.024f;
     V3 run=f.out()*((reach+bite)*.5f)-V3{0,fall*.5f,0};
-    f.p.hull(ShellShape::backedBox({1,.5f,1}),f.point(u,y)-f.out()*bite+run,
-             f.across()*(width*.5f),{0,.078f,0},run,m);
+    const V3 across=f.across()*(width*.5f),back=f.point(u,y)-f.out()*bite;
+    const uint8_t weave=m==Mat::Fabric && f.side==Face::Front?f.p.palette:0;
+    f.p.hull(ShellShape::backedBox({1,.5f,1}),back+run,across,{0,.078f,0},run,m,CivicInk::None,weave);
+    // The long warehouse hoods turn down to a folded drip. Cloth shades
+    // have a deeper, weighted valance in the same weave as the sloping run.
+    if(m==Mat::Fabric || (m==Mat::Steel && reach>.20f)) {
+        float drop=m==Mat::Fabric?.088f:.046f;
+        f.p.hull(ShellShape::backedBox({1,drop/.088f,.375f}),
+                 back+run*2-f.out()*.077f-V3{0,drop-.009f,0},across,{0,.088f,0},f.out()*.077f,
+                 m,m==Mat::Steel?CivicInk::Enamel:CivicInk::None,weave);
+    }
 }
 
 // Hinges on the reveals; the two leaves stand off the masonry at different
@@ -70,15 +79,25 @@ void herbBox(Painter& p,float x,float y,float z,float depth=.18f) {
     p.ellipse({x+.245f,rim+.057f,z+.067f},{.129f,.116f,.135f},Mat::Leaf);
 }
 
-void balconyGuard(Painter& p,float l,float r,float y,float wall,float edge,bool laundry) {
-    const int spans=int(std::ceil((r-l)/.68f));
-    const float rail=edge-.093f;
+void balconyGuard(Painter& p,float l,float r,float y,float wall,float edge,bool laundry,bool screened=false) {
+    // One household has fitted two windbreaks inside the rail. They replace
+    // the mid-rail and an intermediate post, leaving air above and below.
+    const int spans=screened?2:int(std::ceil((r-l)/.68f));
+    const float rail=edge-.093f,step=(r-l-.166f)/spans,mid=(l+r)*.5f;
     for(int i=0;i<=spans;++i) {
-        float u=l+.083f+(r-l-.166f)*i/spans;
+        float u=l+.083f+step*i;
         formedBar(p,{u,y+.368f,rail},{.09f,.228f,.09f},{.3125f,1,.375f},Mat::Steel);
+        // A clip flares to the full backing width only at the joint, so
+        // the panels meet the slim post without taking its control cells.
+        if(screened)formedBar(p,{u,y+.359f,rail},{.09f,.078f,.09f},{1,.5f,.5f},Mat::Steel);
+        if(screened && i) {
+            const bool timber=(p.palette&2u)!=0;
+            formedBar(p,{u-step*.5f,y+.359f,rail},{step*.5f-.09f,.143f,.078f},{1,1,.3125f},
+                      timber?Mat::Wood:Mat::MarkGreen,timber?CivicInk::None:CivicInk::Enamel);
+        }
     }
-    for(float h:{.32f,.58f})
-        formedBar(p,{(l+r)*.5f,y+h,rail},{(r-l)*.5f,.076f,.09f},{1,h<.5f?.25f:.4375f,.5f},Mat::Steel);
+    if(!screened)formedBar(p,{mid,y+.32f,rail},{(r-l)*.5f,.076f,.09f},{1,.25f,.5f},Mat::Steel);
+    formedBar(p,{mid,y+.58f,rail},{(r-l)*.5f,.076f,.09f},{1,.4375f,.5f},Mat::Steel);
     for(float u:{l+.083f,r-.083f})
         formedBar(p,{u,y+.58f,(wall+rail)*.5f},{.09f,.076f,(rail-wall)*.5f+.03f},{.5f,.4375f,1},Mat::Steel);
     if(laundry) {
@@ -145,7 +164,7 @@ void shopLantern(Painter& p,float x,float z,float h,Mat wall,Mat deck) {
     p.box(r,h,back,x,h+.17f,front,deck);
     parapet(p,-x,-z,x,z,h,wall,.20f);
     coping(p,-x,-z,x,z-.062f,h+.37f,Mat::Concrete);
-    const float low=h+.16f,high=low+rise,peak=high+.092f,breakAt=.25f;
+    const float low=h+.16f,high=low+rise,peak=high+.164f,breakAt=.15f;
     auto slope=[&](float a,float b,float lo,float hi,float lip) {
         float fall=(hi-lo)/(b-a);
         for(float u:{l,r-.20f}) {
@@ -156,12 +175,22 @@ void shopLantern(Painter& p,float x,float z,float h,Mat wall,Mat deck) {
     };
     slope(back,breakAt,low,peak,0);
     slope(breakAt,front,peak,high,.13f);
-    formedBar(p,{0,peak+.173f,breakAt},{r+.063f,.076f,.103f},{1,.75f,1},Mat::Steel);
+    // A rolled ridge, standing seams over the two outer glazing bars and
+    // a returned enamel fascia. Leave the eave cantilevered over the glass.
+    barrel(p,{0,peak+.14f,breakAt},{1,0,0},r+.063f,.103f,Mat::Steel);
     p.box(l,h,back,r,low+.06f,back+.17f,wall);
     const float width=r-l-.67f;
     Facade{p,Face::Front,front,Mat::Steel,.22f}.bay(l+.20f,r-.20f,h,high+.015f,width,h+.18f,high-.13f,Light::Paired);
-    for(float u:{-.25f*width,.25f*width})
-        formedBar(p,{u,(h+high+.05f)*.5f,front+.008f},{.082f,(high-h-.31f)*.5f,.092f},{.4375f,1,.75f},Mat::Steel);
+    float run=(front+.13f-breakAt)*.5f,rake=(high-peak)/(front-breakAt),fall=run*rake;
+    for(float u:{-.25f*width,.25f*width}) {
+        formedBar(p,{u,(h+high+.05f)*.5f,front+.008f},{.082f,(high-h-.31f)*.5f,.092f},{.4375f,1,.75f},Mat::Steel,CivicInk::Enamel);
+        p.hull(ShellShape::backedBox({.5625f,.625f,1}),{u,peak+.191f+fall,breakAt+run},
+               {.08f,0,0},{0,.077f,0},{0,fall,run},Mat::Steel);
+    }
+    // The backing meets the underside along the rake, leaving even the
+    // last single row of corrugated sheet in possession of its controls.
+    p.hull(ShellShape::backedBox({1,1,.6875f}),{0,high+.05f*rake-.088f,front+.05f},
+           {r+.063f,0,0},{0,.088f,0},{0,.08f*rake,.08f},Mat::Steel,CivicInk::Enamel);
     streetSill(p,l+.24f,r-.24f,h+.18f,front,Mat::Steel);
 }
 

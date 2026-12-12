@@ -14,6 +14,9 @@ struct Lens {float yaw,elevation,span;};
 // focus, zoom and orbit ranges; there is no post-render crop or relighting.
 constexpr Lens Front{Heading+.68f,.63f,CloseSpan},Rear{Heading+Pi+.70f,.66f,CloseSpan};
 constexpr Lens Field{.68f,.87f,39.f};
+// Fixed for every package and bank angle. The raised wing at full bank
+// needs more vertical room than either the hull or the rotor envelope.
+constexpr Lens WingFront{Front.yaw,Front.elevation,3.9f},WingRear{Rear.yaw,Rear.elevation,3.9f};
 struct Subject {Kind kind;const char* name;float lift,focalHeight;};
 constexpr Subject Subjects[]={{Kind::Tank,"tank",0,.47f},{Kind::Plane,"plane",12,.29f},{Kind::Heli,"heli",8,.39f}};
 struct Window {
@@ -62,10 +65,13 @@ V2 reviewPad(const Game& g,Id slot){
 }
 void stage(Unit& u,const Subject& s,V2 pad,float ground,bool articulated){
     u.kind=s.kind;u.hp=spec(s.kind).hp;u.members=1;u.pos=pad;u.y=ground+s.lift;u.yaw=Heading;
-    u.goal=pad+V2{std::sin(Heading),std::cos(Heading)}*6.f;u.moving=true;
+    const V2 heading{std::sin(Heading),std::cos(Heading)};
+    u.goal=pad+heading*6.f;u.moving=true;
     u.travelPhase=articulated?.46f:.18f;u.driveBlend=u.motion=s.kind==Kind::Heli?(articulated?.82f:.08f):.86f;
     u.turnBlend=articulated?.78f:0;u.turret=Heading+(s.kind==Kind::Tank?(articulated?-.84f:.18f):0.f);
     u.previous={u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend};
+    // A held flight portrait has no simulated stride to supply cruise trim.
+    if(s.kind==Kind::Heli)u.previous.flex.velocity=u.previous.discDrive=u.discDrive=heading*u.motion;
 }
 struct Bounds{float left=Width,top=Height,right=0,bottom=0;};
 Bounds frameBounds(const Camera& c,const std::vector<Part>& parts){
@@ -103,7 +109,7 @@ bool artAudition(const std::filesystem::path& output,std::ostream& out){
             auto shot=[&](const char* name,Lens lens){
                 Pose pose=game.pose(actor);view.camera=camera({pose.pos.x,pose.y+s.focalHeight,pose.pos.z},lens);
                 if(!game.visibleTo(0,pose.pos)||!game.presentVisible(0,actor,pose))throw std::runtime_error("Audition subject is outside friendly sight");
-                parts.clear();unitParts(actor,player.faction,teamColor(actor.owner,player.team,game.players[0].team),time,parts);
+                parts.clear();vehicleParts(game.world,actor,pose,player.faction,teamColor(actor.owner,player.team,game.players[0].team),time,parts);
                 Bounds b=frameBounds(view.camera,parts);
                 const fs::path path=dir/(std::string(s.name)+"-"+name+".bmp");
                 renderer.draw(game,view,0);if(!renderer.capture(path.wstring()))throw std::runtime_error("Cannot read audition backbuffer: "+path.string());
@@ -112,8 +118,9 @@ bool artAudition(const std::filesystem::path& output,std::ostream& out){
                    <<" conservative rig extent "<<int(std::round(b.right-b.left))<<'x'<<int(std::round(b.bottom-b.top))<<" native px\n";
             };
             stage(actor,s,pad,floor,false);Lens normal=Field;normal.span=std::min(39.f,game.world.size*.5f);
-            shot("field",normal);shot("front",Front);shot("rear",Rear);
-            stage(actor,s,pad,floor,true);shot("articulated",Front);
+            const auto front=s.kind==Kind::Plane?WingFront:Front;
+            shot("field",normal);shot("front",front);shot("rear",s.kind==Kind::Plane?WingRear:Rear);
+            stage(actor,s,pad,floor,true);shot("articulated",front);
             if(s.kind==Kind::Tank){
                 auto saved=actor.firedAt;actor.firedAt=time;shot("discharge",Front);
                 actor.firedAt=time-.045f;shot("recoil",Front);actor.firedAt=saved;

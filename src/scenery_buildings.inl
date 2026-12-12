@@ -54,10 +54,11 @@ struct Facade {
         band(r,right,base,top,0,depth,wall);
         opening(l,r,base,top,sill,head,light);
     }
-    void windows(float extent,int bays,float base,float top,float fraction,float sill,float head,Light light,float offset=0) const {
+    struct Cut { float l,r; Light light; };
+    template<class Layout>
+    void strip(float left,float right,int bays,float base,float top,float sill,float head,Layout layout) const {
         // One real pier between lights. In plain masonry the sill and head
         // courses can also run through, rather than linking five boxes per bay.
-        float left=offset-extent,right=offset+extent,pitch=2*extent/bays;
         if(panel==wall && inset==0) {
             if(sill>base)band(left,right,base,sill,0,depth,wall);
             if(head<top)band(left,right,head,top,0,depth,wall);
@@ -65,12 +66,19 @@ struct Facade {
         }
         float pier=left;
         for(int i=0;i<bays;++i) {
-            float center=left+(i+.5f)*pitch,l=center-.5f*pitch*fraction,r=center+.5f*pitch*fraction;
-            band(pier,l,base,top,0,depth,wall);
-            opening(l,r,base,top,sill,head,light);
-            pier=r;
+            const Cut cut=layout(i);
+            band(pier,cut.l,base,top,0,depth,wall);
+            opening(cut.l,cut.r,base,top,sill,head,cut.light);
+            pier=cut.r;
         }
         band(pier,right,base,top,0,depth,wall);
+    }
+    void windows(float extent,int bays,float base,float top,float fraction,float sill,float head,Light light,float offset=0) const {
+        float left=offset-extent,pitch=2*extent/bays;
+        strip(left,offset+extent,bays,base,top,sill,head,[&](int i){
+            float center=left+(i+.5f)*pitch;
+            return Cut{center-.5f*pitch*fraction,center+.5f*pitch*fraction,light};
+        });
     }
 };
 
@@ -93,6 +101,7 @@ void flatRoof(Painter& p,float x0,float z0,float x1,float z1,float h,Mat deck,Ma
 
 #include "scenery_exterior.inl"
 
+constexpr float canvasPurlin=.92f;
 // The roof is a coat over open attic space; the two triangular gable ends meet
 // its underside. Only the thin occupied span of each roof column is visited.
 void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,bool alongX,Mat roof,Mat wall,bool dormer=false) {
@@ -100,6 +109,10 @@ void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,boo
     // It starts flush at splice and actually replaces part of the main pitch.
     constexpr float splice=.17f,back=-.45f,front=.92f,fall=.11f,cheek=.19f;
     float nose=a-.11f,join=h+(a-splice)*pitch;
+    // Only the canvas between the two intermediate purlins has slack.
+    // Carry the same shallow trough through the editable spans and both
+    // halves of the fly-covered roof, leaving the end frames taut.
+    const float slack=roof==Mat::Fabric?((p.palette&1u)?.12f:.085f):0.f;
     // On long ridges the two end strips are the solid timber bargeboards.
     // Give them their own columns: a thin board laid over the roof would
     // steal its outer controls in a staircase along the diagonal.
@@ -107,18 +120,35 @@ void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,boo
     p.columns(-endX,-b-overhang,endX,b+overhang,[&](int ix,int iz,float x,float z){
         float across=alongX?std::abs(z):std::abs(x), end=alongX?std::abs(x):std::abs(z);
         float width=alongX?b:a,length=alongX?a:b, level=h+(width-across)*pitch;
+        if(slack && end<canvasPurlin && across<b)
+            level-=slack*(1-std::max(end/canvasPurlin,across/b));
         if(end>=length-.27f && end<length && across<width)p.span(ix,iz,h,level,wall);
         if(dormer && x>=splice && x<nose && z>=back && z<front) {
             float lifted=join-(x-splice)*fall;
             if(z<back+cheek || z>=front-cheek)p.span(ix,iz,level,lifted,wall);
-            level=lifted;
-        }
-        p.span(ix,iz,level,level+.18f,roof);
+            p.span(ix,iz,lifted,lifted+.18f,Mat::RoofSheet);
+        }else p.span(ix,iz,level,level+.18f,roof);
     });
     float ridge=h+(alongX?b:a)*pitch;
     if(alongX) {
-        p.sheet(-a,-b-overhang,a,0,h-overhang*pitch,0,pitch,.18f,roof);
-        p.sheet(-a,0,a,b+overhang,ridge,0,-pitch,.18f,roof);
+        auto taut=[&](float l,float r){
+            p.sheet(l,-b-overhang,r,0,h-overhang*pitch,0,pitch,.18f,roof);
+            p.sheet(l,0,r,b+overhang,ridge,0,-pitch,.18f,roof);
+        };
+        if(slack) {
+            taut(-a,-canvasPurlin);
+            taut(canvasPurlin,a);
+            // Each pitch fans from the low point to three taut edges.
+            // The eaves sit on the porch beam and rear wall, not through them.
+            const V3 dip{0,ridge-slack,0},skin{0,.18f,0};
+            for(float z:{-b,b}) {
+                p.triPrism(dip,{-canvasPurlin,h,z},{canvasPurlin,h,z},skin,roof);
+                for(float x:{-canvasPurlin,canvasPurlin})
+                    p.triPrism(dip,{x,ridge,0},{x,h,z},skin,roof);
+            }
+            p.sheet(-canvasPurlin,-b-overhang,canvasPurlin,-b,h-overhang*pitch,0,pitch,.18f,roof);
+            p.sheet(-canvasPurlin,b,canvasPurlin,b+overhang,h,0,-pitch,.18f,roof);
+        }else taut(-a,a);
         for(float u:{-a-overhang,a}) {
             pitchedPanel(p,u,-b-overhang,u+overhang,0,h-overhang*pitch-.032f,0,pitch,.25f,Mat::Wood);
             pitchedPanel(p,u,0,u+overhang,b+overhang,ridge-.032f,0,-pitch,.25f,Mat::Wood);
@@ -133,7 +163,13 @@ void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,boo
             p.sheet(0,front,a+overhang,b+overhang,ridge,-pitch,0,.18f,roof);
             p.sheet(0,back,splice,front,ridge,-pitch,0,.18f,roof);
             p.sheet(nose,back,a+overhang,front,sill,-pitch,0,.18f,roof);
-            p.sheet(splice,back,nose,front,join,-fall,0,.18f,roof);
+            // Folded zinc on the shallow dormer, even on a tiled cottage.
+            // The two raised side seams terminate at the splice, not the ridge.
+            p.sheet(splice,back,nose,front,join,-fall,0,.18f,Mat::RoofSheet);
+            const float run=(nose-splice)*.5f;
+            for(float v:{back+.065f,front-.065f})
+                p.hull(ShellShape::backedBox({1,.6875f,.5625f}),{splice+run,join+.215f-fall*run,v},
+                       {run,-fall*run,0},{0,.079f,0},{0,0,.081f},Mat::Steel);
             for(float v:{back,front-cheek})
                 p.triPrism({splice,join,v},{nose,sill,v},{nose,head,v},{0,0,cheek},wall);
             Facade{p,Face::Right,nose,wall,.22f}.bay(back+cheek,front-cheek,sill,head,
@@ -149,8 +185,8 @@ void airHandler(Painter& p,float x,float y,float z,float w,float l) {
     // the guard. The clear space above it has no plate or backing cells.
     const float r=std::min(w,l)-.135f;
     p.box(x-w,y+.15f,z-l,x+w,y+.29f,z+l,Mat::Steel);
-    for(float u:{x-w,x+r})p.box(u,y+.29f,z-l,u+w-r,y+.52f,z+l,Mat::Steel);
-    for(float v:{z-l,z+r})p.box(x-r,y+.29f,v,x+r,y+.52f,v+l-r,Mat::Steel);
+    for(float u:{x-w,x+r})p.box(u,y+.29f,z-l,u+w-r,y+.52f,z+l,Mat::Steel,CivicInk::Enamel);
+    for(float v:{z-l,z+r})p.box(x-r,y+.29f,v,x+r,y+.52f,v+l-r,Mat::Steel,CivicInk::Enamel);
     roofDrum(p,x,z,y+.29f,y+.426f,r,Mat::Char);
     p.hull(ShellShape::backedBox({1,.5f,.5f}),{x,y+.46f,z},
            {r*.78f,0,r*.62f},{0,.073f,0},{-.059f,0,.077f},Mat::Steel);
@@ -203,8 +239,12 @@ void apartment(Painter& p,Dice& rng) {
             if(!rendered)weatherHood(left,-z+span/3,span*.48f,top-.135f,.32f,.18f,Mat::Fabric);
         }
         Facade{p,Face::Right,x,Mat::Plaster}.bay(-z,-.76f,y,top,.53f,y+.53f,top-.20f,Light::Pane);
-        right.bay(-.76f,1.09f,y,top,1.16f,y+.41f,top-.20f,Light::Paired);
-        right.bay(1.09f,street,y,top,(street-1.09f)*.46f,y+.41f,top-.20f,Light::Pane);
+        // The paired sash and narrower return share courses and one pier
+        // even where the terrace shortens the last opening.
+        right.strip(-.76f,street,2,y,top,y+.41f,top-.20f,[&](int i){
+            float c=(street+1.09f)*.5f,w=(street-1.09f)*.23f;
+            return i?Facade::Cut{c-w,c+w,Light::Pane}:Facade::Cut{.165f-.58f,.165f+.58f,Light::Paired};
+        });
         formedBar(p,{x+.026f,y+.342f,.165f},{.126f,.078f,.648f},{1,.625f,1},concrete);
         if(level==washingFloor)
             openShutters(right,.165f,y+.42f,top-.21f,1.16f,.285f,rendered?Mat::Wood:Mat::MarkGreen);
@@ -215,7 +255,8 @@ void apartment(Painter& p,Dice& rng) {
             // At the setback this landing runs the full width as a roof terrace.
             float l=street<z?-x:-2.28f,r=street<z?x:-.68f,edge=street<z?z:z+.46f;
             p.box(l,y,street-.28f,r,y+.16f,edge,concrete);
-            balconyGuard(p,l,r,y,street,edge,level==washingFloor);
+            const bool screened=level==(washingFloor==1?2:1);
+            balconyGuard(p,l,r,y,street,edge,level==washingFloor,screened);
             if(street<z)herbBox(p,1.62f,y+.16f,edge-.355f);
         }
         // The final return flight serves the roof access housing as well.
@@ -400,8 +441,7 @@ void house(Painter& p,Dice& rng) {
         if(hip)hippedWing(p,x,z,h,pitch,roof);
         else gableRoof(p,x,z,h,pitch,.20f,wing,roof,wall,!wing && !boarded);
         const float run=hip?x-z*pitch/.67f:(wing?x:z)+.20f;
-        formedBar(p,{0,h+(wing?z:x)*pitch+.182f,0},
-                  {wing?run:.094f,.082f,wing?.094f:run},{1,.8125f,1},Mat::Steel);
+        barrel(p,{0,h+(wing?z:x)*pitch+.153f,0},wing?V3{1,0,0}:V3{0,0,1},run,.104f,Mat::Steel);
         eaveDrain(p,x,z,h-.20f*pitch,wing);
         potStack(p,.68f,-z+.65f,1.40f,h+1.03f,wing);
         if(!hip) {
@@ -489,6 +529,12 @@ void shed(Painter& p,Dice& rng) {
             pitchedPanel(p,-x-.14f,.42f,x+.14f,z+.14f,high,-.27f,0,.17f,Mat::RoofSheet);
         }else pitchedPanel(p,-x-.14f,-z-.14f,x+.14f,z+.14f,high,-.27f,0,.17f,Mat::RoofSheet);
         formedBar(p,{x+.123f,h-.025f,0},{.093f,.08f,z+.13f},{.75f,.625f,1},Mat::Steel);
+        // A turned-up high verge and two pressed seams frame the unlit
+        // shelter; on the glazed version the kerb itself breaks up the slope.
+        formedBar(p,{-x-.052f,high+.155f,0},{.086f,.102f,z+.14f},{.75f,1,1},Mat::Steel);
+        if(bay>=.32f)for(float v:{-.77f,.77f})
+            p.hull(ShellShape::backedBox({1,.625f,.5f}),{0,height(0)+.199f,v},
+                   {x+.14f,-.27f*(x+.14f),0},{0,.078f,0},{0,0,.087f},Mat::Steel);
         for(float v:{-z,z-.23f})p.ramp(-x,v,x,v+.23f,h,height(-x),h,true,Mat::Wood);
         for(float u:{-x,x-.23f})p.ramp(u,-z+.23f,u+.23f,z-.23f,h,height(u),height(u+.23f),true,Mat::Wood);
         rainHead(Facade{p,Face::Right,x,Mat::Wood},-z+.21f,h+.12f);

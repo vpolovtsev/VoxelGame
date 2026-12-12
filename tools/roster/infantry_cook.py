@@ -29,10 +29,10 @@ SOCKET = {'pelvis': (0,4.70,.10), 'spine': (0,4.85,.10), 'head': (0,7.84,.1),
           'upperarm': (.99,7.22,-.04), 'forearm': (1.94,6.40,-.25), 'hand': (2.82,5.72,.05)}
 # Keep the artist's four different hand-painted outfits; none is a national uniform claim.
 # Pack dimensions, scene-linear cloth dye and fictional garment cut.
-VARIANTS = [('NATO',5,(.136,.166,.077),(.388,.311,.183),'sand-washed canvas, staggered bellows pockets and a low turned collar'),
-            ('China',6,(.120,.172,.072),(.211,.319,.158),'fern print, a narrow high collar and box-pleated pockets'),
-            ('Russia',7,(.150,.148,.084),(.274,.297,.321),'slate twill, a deep storm collar and broad pocket flaps'),
-            ('Iran',4,(.132,.160,.080),(.498,.336,.192),'wind-streaked ochre, diagonal neck folds and slanted pocket flaps')]
+VARIANTS = [('NATO',5,(.136,.166,.077),(.388,.311,.183),'sand-washed canvas, taped crown, staggered bellows pockets and a low turned collar'),
+            ('China',6,(.120,.172,.072),(.211,.319,.158),'fern print, close-cut cover, stand collar and box-pleated pockets'),
+            ('Russia',7,(.150,.148,.084),(.274,.297,.321),'slate twill, broad padded cover, deep storm collar and wide pocket flaps'),
+            ('Iran',4,(.132,.160,.080),(.498,.336,.192),'wind-streaked ochre, long nape, diagonal neck folds and slanted pocket flaps')]
 
 def game(p):
     return (np.asarray(p) - [0,FLOOR,0]) * SCALE
@@ -72,7 +72,7 @@ def trim(row,tri,target):
         tri=reduced[tri];tri=tri[(tri[:,0]!=tri[:,1])&(tri[:,1]!=tri[:,2])&(tri[:,2]!=tri[:,0])]
     return row[tri]
 
-def split(tris,normal,at,bulge):
+def split(tris,normal,at,bulge,*,rolled=True,cloth=True):
     """Cut triangles and interpolate their original UV/normal. Rounded mating ends stay
     inside the neighbor at rest; when flexed they fill the sleeve/trouser opening.
     Each source face contributes to only its own side(s), never a duplicate shell."""
@@ -94,13 +94,25 @@ def split(tris,normal,at,bulge):
             rings.append((a,c))
     if rings:
         center=np.array(at,dtype=float);center-=(center@n-offset)*n
+        rings=np.asarray(rings)
+        if cloth:
+            drape.inlay(rings,center,n)
         for bag,axis,flip in [(positive,-n,False),(negative,n,True)]:
             for a,b in rings:
                 if flip: a,b=b,a
                 def hood(v,ratio,depth):
-                    w=v.copy(); w[:3]=center+ratio*(v[:3]-center)+axis*(depth*bulge); w[3:6]=ratio*v[3:6]+(1-ratio)*axis;return w
-                c,d=hood(a,.62,.72),hood(b,.62,.72);tip=hood(a,0,1)
-                bag.extend(((a,b,c),(b,d,c),(c,d,tip)))
+                    w=v.copy()
+                    w[:3]=center+ratio*(v[:3]-center)+axis*(depth*bulge)
+                    w[3:6]=ratio*v[3:6]+(1-ratio)*axis
+                    if cloth:
+                        w[6:]=finish.INLAY+ratio*(v[6:]-finish.INLAY)
+                    return w
+                tip=hood(a,0,1)
+                if rolled:
+                    c,d=hood(a,.62,.72),hood(b,.62,.72)
+                    bag.extend(((a,b,c),(b,d,c),(c,d,tip)))
+                else:
+                    bag.append((a,b,tip))
     return np.asarray(positive),np.asarray(negative)
 
 def tailor(row,tri,donor):
@@ -115,17 +127,21 @@ def tailor(row,tri,donor):
     t = np.concatenate((t[~drape.panels(t,recut)],donor[drape.panels(donor,drape.COVER)],*sleeves))
     head,t,neck = drape.unpick(t,drape.PORTRAIT)
     chunks['head',0] = np.concatenate((head,drape.lining(neck,[0,7.55,.10],[0,-1,0],True)))
-    chest,below = split(t,[0,1,0],SOCKET['spine'],.34)
+    # The waistband hides a shallow tuck. Keep the cut and both depths,
+    # spending the buried intermediate rings on visible folds instead.
+    chest,below = split(t,[0,1,0],SOCKET['spine'],.34,rolled=False)
     lining = [drape.lining(neck,[0,8.115,.12],[0,1,0])]
     for s in (-1,1):
         shoulder,elbow,wrist = (np.array(SOCKET[k])*[s,1,1] for k in ('upperarm','forearm','hand'))
         arm,chest,edges = drape.unpick(chest,drape.SLEEVE[s])
         hand,chest,cuff = drape.unpick(chest,drape.GLOVE[s])
         armhole = edges[abs(edges[:,0,0])<1.5]
-        lining.append(drape.lining(armhole,shoulder+[s*.215,0,0],[s,0,0],True))
+        lining.append(drape.lining(armhole,shoulder+[s*.215,-.11,.046],[s,0,0],roll=True,cloth=True))
         drape.sleeve_ease(arm,s,elbow,wrist)
         fore,upper = split(arm,[s,-.80,0],elbow,.276)
-        chunks['upperarm',s] = np.concatenate((upper,drape.lining(armhole,shoulder-[s*.409,.085,0],[-s,0,0])))
+        facing = drape.lining(armhole,shoulder-[s*.409,.11,-.046],[-s,0,0],cloth=True)
+        chunks['upperarm',s] = np.concatenate((upper,facing))
+        drape.armscye(chunks['upperarm',s],s)
         axis = finish.unit(wrist-elbow)
         chunks['forearm',s] = np.concatenate((fore,drape.lining(cuff,wrist+.139*axis,axis)))
         chunks['hand',s] = np.concatenate((hand,drape.lining(cuff,wrist-.176*axis,-axis)))
@@ -137,7 +153,7 @@ def tailor(row,tri,donor):
     for s,half in [(-1,left),(1,right)]:
         hip,leg=split(half,[-s*.20,1,0],np.array(SOCKET['thigh'])*[s,1,1],.30);hips.extend(hip)
         thigh,shin=split(leg,[0,1,0],np.array(SOCKET['shin'])*[s,1,1],.34)
-        shin,foot=split(shin,[0,1,0],np.array(SOCKET['foot'])*[s,1,1],.22)
+        shin,foot=split(shin,[0,1,0],np.array(SOCKET['foot'])*[s,1,1],.22,cloth=False)
         low,high = .785,2.035
         top,shin = split(shin,[0,1,0],[0,high,0],0)
         _,bottom = split(shin,[0,1,0],[0,low,0],0)

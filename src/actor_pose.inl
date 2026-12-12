@@ -87,13 +87,18 @@ Foot footfall(double elapsed,double seed,StepForce force,float stride,float stan
         step.fore=start+(reach-start+stride*arc)*pass-stride*arc*t;
         step.hold=1-pass;
         step.splay*=step.hold;
-        // GEMx: sole shows behind, then the heel drops as the legs cross.
-        // Most of its height already comes from rolling over the leather.
-        const float curl=window(phase,0,.18f,.24f,.61f);
-        step.pitch=peel+force.roll*(.20f+.04f*force.jog)*curl-(heel+peel)*ease((phase-.24f)/.54f);
-        step.lift=force.roll*((.049f+.024f*force.jog)*window(phase,0,.29f,.32f,.94f)
-                              +.011f*window(phase,.49f,.72f,.78f,1));
-        step.gather=force.roll*(.015f+.012f*force.jog)*window(phase,.05f,.41f,.54f,.96f);
+        // Fold the heel out behind the knee, then bring the boot in
+        // under the hip. Keep it tucked through the pass, not just at
+        // take-off. The sole is still descending as the heel arrives:
+        // easing the height to zero as early as the horizontal speed
+        // made the last part of the swing skim along the ground.
+        const float curl=window(phase,0,.20f,.29f,.66f);
+        step.pitch=peel+force.roll*(.20f+.04f*force.jog)*curl-(heel+peel)*ease((phase-.28f)/.55f);
+        const float drop=(1-phase)*ease((phase-.36f)/.40f);
+        step.lift=force.roll*((.049f+.024f*force.jog)*window(phase,0,.30f,.40f,.87f)
+                              +(.086f+.054f*force.jog)*drop);
+        step.gather=force.roll*((.015f+.012f*force.jog)*window(phase,.05f,.44f,.56f,.96f)
+                                -(.010f+.015f*force.jog)*curl);
     }
     // Arrest on the last struck sole. Its partner can still be on tiptoe
     // in double support: lift, collect under the hip and settle flat. Keep
@@ -102,6 +107,7 @@ Foot footfall(double elapsed,double seed,StepForce force,float stride,float stan
         const float close=force.collect*window(unloaded,0,.21f,.72f,1);
         step.fore+=(stride*.115f*(unloaded-.5f)-step.fore)*close;
         step.hold*=1-close;
+        step.gather*=1-close;
         step.splay+=(splay-step.splay)*close;
         step.pitch*=1-close;
         step.lift+=force.roll*.095f*close*(1-close);

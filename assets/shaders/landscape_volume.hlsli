@@ -35,17 +35,30 @@ uint readCell(int3 c,bool surveyed){
 // A C1 quadratic B-spline over fine-cell centres. The entire local polynomial
 // (and its analytic gradient) needs 27 occupancy bits. Cache them once for the
 // ray's whole interval in this cell, including all root-finder evaluations.
-uint shellBits(int3 c,bool surveyed,bool bank,uint extra){
+uint shellBits(int3 c,bool surveyed,bool bank,uint extra,int3 shift,uint prior){
     int3 b=c>>3,dim=int3(bounds.x,bounds.y,bounds.x);uint packed=0,here=0;
     if(all(b>=0) && all(b<dim))here=coarse(b,surveyed);
-    [loop] for(int z=0;z<3;++z){
-        [unroll] for(int y=0;y<3;++y){
-            [unroll] for(int x=0;x<3;++x){
-                int3 other=c+int3(x-1,y-1,z-1),brick=other>>3;uint word=here;
+    // Bit index = x + 3*y + 9*z. On a single face crossing keep two
+    // planes, masking the outgoing one before shifting so rows can't wrap.
+    // A corner crossing, skipped interval or new ray starts with all 27.
+    int3 axis=abs(shift);
+    bool slide=axis.x+axis.y+axis.z==1;
+    int3 layer=slide?axis:int3(0,0,1),column=layer.zxy,row=layer.yzx;
+    if(slide){
+        int stride=layer.x?1:layer.y?3:9;
+        uint lowPlane=layer.x?0x1249249u:layer.y?0x1c0e07u:0x1ffu;
+        packed=any(shift>0)?(prior&~lowPlane)>>stride:(prior&~(lowPlane<<(2*stride)))<<stride;
+    }
+    [loop] for(int k=slide?1:-1;k<=1;++k){
+        int3 plane=slide?shift:k*layer;
+        [unroll] for(int j=-1;j<=1;++j){
+            [unroll] for(int i=-1;i<=1;++i){
+                int3 offset=plane+i*column+j*row;
+                int3 other=c+offset,brick=other>>3;uint word=here;
                 if(any(brick!=b)){word=0;if(all(brick>=0)&&all(brick<dim))word=coarse(brick,surveyed);}
                 uint id=word<mixed?word:fine(word,other&7);
                 bool occupied=bank?soilID(id) && (other.y+.5)*.125<=landHeight(landAt(other.xz,surveyed))+.08:rigidID(id) || (extra!=0 && id==extra);
-                packed|=uint(occupied)<<(x+3*y+9*z);
+                packed|=uint(occupied)<<(13+offset.x+3*offset.y+9*offset.z);
             }
         }
     }
@@ -95,10 +108,12 @@ Contact smoothTraceWorld(float3 o,float3 d,float maximum,bool surveyOnly,out flo
         uint extra=owned?raw.mat:0;
         float t=max(cursor,raw.distance-.082),stop=min(maximum,raw.distance+.26);
         int3 cell=entryCell(o,d,inv,stepDir,t,.125);float3 face=raw.n;
+        int3 shift=0;uint bits=0;
         [loop] for(int k=0;k<14;++k){
             float3 next=nextPlane(cell,.125,o,inv,stepDir);float end=least(next);
             uint center=readCell(cell,surveyOnly);
-            if(end>t+.00001){
+            bool scan=end>t+.00001;
+            if(scan){
                 // Never march over an unrelated unsmoothed contact while
                 // continuing past a rejected silhouette or through a window.
                 if(t>=raw.distance-.0001 && center!=0 && center!=extra && !(bank && soilID(center)) && !rigidCell(center,cell,surveyOnly)){
@@ -106,7 +121,7 @@ Contact smoothTraceWorld(float3 o,float3 d,float maximum,bool surveyOnly,out flo
                     if(center==11)other=leafCluster(o,d,cell,t,min(end,maximum));
                     if(other.mat!=0){result=other;source=(cell+.5)*.125;mode=0;break;}
                 }
-                uint bits=shellBits(cell,surveyOnly,bank,extra);
+                bits=shellBits(cell,surveyOnly,bank,extra,shift,bits);
                 if(bits!=0){
                     // A 1-cell rod/cable retains its core; a 1-cell-wide open
                     // slot stays below threshold. A uniform threshold across
@@ -134,7 +149,9 @@ Contact smoothTraceWorld(float3 o,float3 d,float maximum,bool surveyOnly,out flo
                 }
             }
             t=end;if(t>=stop)break;
-            cell+=stepDir*int3(next<=end);face=entryNormal(next,end,stepDir);
+            int3 advance=stepDir*int3(next<=end);
+            shift=scan?advance:0;
+            cell+=advance;face=entryNormal(next,end,stepDir);
         }
         if(result.mat!=0)break;
         cursor=max(t+.00012,raw.distance+.00012);

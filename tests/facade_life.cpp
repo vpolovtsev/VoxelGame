@@ -195,6 +195,27 @@ bool facadeLife(std::ostream& out) {
     check(empty && roll.material==Mat::Steel && p.w.belongs(s,roll.cellCenter) && lintel.material==Mat::Steel &&
           roll.distance>lintel.distance+.21f && !p.w.cast(p.in(-.78f,.85f,3),3.2f).hit,
           "the motor pool's shutter must be inset under its header on the last lift, leaving the bay open below");
+    // On this grid phase a single editable row carries each of the narrow
+    // edges. Probe the finished faces between cell centres before any edits.
+    p.center={6,6};p.yaw=0;p.clear();
+    s=p.w.stamp(Build::MotorPool,p.center,0,1,false);p.w.buildTo(s,1);
+    Hit glassEdge=p.view({p.at(-.5625f,2,-.66f),{0,1,0}},1);
+    check(glassEdge.material==Mat::Glass && glassEdge.normal.y<-.9f && p.w.belongs(s,glassEdge.cellCenter),
+          "the workshop pane must reach the inside of its raised rear return");
+    p.clear();s=p.w.stamp(Build::Barracks,p.center,0,0);
+    Hit beam=p.view({p.at(.0625f,.80f,1.3125f),{0,1,0}},1);
+    Hit rear=p.view({p.at(.0625f,1.25f,-2),{0,0,1}},1);
+    check(beam.material==Mat::Wood && p.w.belongs(s,beam.cellCenter) && rear.material==Mat::Wood,
+          "the slack canvas must leave the porch beam and rear timber head intact");
+    p.clear();p.w.prop(Prop::Shop,p.center,0,2);
+    Hit lip=p.view(p.down(0,4,.80f),2);
+    check(lip.material==Mat::RoofSheet && lip.normal.y>.9f,
+          "the cafe lantern sheet must cover its fascia out to the eave");
+    p.clear();p.w.prop(Prop::Apartment,p.center,0,913);
+    bool joined=true;
+    for(float u:{-1.60f,-1.54f,-1.48f,-1.42f,-1.36f})
+        joined&=p.view(p.in(u,1.36f+.359f,3.5f),.65f).hit;
+    check(joined,"the balcony windbreaks must meet the centre post on both sides");
     if(ok)out<<"Facade: glass setback "<<pane.distance-sill.distance<<", open cafe roof light underside "<<roof.point.y-p.floor
         <<", cottage / dry roof heights "<<pitched.point.y-p.floor<<" / "<<dry.point.y-p.floor
         <<"; local canvas cut, survey, hayloft, boarded sash and staged porch passed.\n";

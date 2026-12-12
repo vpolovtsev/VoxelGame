@@ -170,10 +170,10 @@ struct RigSample {
     VehicleFlex flex{};
     V2 tread{},steerTravel{},discDrive{};
 };
-RigSample driveSample(const Vehicle& u,float time,float clock){
+RigSample driveSample(const Frame& f,const Vehicle& u,float time,float clock){
     const float age=time-u.firedAt,recoil=kick(age,.30f);
     RigSample s{clock,u.motion,u.turnBlend,u.turret-u.yaw,recoil,sat(u.mud),
-        carrier(u.kind)?ride(u,time,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
+        carrier(u.kind)?ride(f,u,time,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
     s.secondary=u.secondaryYaw-u.yaw;s.secondaryPitch=u.secondaryPitch;
     s.secondarySlide=u.kind==Kind::Tank?.032f*kick(time-u.secondaryFiredAt,.125f):0;
     s.flex=u.flex;s.tread=u.tread;s.steerTravel=u.steerTravel;s.discDrive=u.discDrive;return s;
@@ -194,52 +194,64 @@ void rollingWheel(const Frame& f,const RigidPose& road,uint16_t mesh,V3 centre,V
         f.out.push_back({f.world(road.point(turn.point(centre))),size*.5f,f.yaw+steer+yaw,spin,0,ink,mesh,finish});
     }else road.then(turn).then(mount).put(f,mesh,centre,size,ink,finish);
 }
-V2 localDrive(V2 v,float c,float s){return {c*v.x-s*v.z,s*v.x+c*v.z};}
+struct AirMotion {V2 head,velocity,acceleration;};
+AirMotion localFlight(V2 drive,const VehicleFlex& flex,float c,float s){
+    return {localDrive(drive,c,s),localDrive(flex.velocity,c,s),localDrive(flex.acceleration,c,s)};
+}
+float heldLift(Kind kind,const VehicleFlex& flex){
+    return flex.heave*(kind==Kind::Heli?.058f:kind==Kind::FPV?.030f:.041f);
+}
 
 struct AirAngles {float pitch,bank;};
-AirAngles airAngles(Kind kind,float speed,float turn,const VehicleFlex& flex,V2 drive){
+AirAngles airAngles(Kind kind,float speed,float turn,const VehicleFlex& flex,const AirMotion& flight){
     // Use the same continuous loads as the road springs. Roll builds as the
     // wing takes the turn; the rate term checks it as steering comes off.
     const auto& load=flex.load;const auto& rate=flex.rate;
     const float bend=turn*speed,bank=load.x+.18f*rate.x;
     const float climb=(load.y+.14f*rate.y)*speed,thrust=load.z+.12f*rate.z;
+    const float crossLoad=flight.acceleration.x;
     switch(kind){
-    case Kind::Plane:return {-.064f*std::abs(bank)-.20f*climb-.062f*thrust,-.355f*bend-.335f*bank};
+    case Kind::Plane:return {-.064f*std::abs(bank)-.20f*climb-.062f*thrust,-.355f*bend-.335f*bank-.11f*crossLoad};
     case Kind::Heli:case Kind::FPV:{
-        // The cabin can be translating across or even backwards through
-        // its heading. Redirect the lean until the yaw catches up. Preserve
-        // the slower nose-up braking response as translation dies away.
+        // Hold cruise trim along the actual course, not the nose. Under
+        // braking the impulse checks that same course even after the faster
+        // head has centred. Yaw alone isn't a sustained sideways force.
         const bool quad=kind==Kind::FPV;
-        const float lean=(quad?.275f:.14f)*speed+(quad?.38f:.225f)*thrust;
-        const float forward=lean*(1.f+drive.z-len(drive)),side=lean*drive.x;
-        if(quad)return {forward-.075f*climb,-.19f*bend-.23f*bank-side};
-        return {forward-.043f*climb,-.10f*bend-.155f*bank-side};
+        const float feed=(quad?.22f:.10f)*speed;
+        const float trim=(quad?.275f:.14f)-(quad?.075f:.043f)*climb;
+        const V2 lean=flight.velocity*(trim-feed)+flight.head*feed+flight.acceleration*(quad?.41f:.225f);
+        return {lean.z,-lean.x-(quad?.085f:.052f)*(bend-bank)};
     }
-    case Kind::Recon:return {-.043f*std::abs(bank)-.18f*climb-.058f*thrust,-.28f*bend-.26f*bank};
-    case Kind::Loiter:return {-.073f*std::abs(bank)-.21f*climb-.095f*thrust,-.41f*bend-.34f*bank};
+    case Kind::Recon:return {-.043f*std::abs(bank)-.18f*climb-.058f*thrust-.13f*flex.heaveRate,-.28f*bend-.26f*bank-.095f*crossLoad};
+    case Kind::Loiter:return {-.073f*std::abs(bank)-.21f*climb-.095f*thrust-.16f*flex.heaveRate,-.41f*bend-.34f*bank-.14f*crossLoad};
     default:return {};
     }
 }
-RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,const VehicleFlex& flex,V2 drive){
-    const auto a=airAngles(kind,speed,turn,flex,drive);
-    return RigidPose::hinge(centre,{1,0,0},a.pitch).then(RigidPose::hinge(centre,{0,0,1},a.bank));
+RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,const VehicleFlex& flex,const AirMotion& flight){
+    const auto a=airAngles(kind,speed,turn,flex,flight);
+    auto body=RigidPose::hinge(centre,{1,0,0},a.pitch).then(RigidPose::hinge(centre,{0,0,1},a.bank));
+    body.t.y+=heldLift(kind,flex);
+    return body;
 }
-V2 discLead(V2 drive,float turn,V3 load){
-    // The disc checks the cabin as it brakes and unloads as the bank catches up.
-    const float push=.74f*load.z;
-    V2 lead{drive.x*(1.f+push)+.25f*(turn-load.x),drive.z+push*(1.f+drive.z-len(drive))};
+V2 discLead(const AirMotion& flight,float steering){
+    // The fast head and the slower cabin disagree first when the accepted
+    // stride changes. Lead that change, then stay inside the fitted cone.
+    V2 lead=flight.head+(flight.head-flight.velocity)*1.45f+flight.acceleration*1.55f;
+    lead.x+=.25f*steering;
     const float mag2=dot(lead,lead);
     return mag2>1?lead*(1/std::sqrt(mag2)):lead;
 }
-// These are displayed phases, not physical RPM. The five-blade silhouette
-// repeats sooner, so give it a slower sweep to resist temporal aliasing.
-float headPhase(float clock,Faction f){return clock*(f==Faction::Russia?12.45f:13.3f);}
-float tailPhase(float clock,Faction f){return clock*(f==Faction::Russia?21.9f:17.45f);}
+// Display sweeps, not physical RPM. Avoid a whole blade spacing per
+// simulation step even on the five-blade head and three-blade tail.
+float headPhase(float clock,Faction f){return clock*(f==Faction::Russia?11.05f:13.3f);}
+float tailPhase(float clock,Faction f){return clock*(f==Faction::Russia?18.6f:17.45f);}
 float propPhase(float clock,Kind k){return clock*(k==Kind::Recon?23.7f:26.1f);}
-float quadPhase(float clock,int side,int end,float speed,float turn){
-    // Each corner has its own start and trim. The authored axes already
-    // counter-rotate adjacent pairs; the diagonals must not stay locked.
-    return clock*(20.4f+.32f*side+.19f*end)+side*(.43f-.22f*turn)+end*(.19f-.30f*speed);
+float quadPhase(float clock,int side,int end,V2 velocity,float turn){
+    // The authored axes counter-rotate adjacent pairs. Split the yaw
+    // adjustment diagonally and the tipping load across opposite edges.
+    // These are phase offsets: steady inputs do not wind extra revolutions.
+    return clock*(18.f+.36f*side+.19f*end)+side*.43f+end*.19f
+        -.27f*(side*velocity.x+end*velocity.z)-.22f*side*end*turn;
 }
 void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigSample& s,const World* world=nullptr){
     constexpr Ink neutral=0x8c8c8c,scorch=0x898682;
@@ -256,20 +268,23 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
             for(auto& rail:rails)rail=grade.then(rail);
         }
     }
-    const auto drive=localDrive(s.discDrive,f.c,f.s);
+    AirMotion flight{};
     if(carrier(f.role)){
         const bool tank=f.role==Kind::Tank;
         const V3 springCentre=tank?roofSeat(roofs[p.index],s.turret):V3{centre.x,rig.lo.y+span.y*.27f,0};
         body=RigidPose::hinge(springCentre,{1,0,0},s.springs.pitch).then(RigidPose::hinge(springCentre,{0,0,1},s.springs.roll));
         if(!tank)body.t.y+=s.springs.heave-.012f*s.kick;
-    }else body=airAttitude(f.role,centre,s.speed,s.turn,s.flex,drive);
+    }else{
+        flight=localFlight(s.discDrive,s.flex,f.c,f.s);
+        body=airAttitude(f.role,centre,s.speed,s.turn,s.flex,flight);
+    }
     body=grade.then(body);
     RigidPose disc;
     if(f.role==Kind::Heli&&!s.wreck){
         // The moving mast neck and all blade materials use one bearing, not
         // their individual mesh centres. Tip toward accepted translation, even
         // while the nose is still slewing across it. Tail fan and gear stay on body.
-        const V2 lead=discLead(drive,s.turn,s.flex.load);
+        const V2 lead=discLead(flight,s.turn*s.speed-s.flex.load.x);
         // The second donor's radial head runs under a fixed cap. Take up a
         // little shaft insertion and use its narrower free cone above the cowl.
         constexpr float swing[]={.065f,.025f,.053f,.065f};
@@ -336,7 +351,7 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
                 if(p.f==Faction::China)disc.t.y+=.0075f;
                 socket=body.then(disc);
             }
-            angle=f.role==Kind::FPV?quadPhase(s.time,m.side,m.pivot.z>centre.z?1:-1,s.speed,s.turn):headPhase(s.time,p.f);
+            angle=f.role==Kind::FPV?quadPhase(s.time,m.side,m.pivot.z>centre.z?1:-1,flight.velocity,s.turn):headPhase(s.time,p.f);
             if(!s.wreck)finish=F::Blade;break;
         case RJ::TailRotor:angle=tailPhase(s.time,p.f);if(!s.wreck)finish=F::Blade;break;
         case RJ::Prop:angle=propPhase(s.time,f.role);if(!s.wreck)finish=F::Blade;break;
@@ -346,8 +361,8 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
             // Common trim carries the bank and climb; the forward pair
             // pitches the aircraft from the opposite end of the fuselage.
             const auto& load=s.flex.load;
-            const float differential=.235f*s.turn*s.speed-.20f*load.x-.04f*s.flex.rate.x;
-            float trim=.096f*load.y+.073f*std::abs(load.x)+.065f*load.z;
+            const float differential=.235f*s.turn*s.speed-.20f*load.x-.04f*s.flex.rate.x+.105f*flight.acceleration.x;
+            float trim=.096f*load.y+.073f*std::abs(load.x)+.065f*load.z+.12f*s.flex.heaveRate;
             if(m.pivot.z>centre.z)trim=-trim;
             angle=s.wreck?.25f*m.side:m.side*differential+trim;
             break;

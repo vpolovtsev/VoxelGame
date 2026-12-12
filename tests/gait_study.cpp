@@ -129,13 +129,30 @@ void loadTransfer(Game& g,Kind kind,const RosterMount& shirt,const RosterMount& 
 void rollingContact(Game& g,const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices,
                     const std::vector<MeshRange>& ranges,std::ostream& out){
     float gap=0,slip=0,drift=0,shortest=1;
+    float skim=0,rebound=0;
+    auto leather=[&](const Part& p,int index){
+        const V3 q=vertices[index].pos;
+        return p.center+rotated(p,{q.x*p.half.x,q.y*p.half.y,q.z*p.half.z});
+    };
+    auto lowest=[&](const Part& p){
+        const auto& r=ranges[p.mesh];V3 low{0,1.e4f,0};int contact=-1;
+        for(unsigned j=r.first;j<r.first+r.count;++j){
+            const V3 point=leather(p,indices[j]);
+            if(point.y<low.y){low=point;contact=int(indices[j]);}
+        }
+        return std::pair{low,contact};
+    };
     for(bool loaded:{false,true}){
         Unit u;u.id=3;u.kind=loaded?Kind::AntiTank:Kind::Rifle;u.members=1;u.pos={5,5};u.y=2;
         auto& walk=u.squadState.walk;walk.kind=u.kind;walk.count=1;walk.anchor=u.pos;
         auto& wearer=walk.members[0];wearer.identity=loaded?0:4; // longer free stride vs longer double support
         const auto* rig=rosterRig(u.kind,Faction::NATO);
-        const RosterMount* shoe[2]{};
-        for(const auto& m:rig->mounts)if(m.joint==J::Foot)shoe[m.side>0]=&m;
+        const RosterMount *shoe[2]{},*belt=nullptr;
+        for(const auto& m:rig->mounts){
+            if(m.joint==J::Foot)shoe[m.side>0]=&m;
+            if(m.joint==J::Pelvis)belt=&m;
+        }
+        require(shoe[0]&&shoe[1]&&belt,"Missing lower-body garments");
         const float stride=gait::stride(wearer.identity,loaded),stance=gait::stance(loaded);
         const float seed=gait::memberOffset(gait::actorOffset(u.id),wearer.identity);
         std::vector<Part> parts;
@@ -152,17 +169,28 @@ void rollingContact(Game& g,const std::vector<MeshVertex>& vertices,const std::v
                 int pivot=-1;float planted=0;
                 for(int n=0;n<40;++n){
                     const auto p=boots(strike+stance*((n+.5f)/40),speed)[side];
-                    const auto& r=ranges[p.mesh];V3 low{0,1.e4f,0};int contact=-1;
-                    for(unsigned j=r.first;j<r.first+r.count;++j){
-                        const V3 q=vertices[indices[j]].pos;
-                        const V3 point=p.center+rotated(p,{q.x*p.half.x,q.y*p.half.y,q.z*p.half.z});
-                        if(point.y<low.y){low=point;contact=int(indices[j]);}
-                    }
+                    const auto [low,contact]=lowest(p);
                     gap=std::max(gap,std::abs(low.y-2));
                     // The centre must move while the heel lifts. The same
                     // patch of leather, while it bears weight, must not.
                     if(contact!=pivot){pivot=contact;planted=low.z;}
                     else slip=std::max(slip,std::abs(low.z-planted));
+                }
+            }
+            // At full extension the longest stride used to skim a heel
+            // forward along the clay and bounce the belt before loading
+            // that leg. Follow the same leather point to its landing.
+            if(!loaded){
+                const auto landed=boots(strike,1)[side];
+                float trough=1.e4f;
+                for(int n=-12;n<=5;++n){
+                    const auto p=boots(strike+n*.005f,1)[side];
+                    const float height=piece(parts,*belt).center.y;
+                    trough=std::min(trough,height);
+                    rebound=std::max(rebound,height-trough);
+                    if(n>=0)continue;
+                    const auto [low,contact]=lowest(p);
+                    if(low.y<2.004f)skim=std::max(skim,len(xz(leather(landed,contact)-low)));
                 }
             }
             // Interrupt the return while the other boot is flat. The
@@ -180,8 +208,10 @@ void rollingContact(Game& g,const std::vector<MeshVertex>& vertices,const std::v
     }
     out<<"  Rolling tread: maximum leather gap "<<gap<<", slip "<<slip<<", halt drift "<<drift
        <<", minimum step gathered "<<shortest<<".\n";
+    out<<"  Long-stride heel approach: near-floor travel "<<skim<<", pre-load belt rebound "<<rebound<<".\n";
     require(gap<.0005f&&slip<.0005f,"Curved outsole slipped or lost contact during heel or toe roll");
     require(drift<.0005f&&shortest>.035f,"Stopping mid-return dragged the supporting boot or left the legs split");
+    require(skim<.010f&&rebound<.002f,"Long stride skated into the print or bounced the hips before taking weight");
 }
 void clippedPlant(Game& g,const std::vector<MeshVertex>& v,const std::vector<uint32_t>& ix,
                   const std::vector<MeshRange>& ranges,std::ostream& out){
