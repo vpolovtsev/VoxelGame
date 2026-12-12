@@ -9,6 +9,7 @@ struct Vertex {float3 pos:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD;float ao:O
 struct Model {float4 a:AX;float4 b:AY;float4 c:AZ;float3 inverseScale2:INVSCALE;uint rgb:TINT;uint finish:FINISH;};
 struct ModelPixel {
     float4 sv:SV_Position;float3 world:POSITION;float3 n:NORMAL;float2 uv:TEXCOORD0;float2 chart:TEXCOORD1;float ao:OCCLUSION;
+    float3 local:TEXCOORD2; // metres in the articulated part, before animation
     nointerpolation float4 dye:COLOR;nointerpolation uint finish:FINISH;
 };
 float3 modelPoint(float3 v,Model m){return float3(m.a.w,m.b.w,m.c.w)+m.a.xyz*v.x+m.b.xyz*v.y+m.c.xyz*v.z;}
@@ -17,14 +18,16 @@ ModelPixel modelVS(Vertex v,Model m){
     // A=R*S; the normal matrix is R/S = A*(1/S^2), including on curved
     // mesh surfaces stretched into thin doors, windscreens and rotor blades.
     float3 k=v.n*m.inverseScale2;r.n=normalize(m.a.xyz*k.x+m.b.xyz*k.y+m.c.xyz*k.z);
-    float longAxis=rsqrt(min(m.inverseScale2.x,min(m.inverseScale2.y,m.inverseScale2.z)));
+    float3 scale=rsqrt(m.inverseScale2);
+    float longAxis=max(scale.x,max(scale.y,scale.z));
+    r.local=v.pos*scale*3.25;
     // Imported meshes sample their chart verbatim. On fitted heads carry
     // local coordinates instead of a second, tiled copy of those UVs.
     uint key=m.rgb>>24;
     r.uv=key!=0?v.pos.xy:v.uv*max(.12,longAxis*1.65);
     r.chart=v.uv;r.ao=v.ao;r.dye=float4(pigmentLinear(rgb24(m.rgb)),key);r.finish=m.finish;return r;
 }
-struct ModelCoat {float3 base,normal,f0;float rough,metalness,ao;};
+struct ModelCoat {float3 base,normal,f0;float rough,metalness,ao,skin,fibre;};
 float3 modelNormal(float3 world,float3 n,float2 gx,float2 gy,float2 bump,float normalZ){
     // The cooked glTF maps use unit dP/dU and its handed perpendicular,
     // not the gradients of U and V. Those differ on skewed or stretched
@@ -39,7 +42,7 @@ float3 modelNormal(float3 world,float3 n,float2 gx,float2 gy,float2 bump,float n
 }
 // Cut around the brow in head space, not in atlas coordinates. This keeps
 // both halves of a seam together across the four independently packed kits.
-void portraitFinish(inout float3 base,inout float rough,float2 q,float2 footprint,uint key){
+float2 portraitFinish(inout float3 base,inout float rough,float2 q,float2 footprint,uint key){
     uint cover=key&3,stubble=(key>>2)&3,coating=(key>>4)&3;
     float edge=max(.018,footprint.y*.65);
     float brow=q.y-.245+.078*q.x*q.x;
@@ -63,6 +66,7 @@ void portraitFinish(inout float3 base,inout float rough,float2 q,float2 footprin
     float3 tint=coating==0?float3(2.1,1.3,.56):coating==1?float3(.57,1.16,1.38):float3(.72,.78,.8);
     base*=lerp(1,tint,lens);
     rough=lerp(rough,coating==2?.31:.19,lens);
+    return float2(skin*(1-lens)*(1-.72*beard),lens);
 }
 ModelCoat modelCoat(ModelPixel input){
     const uint tile=input.finish>>16,finish=input.finish&65535u;bool glass=finish==3,rubber=finish==1,metal=finish==2,cloth=finish==4,skin=finish==5,blade=finish==7,marking=finish==6;
@@ -70,6 +74,7 @@ ModelCoat modelCoat(ModelPixel input){
     float2 uv=input.uv,ux=ddx(uv),uy=ddy(uv);
     float2 chart=input.chart*2,gx=ddx(chart),gy=ddy(chart);bool imported=(tile&0x8000u)!=0;
     float rough,relief,metalness;float4 detail;
+    float2 portrait=float2(skin?1:0,0);
     [branch] if(imported){
         float3 coord=float3(input.chart,(tile&0x3fffu)-1);
         float2 paintDx=.5*gx,paintDy=.5*gy;
@@ -84,7 +89,7 @@ ModelCoat modelCoat(ModelPixel input){
         detail=importedDetail.SampleGrad(chartSampler,coord,paintDx,paintDy);
         base=paint.rgb*lerp(float3(1,1,1),clamp(input.dye.rgb/pigmentLinear(float3(140,140,140)/255),.30,2.),.45);
         rough=paint.a;relief=1;metalness=detail.b;
-        [branch] if(input.dye.a!=0)portraitFinish(base,rough,uv,abs(ux)+abs(uy),(uint)input.dye.a);
+        [branch] if(input.dye.a!=0)portrait=portraitFinish(base,rough,uv,abs(ux)+abs(uy),(uint)input.dye.a);
         if(finish==8u){
             // Char retains the donor's relief and paint wear, not its bright livery or clearcoat.
             float ash=.008+.13*dot(paint.rgb,float3(.2126,.7152,.0722));
@@ -111,8 +116,22 @@ ModelCoat modelCoat(ModelPixel input){
         float2 freq=uv*65,band=saturate(1-fwidth(freq)*1.4);
         float weave=dot(cos(freq*6.283)*band,float2(.5,.5));base*=1+.046*weave;
     }
+    // A shared head chart contains cloth, lenses and exposed skin. Do not
+    // give the glass a fabric nap or let a wet weave become polished metal.
+    float fibre=cloth?smoothstep(.46,.79,rough)*(1-metalness)*saturate(1-portrait.x-portrait.y):0;
     float damp=(windWeather.w==1?windWeather.z:0)*saturate(.44+.56*N0.y);
-    rough=clamp(rough-damp*(cloth?.07:.21),.085,.98);base*=1-damp*(cloth?.21:rubber?.15:.05);
+    [branch] if(damp>0){
+        // Water collects along recessed joints and drains down panels. Stay
+        // in the part's frame across atlas seams, turns and mirror views.
+        float2 run=input.local.xz+input.local.y*float2(.18,-.23);
+        float runoff=noise2(run*8.4);
+        float wet=smoothstep(.17,.94,.69*damp+.46*runoff+.54*(1-detail.a));
+        damp*=.46+.54*wet;
+        float absorb=max(fibre,rubber?.58:0);
+        base*=1-damp*lerp(.08,.39,absorb);
+        rough-=damp*lerp(.24,.065,absorb);
+    }
+    rough=clamp(rough,.085,.98);
     float2 bump=(detail.rg*2-1)*relief;
     float normalZ=imported?sqrt(max(.001,1-dot(bump,bump))):1;
     float3 n=modelNormal(input.world,N0,gx,gy,bump,normalZ);
@@ -122,7 +141,10 @@ ModelCoat modelCoat(ModelPixel input){
     ModelCoat c;c.base=base;c.normal=n;c.metalness=metalness;
     c.rough=sqrt(saturate(rough*rough+min(.18,.38*(dot(nx,nx)+dot(ny,ny)))));
     c.ao=lerp(.34,1,saturate(input.ao))*(imported?detail.a:lerp(.90,1,detail.a));
-    c.f0=lerp((glass?.046:skin?.027:.039).xxx,base,metalness);
+    c.skin=portrait.x;
+    c.fibre=fibre*(1-.81*damp);
+    float dielectric=lerp(glass?.046:.039,.027,c.skin);
+    c.f0=lerp(lerp(dielectric.xxx,float3(.047,.052,.058),portrait.y),base,metalness);
     return c;
 }
 #endif

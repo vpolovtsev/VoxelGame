@@ -164,38 +164,53 @@ void landscapeStock(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f
         SurfaceResponse field=fieldPhoto(24,p.xz,n,f);
         float leaf=(a.base.g-a.base.b)/max(.04,a.base.r);
         float colony=(field.base.g-field.base.b)/max(.025,field.base.r);
-        float growth=smoothstep(.33,.74,leaf+.33*(colony-.83)+.26*(macro-.5));
-        float3 straw=region==2?float3(.90,.69,.36):float3(1.26,.99,.57);
-        float3 green=region==2?float3(.31,.53,.23):region==0?float3(.58,.76,.32):float3(.39,.68,.25);
+        // Patches share a root zone, but not a uniform colour. Use the wide
+        // scan's chlorophyll and drainage for the extent of the colony, the
+        // close scan for its stalks and the exposed soil between them.
+        float wet=smoothstep(.29,.74,.53*macro+.24*var+.23*colony);
+        float growth=smoothstep(.27,.78,leaf+.48*(colony-.81)+.34*(wet-.51));
+        float3 straw=region==2?float3(.78,.63,.34):float3(1.08,.87,.52);
+        float3 green=region==2?float3(.27,.50,.22):region==0?float3(.46,.70,.32):float3(.34,.65,.23);
+        green*=lerp(float3(1.46,1.09,1.05),float3(.68,.88,.98),wet);
         float3 stand=lerp(straw,green,growth)*tone;
-        float ground=clamp(luminanceOf(field.base)/.074,.44,2.25);
-        stand*=.45+.55*ground;
+        float ground=clamp(luminanceOf(field.base)/.074,.40,2.08);
+        stand*=.35+.65*ground;
         // Pigment stays visible through the fine blades rather than dissolving
         // to the mean of a 2.5 m tile as the observer pulls back.
         float grain=clamp(luminanceOf(s.base)/(region==2?.164:.132),.32,2.25);
-        s.base=lerp(s.base,stand*(.38+.62*grain),region==2?.61:.78);
-        s.bump+=.44*field.bump;
+        s.base=lerp(s.base,stand*(.32+.68*grain),region==2?.66:.82);
+        s.bump+=.53*field.bump;
+        s.ao*=.86+.14*smoothstep(.05,.19,tone);
+        s.rough=lerp(s.rough,.79-.13*wet,.38*growth);
     }else if(road){
         // The wide exposure contains worn aggregate and linear traffic stains.
         // Only a trace of that weathering belongs on concrete.
-        strength=m==7?.77:.34;
+        strength=m==7?.89:.42;
         float wear=clamp(tone/.13,.23,1.9);
         s.base*=lerp(1,wear,strength);
     }else if(desert){
-        s.base=lerp(s.base,a.base*float3(1.23,1.12,.92),.69);
-        s.base*=.95+.10*macro;
+        s.base=lerp(s.base,a.base*float3(1.13,1.08,.96),.72);
+        s.base*=lerp(float3(.84,.77,.71),float3(1.12,1.13,1.09),smoothstep(.24,.74,macro));
     }else if(f.wheelway && region==4 && (m==3 || m==5 || m==6)){
         // Churned ruts keep the grain of the fine earth. Pale rolled fines
         // on the shoulder are a little drier, not a strip of beach sand.
         float flour=smoothstep(.06,.21,tone+.06*(var-.5));
         float3 soil=a.base*float3(.84,.94,1.03)*(m==5?1.02:.80);
-        s.base=lerp(s.base,soil,.58+.24*flour);
+        s.base=lerp(s.base,soil,.43+.28*flour)*(.72+.38*var);
     }else{
         // Preserve the different reflectance of clay, litter, aggregate and
         // cut stubble. The two scans' means are measured in linear light.
         float broken=clamp(tone/(mineral?.159:.138),.32,2.15);
-        s.base*=.20+.80*broken;
-        if(m==3 || m==6)s.base=lerp(s.base,a.base*float3(.85,.85,.80),region==4?.28:.16);
+        s.base*=.13+.87*broken;
+        if(m==3 || m==6)s.base=lerp(s.base,a.base*float3(.78,.83,.86),region==4?.37:.16);
+        if(m==27){
+            // Compaction beats the pale stone dust into most of a track.
+            // Keep scattered exposed chips rather than a white outline.
+            float packed=smoothstep(.24,.78,.58*var+.42*macro);
+            float chip=smoothstep(.14,.34,luminanceOf(s.base))*(.19+.52*packed);
+            s.base*=lerp(float3(.55,.51,.47),float3(.97,.96,.93),chip);
+            s.rough=lerp(s.rough,.67,.44*packed);
+        }
     }
     s.bump+=a.bump*strength;
     s.ao*=lerp(1,a.ao,.32*strength);

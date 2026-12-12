@@ -16,6 +16,7 @@ FACTIONS = ('NATO','China','Russia','Iran')
 JOINTS = ('body','turret','gun','wheel','steer','track','aerial','rotor','tailrotor','prop','dish','control',
           'pelvis','spine','head','upperarm','forearm','hand','thigh','shin','foot','gear','bearing','secondary')
 STUDIO = ('Tank', 'NATO')
+INFANTRY_RECIPES = ('infantry_cook.py','infantry_drape.py','infantry_finish.py')
 
 
 def load(path):
@@ -44,6 +45,18 @@ def digest_file(p):
         for chunk in iter(lambda: f.read(1 << 20), b''):
             h.update(chunk)
     return h.hexdigest()
+
+
+def infantry_receipt(rows,hash_file=digest_file):
+    """Bind the fitted meshes and rig to one run of the separate tailoring step."""
+    scripts=[ROOT/'tools/roster'/name for name in INFANTRY_RECIPES]
+    rigs=SOURCE/'infantry/rigs.json'
+    # The same checkout may use CRLF or LF. Never translate binary GLB bytes.
+    def text_hash(p):
+        return hashlib.sha256(p.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
+    return {'recipes':{p.relative_to(ROOT).as_posix():text_hash(p) for p in scripts},
+            'rigs_sha256':text_hash(rigs),
+            'glb_sha256':{asset:hash_file(ROOT/asset) for asset in sorted({r['asset'] for r in rows})}}
 
 
 def retained_evidence(p,value,hash_file):
@@ -155,6 +168,12 @@ def catalog(domains=DOMAINS):
                 credits[names[0]]['changes']+=' '+changes
                 row={**row,'asset':p.relative_to(ROOT).as_posix()}
             rows.append({**row,'keys':names,'domain':domain,'path':p})
+        if domain=='infantry':
+            receipt=directory/'field.receipt.json'
+            if not receipt.is_file() or load(receipt)!=infantry_receipt(declared,hash_file):
+                raise ValueError('Stale fitted infantry; rerun python -B tools/roster/infantry_cook.py')
+            for path in (receipt,*(ROOT/'tools/roster'/name for name in INFANTRY_RECIPES)):
+                inputs[path.relative_to(ROOT).as_posix()]=hash_file(path)
     if tuple(domains)==DOMAINS:
         missing={(k,f) for k in KINDS for f in FACTIONS}-{STUDIO}-slots
         if missing: raise ValueError(f'missing playable roster slots: {sorted(missing)}')

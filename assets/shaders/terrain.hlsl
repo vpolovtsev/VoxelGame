@@ -185,18 +185,20 @@ Traced terrainPS(float4 sv:SV_Position){
     Condition c=weatherSurface(p,n,m,f,macro,var,deposit,ground,pavement,surveyed,r);
     LocalIrradiance local;local.bounced=0;local.openSky=1;
     if(!outside || a.distance<2.8)local=localIrradiance(shadowP,shadowN,surveyed);
-    float shade=1,skyVis=local.openSky*(m==11?lerp(.95,.69,canopy):1);
+    float shade=1,skyVis=local.openSky*(m==11?lerp(.99,.53,canopy):1);
     // A tree or building at the survey boundary may cast onto the apron.
     // Exterior receivers never consult live directory or instance shadows.
     bool nearField=!outside || a.distance<(bounds.y-p.y)*length(sun.xz)/max(.01,sun.y);
-    if(sun.w!=0 && nearField && dot(n,sun.xyz)>0){
-        float3 start=shadowP+shadowN*.012+sun.xyz*.001;Contact blocker=smoothTraceWorld(start,sun.xyz,sunRayReach(start),surveyed);
+    float sunward=dot(n,sun.xyz);
+    if(sun.w!=0 && nearField && (sunward>0 || m==11)){
+        float3 start=shadowP+shadowN*(sunward>0?.012:-.012)+sun.xyz*.001;
+        Contact blocker=smoothTraceWorld(start,sun.xyz,sunRayReach(start),surveyed);
         if(blocker.mat==11){
             float3 leaf=shadowP+sun.xyz*blocker.distance;
             float mass=.58*(materialAtScene(leaf+.46*sun.xyz,surveyed)==11)+.42*(materialAtScene(leaf+1.07*sun.xyz,surveyed)==11);
-            shade=lerp(.48,.16,mass);
+            shade=lerp(.43,.105,mass);
         }else if(blocker.mat!=0)shade=.045;
-        if(!surveyed)shade*=modelLight(p+n*.005);
+        if(!surveyed)shade*=modelLight(p+n*(sunward>0?.005:-.005));
     }
     // Gloss does not reuse opposite-parity history. The nearest independent
     // samples in a checker exposure are diagonal, not one grid cell apart.
@@ -207,6 +209,13 @@ Traced terrainPS(float4 sv:SV_Position){
     bool evaluated;
     float3 lit=lightSurface(r.base,r.metal,f0,r.rough,r.ao,N,n,launch,shade,skyVis,local.bounced,lamps,
                             coverage,pixelWidth,surveyed,n.y>.96 && !outside && !surveyed,m,evaluated)+float3(1.25,.25,.022)*c.emissive;
+    // Light through the underside of a thin leaf is diffuse and green, not
+    // an unshadowed duplicate specular highlight. Dense interiors stay dark.
+    if(m==11){
+        float back=saturate(.35-.65*dot(n,sun.xyz));
+        float rim=.32+.68*saturate(dot(-cameraBack.xyz,sun.xyz));
+        lit+=r.base*float3(.80,1,.51)*keyIrradiance()*(back*rim*skyVis*shade*.33*(1-canopy));
+    }
     lit+=float3(1.0,.61,.29)*roomLight;
     // Includes a miss: an actor or an off-camera facade can enter this
     // reflection without changing the receiver's primary depth.

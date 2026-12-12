@@ -26,13 +26,24 @@ V3 bendJoint(V3 a,V3 b,V3 pole,float limb) {
     V3 bend=norm(pole-dir*dot(pole,dir));
     return (a+b)*.5f+bend*std::sqrt(std::max(0.f,limb*limb-.25f*l*l));
 }
+// A short first step still needs a clean toe pass. Separate clearance,
+// pace and braking rather than scaling the entire stride by speed.
+struct StepForce {float roll,jog,collect;};
+StepForce stepForce(float speed,float brake){
+    return {ease(speed/.59f),ease((speed-.43f)/.55f),
+            1-ease((speed-.06f)/(.43f+.38f*brake))};
+}
 struct Foot {float fore,lift,pitch,gather,plant,hold;};
-Foot footfall(double elapsed,double seed,float strength,float stride,float stance) {
+Foot footfall(double elapsed,double seed,StepForce force,float stride,float stance) {
     // Use the same side of a distant heel crossing as gait::eachHeel.
     const float cycle=float(elapsed+seed-std::floor(elapsed+seed));
-    const float reach=stride*stance*.5f,quick=ease((strength-.40f)/.60f);
-    const float heel=strength*(.17f+.09f*quick),toe=strength*(.32f+.30f*quick);
-    float arc=1-stance,start=-reach,t=0,peel=toe,plant=reach;
+    const float reach=stride*stance*.5f;
+    // Walk onto the heel; at a quicker pace land flatter and roll much
+    // further over the toe. The actual pivot is on the outsole in either case.
+    const float heel=force.roll*(.245f-.115f*force.jog),toe=force.roll*(.47f+.35f*force.jog);
+    Foot step{reach-stride*cycle,0,0,0,reach,1};
+    float arc=1-stance,start=-reach,t=-1,peel=toe;
+    float unloaded=2*cycle-1; // zero at the opposite heel, one at our own
     // Before a boot's first heel strike its last support wasn't a stride
     // behind: it was standing under this hip. Keep that contact fixed as
     // the body travels past it. Only an unloaded boot may change stations.
@@ -45,33 +56,48 @@ Foot footfall(double elapsed,double seed,float strength,float stride,float stanc
         // farther forward. The first support can then wait for that heel
         // and leave the floor without exceeding the normal rearward reach.
         const float offset=std::max(0.f,nextHeel+.02f-rear-.055f);
-        plant=stride*(offset+(bearing?.055f:-.035f));
-        const float wait=bearing?std::min(first-(1-stance),plant/stride+rear):first*.12f;
-        if(!bearing)peel*=.44f;
+        step.plant=stride*(offset+(bearing?.055f:-.035f));
+        const float wait=bearing?std::min(first-(1-stance),step.plant/stride+rear):first*.12f;
         if(elapsed<wait){
             const float rock=bearing?.88f:.76f;
-            return {plant-stride*float(elapsed),0,peel*ease((float(elapsed)/wait-rock)/(1-rock)),0,plant,1};
+            step.fore=step.plant-stride*float(elapsed);
+            step.pitch=toe*(bearing?1.f:.34f)*ease((float(elapsed)/wait-rock)/(1-rock));
+            if(!bearing)return step;
+        }else{
+            arc=first-wait;start=step.plant-stride*wait;t=(float(elapsed)-wait)/arc;
+            if(!bearing){peel*=.34f;unloaded=t;}
         }
-        arc=first-wait;start=plant-stride*wait;t=(float(elapsed)-wait)/arc;
     }else if(cycle<stance){
         const float u=cycle/stance;
-        return {reach-stride*cycle,0,-heel*(1-ease(u/.22f))+toe*ease((u-.68f)/.32f),0,reach,1};
+        step.pitch=-heel*(1-ease(u/.235f))+toe*ease((u-.58f)/.42f);
     }else t=(cycle-stance)/arc;
-    // GEMx rear sequence: show the sole first, fold the shin, then pass
-    // close to the standing leg with the heel already coming back down.
-    // Lift is clearance *under* a rolling boot, not the ankle's full arc.
-    const float bell=t*(1-t),pass=ease(t)-.56f*bell*bell;
-    const float fold=ease(t/.30f)*(1-ease((t-.30f)/.70f));
-    const float peelUp=window(t,0,.20f,.27f,.64f);
-    const float gather=window(t,.09f,.46f,.52f,.97f);
-    const float pitch=peel+strength*(.16f+.20f*quick)*peelUp-(heel+peel)*ease((t-.27f)/.60f);
-    // Interpolate world contacts, subtracting root advance. On a halt
-    // shorten only the airborne arc. Finish gathering before touch-down;
-    // on restart lift before reaching out. Neither end moves a loaded sole.
-    const float fore=start+(reach-start+stride*arc)*pass-stride*arc*t;
-    const float tuck=(1-ease((strength-.14f)/.50f))*window(t,.03f,.26f,.71f,.97f);
-    return {fore+(stride*.06f*(2*t-1)-fore)*tuck,strength*(.064f+.043f*quick)*fold,
-            pitch,strength*(.012f+.012f*quick)*gather,plant,(1-pass)*(1-tuck)};
+    if(t>=0){
+        // World-space travel from print to print, less the root advance.
+        // Keep endpoint velocity zero, but let the knee pass first: the
+        // lower leg unfolds late rather than kicking straight out in front.
+        const float bell=t*(1-t);
+        const float pass=ease(t)+bell*bell*(1.28f-3.56f*t);
+        step.fore=start+(reach-start+stride*arc)*pass-stride*arc*t;
+        step.hold=1-pass;
+        // GEMx: sole shows behind, then the heel drops as the legs cross.
+        // Most of its height already comes from rolling over the leather.
+        const float curl=window(t,0,.18f,.24f,.61f);
+        step.pitch=peel+force.roll*(.20f+.04f*force.jog)*curl-(heel+peel)*ease((t-.24f)/.54f);
+        step.lift=force.roll*((.049f+.024f*force.jog)*window(t,0,.29f,.32f,.94f)
+                              +.011f*window(t,.49f,.72f,.78f,1));
+        step.gather=force.roll*(.015f+.012f*force.jog)*window(t,.05f,.41f,.54f,.96f);
+    }
+    // Arrest on the last struck sole. Its partner can still be on tiptoe
+    // in double support: lift, collect under the hip and settle flat. Keep
+    // both ends continuous on a reversal of the speed blend during launch.
+    if(force.collect>0&&unloaded>0){
+        const float close=force.collect*window(unloaded,0,.21f,.72f,1);
+        step.fore+=(stride*.115f*(unloaded-.5f)-step.fore)*close;
+        step.hold*=1-close;
+        step.pitch*=1-close;
+        step.lift+=force.roll*.095f*close*(1-close);
+    }
+    return step;
 }
 // A fractional member-loss frame retains only presentation inputs. Sampling
 // it must not create another simulated Unit or infer cues from surviving members.
@@ -116,8 +142,9 @@ void originalSoldier(const Frame& f,const Paint& p,const SoldierCues& u,int i,fl
     float lateral=.021f*sway+.019f*weight;
     auto pelvis=f.at({lateral,hip,-.034f*low},.115f*sway-.068f*weight);
     pelvis.put(S::Pack,{0,.009f,0},{.145f,.090f,.111f},p.l.cloth,F::Cloth);
+    const auto force=stepForce(moving,0);
     for(int side:{-1,1}){
-        auto foot=footfall(travel/stride,seed+(side<0?.5f:0),moving,stride,stance);
+        auto foot=footfall(travel/stride,seed+(side<0?.5f:0),force,stride,stance);
         float fore=foot.fore+side*.047f*low,x=side*(.047f+.019f*low);
         float sole=.029f+foot.lift+.042f*std::abs(std::sin(foot.pitch));
         V3 ankle{x,sole+.031f,fore-.023f},socket=pelvis.world({side*.044f,.002f,0})-f.p;

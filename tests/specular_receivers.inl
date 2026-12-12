@@ -85,6 +85,9 @@ void coatReceiverPlates(Game& g,Rig& rig,const Site& s,const Flight& flight){
     const float glass=Level+Pitch;stockPanel(w,s,s.at(0,Level+.5f*Pitch,5),3,.5f*Pitch,5,0,float(Mat::Glass));
     Unit actor=placed(flight.last,flight.b,xz(s.at(0,glass,1)));actor.yaw=actor.previous.yaw=Pi*.5f;
     actor.driveBlend=actor.previous.driveBlend=actor.turnBlend=actor.previous.turnBlend=0;
+    // This exposure compares two level finishes, not the recorded bank on
+    // arrival. Neutralize the carried spring as well as the control inputs.
+    actor.previous.flex={};
     const auto& owner=g.players[actor.owner];const float t=g.presentationTime();
     auto living=[&](){std::vector<Part> p;vehicleParts(w,actor,g.pose(actor),owner.faction,teamColor(actor.owner,owner.team,g.players[0].team),t,p);return p;};
     Casualty remnant;remnant.kind=actor.kind;remnant.faction=owner.faction;remnant.yaw=actor.yaw;

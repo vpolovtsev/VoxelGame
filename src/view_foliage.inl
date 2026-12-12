@@ -20,15 +20,28 @@ float leafNoise(float x,float z) {
                      leafBlend(leafHash(i,j+1),leafHash(i+1,j+1),u),v);
 }
 
-bool laminaHit(V3 local,V3 rayDir,float t,float end,V3 u,V3 v,V3 w,V3 radius,Hit& hit) {
+bool laminaHit(V3 local,V3 rayDir,float t,float end,V3 u,V3 v,V3 w,V3 radius,bool broad,Hit& hit) {
     V3 scale{1.f/radius.x,1.f/radius.y,1.f/radius.z};
     auto project=[&](V3 a){return V3{dot(a,u)*scale.x,dot(a,v)*scale.y,dot(a,w)*scale.z};};
     V3 q=project(local),d=project(rayDir);
     float a=dot(d,d),b=dot(q,d),c=dot(q,q)-1.f,disc=b*b-a*c;
     if(disc<0 || (b>=0 && c>=0))return false;
+    // Match trace.hlsli: X² + Y²/8 + 7|Y|/8 + Z² = 1. Use the enclosing
+    // ellipsoid to choose the wing, then solve that wing's quadratic.
+    float rib=0;
+    if(broad){
+        rib=(q.y*a+d.y*std::max(0.f,-b-std::sqrt(disc))<0)?-.4375f:.4375f;
+        a-=.875f*d.y*d.y;
+        b+=d.y*(rib-.875f*q.y);
+        c+=q.y*(2*rib-.875f*q.y);
+        disc=b*b-a*c;
+        if(disc<0 || (b>=0 && c>=0))return false;
+    }
     float dt=std::max(0.f,c/(std::sqrt(std::max(0.f,disc))-b+1.e-9f));
     if(t+dt>=end)return false;
     V3 grad=q+d*dt;
+    if(grad.y*rib<0)return false;
+    if(broad)grad.y=.125f*grad.y+rib;
     V3 normal=u*(grad.x*scale.x)+v*(grad.y*scale.y)+w*(grad.z*scale.z);
     hit.distance=t+dt;
     hit.normal=normal*(1.f/std::sqrt(std::max(1.e-9f,dot(normal,normal))));
@@ -64,10 +77,10 @@ bool foliageHit(const FoliageView& frame,Ray ray,const int cell[3],float t,float
                      room(stem.z,v.z,w.z)*((2*r.z-1)*.78f+bend.z*.14f)};
     V3 local{std::fma(ray.dir.x,t,ray.origin.x)-ctr.x,std::fma(ray.dir.y,t,ray.origin.y)-ctr.y,
              std::fma(ray.dir.z,t,ray.origin.z)-ctr.z};
-    bool found=laminaHit(local,ray.dir,t,end,stem,v,w,radii,hit);
+    bool found=laminaHit(local,ray.dir,t,end,stem,v,w,radii,!needles,hit);
     if(needles){
         V3 tip=stem*.8f+v*.6f,wing=v*.8f-stem*.6f;
-        if(laminaHit(local-wing*.010f,ray.dir,t,found?hit.distance:end,tip,wing,w,{.042f,.009f,.007f},hit))found=true;
+        if(laminaHit(local-wing*.010f,ray.dir,t,found?hit.distance:end,tip,wing,w,{.042f,.009f,.007f},false,hit))found=true;
     }
     if(found){hit.hit=true;hit.point=ray.origin+ray.dir*hit.distance;hit.material=Mat::Leaf;hit.cellCenter=center;}
     return found;

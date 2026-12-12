@@ -547,6 +547,70 @@ void pairedGear(Kind k,Faction f){
     }
 }
 
+void halfTickResponse(Game& g){
+    constexpr auto f=Faction::NATO;
+    auto body=[&](const Unit& u){
+        const auto pose=g.pose(u);
+        std::vector<Part> draw;vehicleParts(g.world,u,pose,f,0,1.f,draw);
+        const auto* m=joint(*rosterRig(u.kind,f),J::Body);
+        const auto* shell=part(draw,m->mesh);need(shell,"missing moving body");
+        return *shell;
+    };
+    // The same legal diagonal loses more position precision on a large map.
+    // Only the airborne pose is sampled here; no distant terrain is needed.
+    auto nose=[&](float coordinate){
+        Unit u;u.kind=Kind::Plane;u.previous.pos={coordinate,coordinate};
+        u.previous.y=u.y=12;u.driveBlend=.37f;
+        u.pos=u.previous.pos+norm(V2{5215,5096})*(SimulationStep*spec(u.kind).speed);
+        return rotate(body(u),{0,0,1});
+    };
+    const V3 nearNose=nose(8),farNose=nose(1200);
+    need(nearNose.y>.001f&&len(nearNose-farNose)<.0001f,"legal large-map stride reset the aircraft attitude");
+
+    // Remove support beneath the centre, but not beneath either tire path.
+    // The same straight passage should put the cab at the same height and pitch.
+    Unit u;u.kind=Kind::Jammer;u.pos={36.0625f,70.0625f};
+    const float stride=SimulationStep*spec(u.kind).speed;
+    u.previous.pos=u.pos-V2{0,stride};u.previous.driveBlend=u.driveBlend=1;
+    u.previous.y=u.y=figureSupportHeight(g.world,u.pos);
+    auto cab=[&](){
+        u.groundStride=sampleGroundStride(g.world,u,f,stride);
+        return body(u);
+    };
+    const auto supported=cab();
+    g.world.set(int(u.pos.x*BrickEdge),int(u.y*BrickEdge)-1,int(u.pos.z*BrickEdge),Mat::Air);
+    u.y=figureSupportHeight(g.world,u.pos);
+    need(u.previous.y-u.y>.08f,"centre depression never reached the road");
+    const auto straddling=cab();
+    need(len(supported.center-straddling.center)<.0002f&&std::abs(supported.pitch-straddling.pitch)<.0002f,
+         "cab took a bump from a depression between the tire paths");
+}
+
+void steeredContact(Game& g,Unit& u){
+    const auto f=g.players[u.owner].faction;
+    const auto& rig=*rosterRig(u.kind,f);
+    auto draw=[&](){
+        std::vector<Part> parts;vehicleParts(g.world,u,g.pose(u),f,0,g.presentationTime(),parts);
+        return parts;
+    };
+    // Sample either side of midtick. Follow an actual bottom point on the
+    // rolling tire, not the projected centre velocity or an odometer field.
+    const auto before=draw();g.step(.01f);const auto after=draw();
+    bool inside=false;
+    for(const auto& m:rig.mounts)if(m.joint==J::Steer){
+        const auto& a=*part(before,m.mesh);const auto& b=*part(after,m.mesh);
+        const V3 hubA=placed(a,m,m.pivot),hubB=placed(b,m,m.pivot);
+        const V3 axle=rotate(a,{1,0,0}),forward=norm(cross(axle,{0,1,0}));
+        const V3 bottom=cross(axle,forward)*m.radius;
+        const V3 local{dot(bottom,axle),dot(bottom,rotate(a,{0,1,0})),dot(bottom,rotate(a,{0,0,1}))};
+        const V3 tangent=norm(forward+cross(rotate(b,{1,0,0}),{0,1,0}));
+        const float slide=dot(hubB+rotate(b,local)-hubA-bottom,tangent);
+        need(std::abs(slide)<.0005f,"front tire slid along its steered heading");
+        if(m.side>0)inside|=dot(hubB-hubA,tangent)>.0005f;
+    }
+    need(inside,"inside front wheel never rolled forward during departure");
+}
+
 void acceptedMotion(std::ostream& out){
     Game g;Config cfg;cfg.side=1;cfg.faction=Faction::China;cfg.climate=Climate::Clear;
     // Keep both HQs on their live stamps: this yard needs no restored lanes
@@ -616,6 +680,12 @@ void acceptedMotion(std::ostream& out){
          "head did not lead cabin on actual sideways departure");
     g.step(0);need(g.presentationTime()==frozen&&len(g.pose(u).discDrive-flying.discDrive)==0,"paused head advances");
     order(Action::Stop,{});g.step(2);need(len(g.pose(u).discDrive)==0,"halted head kept its translating lean");
+    halfTickResponse(g);
+    g.players[u.owner].faction=Faction::NATO;
+    const Id id=u.id;u=Unit{};u.id=id;u.kind=Kind::Jammer;u.hp=spec(u.kind).hp;
+    u.pos=u.goal={39,70};u.y=2;u.previous={u.pos,u.y};
+    order(Action::Move,{4,0});g.step(.095f); // 50 ms carry + 95 ms: 45% through the first stride
+    steeredContact(g,u);
     out<<"  Accepted tread distances (L/R): straight "<<straight.x<<"/"<<straight.z<<", right "<<right.x<<"/"<<right.z
        <<", left "<<left.x<<"/"<<left.z<<"; bridge rejection and pause held.\n";
 }

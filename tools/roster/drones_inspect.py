@@ -27,7 +27,7 @@ def _unpack(rig, pieces):
         center, size, pivot, axis = np.asarray(values[:12]).reshape(4, 3)
         vertices, faces, page = pieces[piece]
         if layer is not None and layer != page:
-            raise ValueError('drone mounts must share a paint page')
+            raise ValueError('aircraft mounts must share a paint page')
         layer = page
         p = center + vertices['p']*(size*(.5/32767))
         n = normalized(vertices['n']/size)
@@ -40,17 +40,22 @@ def turn(axis,a):
     return np.eye(3)+np.sin(a)*v+(1-np.cos(a))*(v@v)
 
 
-def snapshot(parts,page,yaw,elev,phase,span,sz):
+def snapshot(parts,page,yaw,elev,phase,span,sz,*,focus=None):
     back=np.array([np.sin(yaw)*np.cos(elev),np.sin(elev),np.cos(yaw)*np.cos(elev)]);right=np.array([np.cos(yaw),0.,-np.sin(yaw)]);basis=np.column_stack([right,np.cross(back,right),back]);P=[];N=[];UV=[];F=[];base=0
     for (joint, side, pivot, axis), p, n, uv, f in parts:
         a = phase if joint in ('rotor', 'prop') else (.18*side*phase if joint=='control' else 0)
+        if joint == 'tailrotor':
+            a = 2.7*phase
         if a:
             r=turn(axis,a);p=(p-pivot)@r.T+pivot;n=n@r.T
         P.append(p@basis);N.append(n@basis);UV.append(uv);F.append(f+base);base+=len(p)
     p=np.concatenate(P);extent=np.ptp(p[:,:2],axis=0);desired=1080./span;side=max(48,int(np.ceil(extent.max()*desired/.89*2)));pixels=pipe('render',p,np.concatenate(N),np.concatenate(UV),np.concatenate(F),side,page)
     im=Image.frombytes('RGB',(side,side),pixels[:3*side**2]);scale=side*.89/extent.max();dim=max(1,round(side*desired/scale));im=im.resize((dim,dim),Image.Resampling.LANCZOS)
     # Fix the camera on the neutral bounds; moving blades must not jiggle it.
-    rest=np.concatenate([surf[1] for surf in parts]);focus=((rest.max(0)+rest.min(0))*.5)@basis
+    if focus is None:
+        rest=np.concatenate([surf[1] for surf in parts])
+        focus=(rest.max(0)+rest.min(0))*.5
+    focus=np.asarray(focus)@basis
     mid=(p[:,:2].max(0)+p[:,:2].min(0))*.5-focus[:2];out=Image.new('RGB',sz,(47,47,47));cx=sz[0]*.5+mid[0]*desired;cy=sz[1]*.5-mid[1]*desired
     out.paste(im,(round(cx-dim*.5),round(cy-dim*.5)));return out
 

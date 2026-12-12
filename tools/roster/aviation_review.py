@@ -2,6 +2,7 @@
 Pixel scale for the final two columns is the game's orthographic viewport height / camera span.
 """
 from copy import copy
+import argparse
 import json
 import math
 
@@ -59,4 +60,56 @@ def motion():
     frames[0].save(DOMAIN/'source-motion.webp',save_all=True,append_images=frames[1:],duration=58,loop=0,quality=88,method=4)
 
 
-if __name__=='__main__':plate();motion()
+def camera():
+    """Close sheets from the final, in-memory aviation-only art stream: the
+    actual quantized joints and charts, including the workshop substitution.
+    """
+    from common import FACTIONS, KINDS
+    from cook import cook
+    from drones_inspect import _unpack, snapshot
+    from formats_review import decode
+
+    slots, rigs, pieces, paint = decode(cook(('aviation',), False, preview=True))
+    heading = ImageFont.load_default(size=22)
+    label = ImageFont.load_default(size=17)
+    for kind, centers in (
+        ('Plane', [(0, .410, .43), (0, .319, .674), (0, .277, .665), (0, .313, .64)]),
+        ('Heli', [(0, .332, .767), (0, .316, .515), (-.046, .253, .928), (0, .296, .72)]),
+    ):
+        widths = (772, 468, 522, 236)
+        height = 550
+        sheet = Image.new('RGB', (sum(widths), 110+4*height), (29, 36, 39))
+        pen = ImageDraw.Draw(sheet)
+        pen.text((16, 11), 'FIELDGLASS   /   '+kind.upper()+'   /   FITTED EXTERIORS',
+                 font=heading, fill='#edf2ed')
+        pen.text((16, 45), 'Quantized art and paint    /    local orthographic study, not an in-game capture',
+                 font=label, fill='#a2b8bf')
+        for x, caption in zip(np.cumsum((0, *widths)), ('Front quarter', 'Cabin detail / fixed body',
+                              'Reverse / second pose', '1080p / span 14')):
+            pen.text((int(x)+16, 79), caption, font=label, fill='#c8d9dd')
+        for i, (faction, rig, center) in enumerate(zip(FACTIONS, slots[KINDS.index(kind)], centers)):
+            parts, layer = _unpack(rigs[rig], pieces)
+            fixed = [part for part in parts if part[0][0] == 'body']
+            views = ((parts, .68, .76, .61, 4.95, None),
+                     (fixed, -1.04, .39, 0., 2.46, center),
+                     (parts, 2.33, .57, 1.43, 6.9, None),
+                     (parts, .68, .87, 0., 14., None))
+            x, y = 0, i*height+110
+            for width, (assembly, yaw, elevation, phase, span, focus) in zip(widths, views):
+                im = snapshot(assembly, paint[layer], yaw, elevation, phase, span,
+                              (width-2, height-34), focus=focus)
+                sheet.paste(im, (x, y))
+                x += width
+            pen.text((16, y+height-29), f'{faction.upper()}    /    {kind}    /    '
+                     f'{sum(len(p[-1]) for p in parts):,} triangles', font=label, fill='#ccd9d6')
+        sheet.save(DOMAIN/f'camera-{kind.lower()}.jpg', quality=95, subsampling=0)
+
+
+if __name__=='__main__':
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--camera', action='store_true', help='draw the final fitted editions rather than the intermediate GLBs')
+    if args.parse_args().camera:
+        camera()
+    else:
+        plate()
+        motion()

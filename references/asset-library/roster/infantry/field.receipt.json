@@ -1,0 +1,14 @@
+{
+  "recipes": {
+    "tools/roster/infantry_cook.py": "fcd394eb7e33fa67a53695be2426065463184718b38122a49a010cb1b8e56647",
+    "tools/roster/infantry_drape.py": "3f2adc1119ed41a18ddd1116af2995494f56263b792675b1a320086ff032a918",
+    "tools/roster/infantry_finish.py": "6e4f897479b4cde52d8a85365cbd0f151734a99a856e0860aeb484ae1ac6e35e"
+  },
+  "rigs_sha256": "9f88e20614c3cf97ecf32e7ec89caf1f6ed2e81acea8c9acd1bdc2a2ba086f5a",
+  "glb_sha256": {
+    "references/asset-library/roster/infantry/china-field.glb": "cafeabfa71beb9f14f8d2e1f3190e8b6d0968d84add5e86b95bdd013a46ef99f",
+    "references/asset-library/roster/infantry/iran-field.glb": "87b5c5beaba97912671bbe49a4c476ea6959e9c6516b4ba609688535c2d4a692",
+    "references/asset-library/roster/infantry/nato-field.glb": "93b76b12063245959adac088f267f6908385b3ae6077fbe5dcc3997f2b12be9e",
+    "references/asset-library/roster/infantry/russia-field.glb": "c39838cc9dfc89e4b57304d738155c5ac17d1d834a785635164e12c9ac7f3261"
+  }
+}

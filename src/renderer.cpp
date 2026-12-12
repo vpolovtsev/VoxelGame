@@ -209,7 +209,7 @@ struct Renderer::Impl {
  ComPtr<Device> dev;ComPtr<Context> ctx;ComPtr<IDXGISwapChain> chain;ComPtr<ID2D1Device> d2d;ComPtr<ID2D1DeviceContext> overlay;
  struct Layer {
   ComPtr<ID3D11RenderTargetView> colorTarget,linearTarget;ComPtr<SRV> color,depth;
-  ComPtr<ID3D11DepthStencilView> depthTarget;
+  ComPtr<ID3D11DepthStencilView> depthTarget,particleDepth;
  };
  Layer terrain,actors;ComPtr<ID3D11RenderTargetView> contactTarget;ComPtr<SRV> contactMask;UINT swapFlags=0;
  std::array<Layer,2> samples;HistoryCB history{};FrameCB previous{};ComPtr<Buffer> historyCB;ComPtr<ID3D11PixelShader> prepareTerrainPS;
@@ -359,7 +359,7 @@ struct Renderer::Impl {
   restoreOverlay();width=w;height=h;
   const F4 dims{float(w),float(h),1.f/w,1.f/h};ctx->UpdateSubresource(resolveCB.Get(),0,nullptr,&dims,0,0);
  }
- Layer makeLayer(int w,int h,bool linearView){
+ Layer makeLayer(int w,int h,bool linearView,bool particles=false){
   Layer layer;D3D11_TEXTURE2D_DESC d{};d.Width=w;d.Height=h;d.MipLevels=d.ArraySize=d.SampleDesc.Count=1;
   d.Format=DXGI_FORMAT_B8G8R8A8_TYPELESS;d.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
   ComPtr<ID3D11Texture2D> color,z;check(dev->CreateTexture2D(&d,nullptr,&color),"Allocate world color");
@@ -367,10 +367,14 @@ struct Renderer::Impl {
   check(dev->CreateRenderTargetView(color.Get(),&rt,&layer.colorTarget),"Create display-encoded world target");
   D3D11_SHADER_RESOURCE_VIEW_DESC sr{};sr.Format=DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;sr.ViewDimension=D3D11_SRV_DIMENSION_TEXTURE2D;sr.Texture2D.MipLevels=1;
   check(dev->CreateShaderResourceView(color.Get(),&sr,&layer.color),"Create linear-light world source");
-  if(linearView){rt.Format=sr.Format;check(dev->CreateRenderTargetView(color.Get(),&rt,&layer.linearTarget),"Create sRGB reconstruction target");}
+  if(linearView||particles){rt.Format=sr.Format;check(dev->CreateRenderTargetView(color.Get(),&rt,&layer.linearTarget),"Create sRGB world target");}
   d.Format=DXGI_FORMAT_R32_TYPELESS;d.BindFlags=D3D11_BIND_DEPTH_STENCIL|D3D11_BIND_SHADER_RESOURCE;check(dev->CreateTexture2D(&d,nullptr,&z),"Allocate world depth");
   D3D11_DEPTH_STENCIL_VIEW_DESC ds{};ds.Format=DXGI_FORMAT_D32_FLOAT;ds.ViewDimension=D3D11_DSV_DIMENSION_TEXTURE2D;
   check(dev->CreateDepthStencilView(z.Get(),&ds,&layer.depthTarget),"Create world depth target");
+  if(particles){
+   ds.Flags=D3D11_DSV_READ_ONLY_DEPTH;
+   check(dev->CreateDepthStencilView(z.Get(),&ds,&layer.particleDepth),"Create read-only depth for airborne effects");
+  }
   sr.Format=DXGI_FORMAT_R32_FLOAT;check(dev->CreateShaderResourceView(z.Get(),&sr,&layer.depth),"Create world depth source");return layer;
  }
  void worldTargets(int sampling){
@@ -388,10 +392,11 @@ struct Renderer::Impl {
   const bool checker=(mode==-1||mode==-2)&&w>=2&&(w<width||h<height);if(checker)w&=~1;
   if(w!=sceneWidth||h!=sceneHeight||checker!=bool(samples[0].color)){
    samples={};historyReady=false;phase=0;
-   terrain=makeLayer(w,h,checker);contactTarget.Reset();contactMask.Reset();
+   const bool reconstruct=w<width||h<height;
+   terrain=makeLayer(w,h,checker,!reconstruct);contactTarget.Reset();contactMask.Reset();
    if(checker)for(auto& s:samples)s=makeLayer(w/2,h,false);
-   if(w<width||h<height){
-    if(!actors.color)actors=makeLayer(width,height,true);
+   if(reconstruct){
+    if(!actors.color)actors=makeLayer(width,height,true,true);
     D3D11_TEXTURE2D_DESC d{};d.Width=w;d.Height=h;d.MipLevels=d.ArraySize=d.SampleDesc.Count=1;
     d.Format=DXGI_FORMAT_R16G16_UNORM;d.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
     ComPtr<ID3D11Texture2D> mask;check(dev->CreateTexture2D(&d,nullptr,&mask),"Allocate contact/depth mask");
@@ -817,6 +822,9 @@ struct Renderer::Impl {
   auto* rays=terrainLocalBanks(g.world.bricks.size(),payload.prefix,g.world.shellLoss.size(),shellLoss.prefix)?terrainLocalPS.Get():terrainPS.Get();
   ctx->RSSetState(twoSided.Get());ctx->IASetInputLayout(nullptr);ctx->VSSetShader(fullscreen.Get(),nullptr,0);ctx->PSSetShader(rays,nullptr,0);ctx->Draw(3,0);
   mark(3);
+  // Start the expensive world trace while the host records the native
+  // geometry, resolve and D2D instruments. Flush submits; it does not wait.
+  if(!warpDevice)ctx->Flush();
   Buffer* dst=resolveCB.Get();ctx->PSSetConstantBuffers(1,1,&dst);auto* filter=resolveSampler.Get();
   if(checker){
    vp=viewport(sceneWidth,sceneHeight);ctx->RSSetViewports(1,&vp);target=terrain.linearTarget.Get();ctx->OMSetRenderTargets(1,&target,terrain.depthTarget.Get());
@@ -835,11 +843,27 @@ struct Renderer::Impl {
    f.up.w=float(height);f.fog.invRasterWidth=1.f/width;ctx->UpdateSubresource(cb.Get(),0,nullptr,&f,0,0);
   }
   mark(4);ctx->OMSetDepthStencilState(writeDepth.Get(),0);
-  drawParts(modelVS.Get(),modelPS.Get());groundCover(visible,g,v,views,samplers);
+  if(!parts.empty()){
+   // Shade only visible coat fragments. Dense fitted clothing, wheels and
+   // panels otherwise repeat the full light and reflection traces on every
+   // overlapping part. Both passes project identical vertices; <= retains
+   // the authored draw order for coincident decals.
+   auto* depthTarget=actors.color?actors.depthTarget.Get():terrain.depthTarget.Get();
+   ctx->OMSetRenderTargets(0,nullptr,depthTarget);drawParts(modelVS.Get(),nullptr);
+   ctx->OMSetRenderTargets(1,&target,depthTarget);ctx->OMSetDepthStencilState(readDepth.Get(),0);
+   drawParts(modelVS.Get(),modelPS.Get());ctx->OMSetDepthStencilState(writeDepth.Get(),0);
+  }
+  groundCover(visible,g,v,views,samplers);
   drawPaper(false);
   ctx->RSSetState(oneSided.Get());drawEmitters(shards,opaque.size(),24*8,fragmentVS.Get(),fragmentPS.Get());
   ctx->RSSetState(twoSided.Get());ctx->OMSetDepthStencilState(readDepth.Get(),0);ctx->OMSetBlendState(blend.Get(),nullptr,~0u);
+  // Blend in linear light against the actual opaque result. Read its D32
+  // surface in place; the depth test stays active and no depth copy is made.
+  auto& world=actors.color?actors:terrain;
+  target=world.linearTarget.Get();ctx->OMSetRenderTargets(1,&target,world.particleDepth.Get());
+  auto* depth=world.depth.Get();ctx->PSSetShaderResources(47,1,&depth);
   drawEmitters(streaks,shots.size(),6,shotVS.Get(),shotPS.Get());drawEmitters(soft,translucent.size(),6*8,effectVS.Get(),softPS.Get());precipitation(g,visible,t);
+  depth=nullptr;ctx->PSSetShaderResources(47,1,&depth);
   mark(5);
   // Resolve only the world. D2D text, hit regions and captures share the
   // native swap-chain surface and never inherit the internal viewport.

@@ -9,10 +9,10 @@ from PIL import Image
 # Shell cloth, webbing, trouser cloth, complexion. Fictional fabric studies;
 # the pattern and panel construction, not the face, distinguish each look.
 CLOTH = {
-    'NATO':   ((132,124,99), (104,96,70), (118,107,81), (197,149,114)),
-    'China':  ((100,124,95), (69,86,68), (86,104,77), (172,125,88)),
-    'Russia': ((109,115,120), (72,77,82), (107,103,92), (215,163,131)),
-    'Iran':   ((165,138,103), (128,102,74), (146,119,88), (133,87,62)),
+    'NATO':   ((146,138,109), (113,102,73), (135,124,94), (205,153,118)),
+    'China':  ((106,130,99), (75,88,66), (94,114,83), (191,139,102)),
+    'Russia': ((119,127,133), (80,86,89), (113,115,106), (219,169,138)),
+    'Iran':   ((179,144,105), (134,97,66), (158,127,91), (161,106,76)),
 }
 CHART = {
     'gusset': (4,4,92,104), 'flap': (100,4,178,104), 'strap': (186,4,252,200),
@@ -46,16 +46,25 @@ def facing(tris):
     return t
 
 
-def fit_shell(p):
+def fit_shell(p,faction):
     # Suppress the original flare below the ears. Use only position, so both
     # sides of every painted seam still meet, even on the inside of the lip.
-    x,y,z = np.moveaxis(p,-1,0)
+    x,y,z = (p[...,i:i+1] for i in range(3))
     flare = np.clip((8.75-y)*.6,0,.29)*np.clip((y-8.16)/.06,0,1)
     x -= np.sign(x-.016)*np.maximum(abs(x-.016)-.44,0)*flare
     y -= np.clip((z-.52)*.08,0,.026)*np.clip((y-8.49)*10,0,1)
+    # A closer sidewall, squarer cold-weather cover or deeper rear skirt.
+    # Preserve the sole vertical crest and neck seat for the local face mask.
+    breadth,back,drop = {'NATO': (.014,.036,.039),'China': (-.053,.03,.014),
+                         'Russia': (.058,.069,.079),'Iran': (.002,.106,.122)}[faction]
+    dome = clamp((y-8.18)*3.8)
+    x += (x-.016)*breadth*dome
+    z -= back*clamp((.16-z)*2)*dome
+    y -= drop*clamp((.35-z)*2)*clamp((8.9-y)*2.3)*clamp((y-8.16)*14)
+    return p
 
 
-def brow(tris):
+def brow(tris,faction):
     # Half-contour taken at the lower break of the author's dome. The return
     # tucks inside the shell, leaving a round, dark binding over the brow.
     right = np.array([[.016,8.598,.868],[.218,8.597,.819],[.354,8.581,.708],
@@ -63,7 +72,7 @@ def brow(tris):
                       [.597,8.235,.074],[.564,8.231,-.055],[.511,8.228,-.159],
                       [.378,8.242,-.287],[.211,8.274,-.378],[.016,8.296,-.420]])
     contour = np.vstack((right[::-1],right[1:]*[-1,1,1]+[.032,0,0]))
-    fit_shell(contour)
+    fit_shell(contour,faction)
     rows = []
     for i,p in enumerate(contour):
         n = unit((p-[.016,0,.20])*[1,0,.83])
@@ -75,6 +84,38 @@ def brow(tris):
     stitch(tris,rows)
 
 
+def binding(tris,faction):
+    # Lapped band on the actual 8.70 contour. The outer corners follow the
+    # dome slope; both edges turn under, into the canvas. A short doubled
+    # length of webbing crosses each side rather than a painted perfect ring.
+    right = np.array([[.016,-.406],[.186,-.370],[.332,-.277],[.451,-.129],
+                      [.533,.096],[.534,.347],[.444,.571],[.348,.696],[.213,.802],[.016,.850]])
+    path = np.vstack((right,right[-2::-1]*[-1,1]+[.032,0]))
+    width,lean = {'NATO':(.057,.044),'China':(.046,-.012),
+                  'Russia':(.081,.016),'Iran':(.065,-.018)}[faction]
+    rows = []
+    for i,(x,z) in enumerate(path):
+        n = unit(np.array([x-.016,0,(z-.215)*.79]))
+        row = []
+        for t,d,k,v in ((-1,-.045,-1,1),(-.86,.024,-.28,.87),
+                        (.82,.025,.42,.116),(1,-.045,1,0)):
+            h = width*t+.034+lean*(z-.2)+.012*n[0]
+            p = [x,8.70+h,z]+(d-.33*h)*n
+            row.append(vertex(fit_shell(p,faction),n+UP*k,'collar',i/(len(path)-1),v))
+        rows.append(row)
+    stitch(tris,rows)
+    for s in (-1,1):
+        keep = []
+        for i,(h,x,k) in enumerate(((8.566,.494,-.67),(8.65,.565,-.18),
+                                    (8.794,.526,.33),(8.858,.412,.88))):
+            row = []
+            for u,d in ((0,-.056),(.21,0),(.79,0),(1,-.054)):
+                p = np.array([.016+s*(x+d),h,.197+.143*(u-.5)+s*(h-8.71)*.26])
+                row.append(vertex(fit_shell(p,faction),[s,k,(u-.5)*1.4],'strap',u,1-i/3))
+            keep.append(row)
+        stitch(tris,keep)
+
+
 def glasses(tris):
     # Curved smoke lenses with separate rubber surround and a narrow bridge.
     shape = np.array([[.029,.028],[.054,.089],[.184,.103],[.321,.089],
@@ -82,17 +123,17 @@ def glasses(tris):
                       [.109,-.094],[.070,-.043]])
     for s in (-1,1):
         def lens(x,y,depth,kind,u,v):
-            z = .789-1.32*x*x-.06*x-.65*y*y+depth
+            z = .802-1.32*x*x-.06*x-.65*y*y+depth
             return vertex([.016+s*x,8.407+y,z],[s*(2.64*x+.06),1.3*y,1],kind,u,v)
         frame = []
         glass = []
-        center = lens(.211,0,.002,'lens',.5,.5)
+        center = lens(.211,0,.023,'lens',.5,.5)
         for x,y in shape:
             def ring(scale,d,v):
                 return lens(.211+(x-.211)*scale,y*scale,d,'rim',x*2.45,v)
-            frame.append([ring(1.04,-.086,1),ring(1.07,.002,.54),
-                          ring(.98,.019,.32),ring(.85,.001,0)])
-            glass.append(lens(.211+(x-.211)*.85,y*.85,.001,'lens',x*2.45,.5-4.4*y))
+            frame.append([ring(1.04,-.098,1),ring(1.09,.002,.54),
+                          ring(.99,.019,.32),ring(.89,.004,0)])
+            glass.append(lens(.211+(x-.211)*.89,y*.89,.004,'lens',x*2.45,.5-4.4*y))
         stitch(tris,frame+frame[:1])
         for i,b in enumerate(glass):
             tris.append((center,glass[i-1],b))
@@ -130,11 +171,12 @@ def shoulder(tris,s):
     stitch(tris,rows)
 
 
-def side_pocket(tris,s):
+def side_pocket(tris,s,faction):
     yaw = s*.77
     across = np.array([np.cos(yaw),0,-np.sin(yaw)])
     front = np.array([np.sin(yaw),0,np.cos(yaw)])
-    base = np.array([s*.734,5.37 if s<0 else 5.30,.642])
+    dip = {'NATO':-.054,'China':.092,'Russia':-.112,'Iran':.143}[faction]
+    base = np.array([s*.756,5.394+s*dip,.627])
     loop = [(-.76,-1),(.76,-1),(1,-.53),(1,.60),(.78,1),(-.78,1),(-1,.60),(-1,-.53)]
     rows = []
     for h,width,depth,tilt,v in ((-.358,.82,.71,-.73,1),(-.292,1,.95,-.24,.92),
@@ -142,8 +184,8 @@ def side_pocket(tris,s):
                                  (.295,1,1.03,.27,.065),(.363,.83,.61,.88,0)):
         row = []
         for x,z in loop:
-            w = x*width*(.35 if s<0 else .298)
-            p = base+across*w+UP*(h+.05*w)+front*(z*.198*depth)
+            w = x*width*(.352 if s<0 else .303)
+            p = base+across*(w+h*dip)+UP*(h-.16*w*s)+front*(z*.221*depth)
             u = .5+x*(.61 if z==1 else .5)
             row.append(vertex(p,across*x*.62+front*z+UP*tilt,'gusset',u,v))
         rows.append(row)
@@ -156,47 +198,63 @@ def side_pocket(tris,s):
             tris.append((cap[0],cap[i-1],cap[i]))
 
 
-def front_pockets(tris):
-    # Relief over the three existing lower cloth panels, below the openings.
+def front_pockets(tris,faction):
+    # Close each of the donor's three square openings with its own fitted
+    # tongue. The rounded turnover casts a short shadow onto the lower bellows.
+    pitch,cuts = {'NATO':(.084,(.018,.097,0)),'China':(.012,(0,.032,0)),
+                  'Russia':(-.038,(.091,.008,.088)),'Iran':(.213,(0,.048,.103))}[faction]
     for slot in (-1,0,1):
         rows = []
-        for h,d,tilt,v in ((5.758,-.15,-1,1),(5.839,.027,-.34,.89),(6.146,.017,-.3,.406),
-                           (6.18,.063,-.14,.32),(6.378,.038,.33,.059),(6.415,-.07,.94,0)):
+        rise = cuts[slot+1]
+        for h,d,tilt,v in ((5.732,-.119,-1,1),(5.817,.025,-.19,.91),(6.266,.043,-.18,.417),
+                           (6.304,.097,-.46,.334),(6.401,.092,-.036,.27),
+                           (6.802,.063,.27,.086),(6.865,.003,.81,.029),(6.836,-.192,1,0)):
             row = []
             for u in (0,.12,.5,.88,1):
-                x = .016+slot*.532+(u-.5)*(.461 if slot else .438)
+                x = .016+slot*.526+(u-.5)*(.533 if slot else .508)
                 edge = u==0 or u==1
-                z = (1.08 if not slot else 1.125-abs(x)*.205)+d-(.108 if edge else 0)
-                p = [x,h+.032*slot*(u-.5),z]
-                row.append(vertex(p,[(u-.5)*(2 if edge else .57)+.2*slot,tilt,1],'flap',u,v))
+                lip = stroke(v-.333,.115)
+                fold = pitch*(u-.5) if faction=='Iran' else pitch*slot*(u-.5)
+                z = (1.089 if not slot else 1.16-abs(x)*.235)+d
+                z -= .114 if edge else .092*(u-.5)**2
+                p = [x,h+(rise+fold)*(1-v)+lip*(.18*(u-.5)**2-.04),z]
+                row.append(vertex(p,[(u-.5)*(2.3 if edge else .67)+.23*slot,tilt,1],'flap',u,v))
             rows.append(row)
         stitch(tris,rows)
 
 
-def collar(tris):
+def collar(tris,faction):
+    radius,rise,dip,twist = {'NATO':(.614,.034,.247,.057),'China':(.558,.109,.227,-.025),
+                            'Russia':(.646,.173,.189,.011),'Iran':(.667,.113,.183,-.143)}[faction]
     rows = []
-    for i,a in enumerate(np.linspace(.055,2*np.pi-.055,15)):
+    for i,a in enumerate(np.linspace(-.076,2*np.pi+.091,17)):
         n = np.array([np.sin(a),0,np.cos(a)])
-        # Lower at the throat. Both ends turn back into the zip at center.
-        fall = max(n[2],0)**4
+        # Offset the closure at the throat so that it laps, not two matching
+        # sharp corners. Two crests wrap the neck and cast onto one another.
+        fall = max(n[2],0)**3
+        sweep = -dip*fall+twist*n[0]+.035*np.sin(3*a+1.1)
         row = []
-        for h,r,k,v in ((7.49,.59,-.56,1),(7.795,.565,.12,.59),
-                        (7.932,.515,.63,.128),(7.91,.408,1,0)):
-            p = [0,h-.207*fall+.033*n[0],-.058]+n*[r,0,r+.14]
-            row.append(vertex(p,n+k*UP,'collar',i/14,v))
+        for h,r,k,v in ((7.407,-.064,-.6,1),(7.566,.092,-.18,.816),
+                        (7.715,-.012,.12,.658),(7.749,.048,-.37,.587),
+                        (7.837,.069,.31,.388),(7.944,-.023,.7,.11),(7.917,-.198,1,0)):
+            width = radius+r+(i==0)*.055
+            p = [0,h+sweep+rise*(1-v),-.045]+n*[width,0,width+.137]
+            row.append(vertex(p,n+k*UP,'collar',i/16,v))
         rows.append(row)
     stitch(tris,rows)
 
 
-def cargo(s):
+def cargo(s,faction):
+    offset,pitch = {'NATO':(.014,.171),'China':(-.042,.021),
+                    'Russia':(.066,-.058),'Iran':(-.027,.237)}[faction]
     rows = []
     for h,d,k,v in ((3.365,.945,-1,1),(3.44,1.167,-.24,.9),(3.845,1.16,-.04,.39),
                     (3.883,1.211,-.26,.32),(4.106,1.126,.24,.04),(4.163,.93,1,0)):
         row = []
         for u in (0,.116,.5,.884,1):
-            z = .115+.628*(u-.5)
+            z = .157+.768*(u-.5)-.116*(h-3.7)
             edge = u==0 or u==1
-            p = [s*(d-(.29 if edge else .18*(u-.5)**2)),h+.04*(u-.5),z]
+            p = [s*(d+offset-(.319 if edge else .23*(u-.5)**2)),h+pitch*(u-.5)+s*.046,z]
             n = [s,k,(u-.5)*(2.2 if edge else .75)]
             row.append(vertex(p,n,'gusset',u,v))
         rows.append(row)
@@ -205,19 +263,76 @@ def cargo(s):
     return facing(tris)
 
 
-def fittings(pieces):
+def cuff(s):
+    # A turned sleeve, not a rigid armband. A little more ease on the
+    # outside; the narrow return runs back under the glove's original edge.
+    axis = unit(np.array([s*.88,-.68,.30]))
+    out = unit(np.array([s*.68,.88,0]))
+    front = s*np.cross(axis,out)
+    pivot = [s*2.82,5.72,.05]-.065*out-.026*front
+    rows = []
+    for i,a in enumerate(np.linspace(0,2*np.pi,10)):
+        n = out*np.sin(a)+front*np.cos(a)
+        row = []
+        for d,r,k,v in ((-.344,.193,-.86,0),(-.281,.282,-.36,.16),
+                        (-.081,.251,.33,.76),(-.029,.154,.88,1)):
+            p = pivot+n*(r+.014*np.sin(a*3))+axis*(d+.048*np.cos(a+.21))
+            row.append(vertex(p,n+axis*k,'collar',i/9,v))
+        rows.append(row)
+    tris = []
+    stitch(tris,rows)
+    return facing(tris)
+
+
+def pack_canvas(faction):
+    """Normalized scan space; outward is -Z. Keep the original top, back
+    contact face and base inside the shoulder attachment and belt envelope."""
+    tris = []
+    spread,fall,slant = {'NATO':(.221,-.024,.103),'China':(.198,.021,-.035),
+                         'Russia':(.243,-.048,-.092),'Iran':(.213,.039,.159)}[faction]
+    # Sew onto the irregular scanned hood, tuck in under the gathered middle
+    # and pick up the sides of the bulging front pocket above the bottom seam.
+    for s in (-1,1):
+        rows = []
+        path = ((.417,-.037,.87),(.375,-.297,.45),(.318,-.32,.17),
+                (.177,-.304,-.17),(.064,-.39,.40),(-.068,-.451,.07),
+                (-.173,-.465,-.03),(-.293,-.399,-.24),(-.409,-.318,-.53),(-.426,-.11,-.93))
+        for i,(h,z,k) in enumerate(path):
+            row = []
+            for u,d in ((0,.121),(.16,0),(.84,0),(1,.116)):
+                x = spread+(u-.5)*.101+.014*np.sin(h*10+s)-.035*h
+                bias = (.056 if s>0 else 0)*clamp((h-.046)*5)
+                p = [s*x,h+.016*s,z+d+bias+.068*(u-.5)]
+                row.append(vertex(p,[s*(.48+1.37*(u-.5)),k,-1],'strap',u,i/(len(path)-1)))
+            rows.append(row)
+        stitch(tris,rows)
+    rows = []
+    for h,d,k,v in ((-.268,-.297,-1,1),(-.217,-.478,-.25,.9),(-.047,-.506,-.25,.441),
+                    (-.023,-.554,-.6,.328),(.067,-.503,.39,.097),(.107,-.274,.92,0)):
+        row = []
+        for u in (0,.11,.47,.89,1):
+            x = (u-.5)*(spread*1.76)
+            z = d+.56*x*x+(.14 if u==0 or u==1 else 0)
+            row.append(vertex([x,h+fall+slant*x,z],[1.87*(u-.5),k,-1],'gusset',u,v))
+        rows.append(row)
+    stitch(tris,rows)
+    return facing(tris)
+
+
+def fittings(faction):
     head = []
-    fit_shell(pieces['head',0][:,:,:3])
-    brow(head)
+    brow(head,faction)
+    binding(head,faction)
     glasses(head)
     vest = []
-    collar(vest)
-    front_pockets(vest)
+    collar(vest,faction)
+    front_pockets(vest,faction)
     for s in (-1,1):
         shoulder(vest,s)
-        side_pocket(vest,s)
+        side_pocket(vest,s,faction)
     return {('head',0): facing(head), ('spine',0): facing(vest),
-            ('thigh',-1): cargo(-1), ('thigh',1): cargo(1)}
+            ('thigh',-1): cargo(-1,faction), ('thigh',1): cargo(1,faction),
+            ('forearm',-1): cuff(-1), ('forearm',1): cuff(1)}
 
 
 def clamp(x):
@@ -257,7 +372,8 @@ def accessories(faction):
         tile = np.s_[t-4:b+4,l-4:r+4]
         j,i = np.mgrid[t-4:b+4,l-4:r+4].astype(np.float32)+.5
         u,v = clamp((i-l)/(r-l)),clamp((j-t)/(b-t))
-        grain = 2*np.sin(2.74*i+.5*j)+1.3*np.sin(2.93*j-.7*i)
+        grain = 3.4*np.sin(1.59*i+.5*j)+1.8*np.sin(2.13*j-.7*i)
+        grain += 3*_flecks(i*.23,j*.27)
         a = abs(u-.5)
         dark = np.zeros_like(u)
         raised = np.zeros_like(u)
@@ -265,21 +381,29 @@ def accessories(faction):
         if name in ('flap','gusset'):
             # Two lines of topstitch around the turn, stitched center pull,
             # shadow below the loose lower edge, and sun on the folded crown.
-            f = v-.326+.16*a*a
-            yoke = stroke(f,.038)
+            # The chest and thigh do not share the same cut. Let the flap
+            # drape across the centre, with a box pleat on the deeper bag.
+            fold = {'NATO':.19,'China':.036,'Russia':.106,'Iran':.288}[faction]
+            f = v-.332+fold*a*a+(.028*np.sin(5*u) if name=='gusset' else 0)
+            yoke = stroke(f,.051)
             welt = stroke(a-.417,.027)+stroke(v-.878,.023)
             thread = stroke(a-.375,.021)*(np.sin(v*82)>-.24)
             thread += stroke(f+.058,.018)*(np.sin(u*73)>-.1)
-            band = clamp((.136-a)*85)*clamp((.65-v)*48)
+            half = {'NATO':.114,'China':.198,'Russia':.159,'Iran':.081}[faction]
+            band = clamp((half-a)*85)*clamp((.65-v)*48)
             tab = stroke(a-.095,.024)*band*(np.sin(v*85)>-.36)
-            seam = clamp((v-.33)*43)*stroke(a-.245,.065)
-            fastener = np.hypot((u-.5)*.85,v-.526)
-            dark = .44*yoke+.27*welt+.16*seam+.25*band+.26*stroke(fastener,.068)
-            raised = .27*thread+.15*welt+.28*tab+.21*stroke(f+.106,.085)
-            raised += .29*stroke(fastener-.045,.013)
-            height[tile] = .9*band+raised*3-1.14*dark+.55*clamp(-17*f)
-            base = mix(tape,shell,.26+.3*clamp(-28*f)+.11*np.sin(6*v+7*u))
-            orm[tile][:,:,1] = 207-84*clamp((.052-fastener)*103)
+            dart = a-.255+.048*np.sin(4*v)+.01*np.sin(24*v)
+            seam = clamp((v-.33)*43)*stroke(dart,.074)
+            fastener = np.hypot((u-.5)*.85,v-.523)
+            pinch = stroke(v-.805+.28*a+.038*np.sin(u*23),.042)*clamp((a-.13)*5)
+            dark = .48*yoke+.29*welt+.23*seam+.26*band+.39*stroke(fastener,.088)+.22*pinch
+            raised = .31*thread+.18*welt+.28*tab+.22*stroke(f+.096,.086)
+            raised += .38*stroke(fastener-.056,.016)+.15*stroke(dart+.069,.06)*(v>.36)
+            height[tile] = .9*band+raised*3-1.14*dark+.62*clamp(-17*f)-.81*pinch
+            base = mix(tape,shell,.25+.55*clamp(-28*f)+.14*np.sin(6*v+7*u))
+            tint = print_dye(faction,u.ravel(),v.ravel()*1.15,(u+.3*v).ravel())
+            base += (.25 if name=='flap' else .51)*tint.reshape(base.shape)
+            orm[tile][:,:,1] = 210-108*clamp((.061-fastener)*95)
         elif name=='strap':
             hem = stroke(a-.358,.038)
             thread = stroke(a-.287,.026)*(np.cos(147*v)>-.05)
@@ -287,20 +411,24 @@ def accessories(faction):
             buckle = stroke(box-1,.19)
             under = clamp((1-box)*10)
             rib = stroke(abs((v*.97+.027)%.158-.079)-.024,.015)
-            dark = .42*stroke(a-.458,.11)+.26*hem+.26*rib+.48*under+.62*buckle
-            raised = .28*thread+.18*stroke(a-.238,.047)+.4*stroke(box-1.12,.067)
-            raised += .31*stroke(v-.232,.017)*under+.13*stroke(v-.48,.025)
-            height[tile] = .9*buckle+.62*raised-.78*hem-.5*rib
-            base = mix(tape,shell,.21+.19*stroke(a,.38))
+            dart = stroke(abs(v-.751)-.079,.018)
+            dark = .41*stroke(a-.458,.11)+.31*hem+.18*rib+.57*under+.69*buckle+.51*dart
+            raised = .38*thread+.19*stroke(a-.238,.047)+.5*stroke(box-1.12,.067)
+            raised += .43*stroke(v-.232,.017)*under+.20*stroke(v-.48,.025)
+            raised += .24*stroke(abs(v-.751)-.057,.014)
+            height[tile] = 1.3*buckle+.86*raised-.84*hem-.67*rib-.93*dart
+            base = mix(tape,shell,.38+.26*stroke(a,.38))
             orm[tile][:,:,1] = 201-104*buckle
             orm[tile][:,:,2] = 59*buckle
         elif name=='collar':
             seam = stroke(v-.24,.071)
-            pleat = np.sin(43*u+4*v)*.07+np.sin(83*u+v)*.046
-            dark = .42*seam+.25*v+pleat+.3*stroke(a-.463,.019)
-            raised = .21*stroke(v-.123,.075)+.22*stroke(v-.382,.053)*(np.sin(132*u)>.05)
-            height[tile] = 1.3*(raised-dark)
-            base = mix(tape,shell,.41)
+            pleat = np.sin(43*u+4*v)*.082+np.sin(83*u+v)*.064
+            gather = v-.614+.081*np.sin(13*u)+.063*np.cos(27*u)
+            dark = .42*seam+.22*v+pleat+.38*stroke(a-.463,.019)+.27*stroke(gather,.098)
+            raised = .22*stroke(v-.123,.075)+.29*stroke(v-.382,.053)*(np.sin(132*u)>.05)
+            raised += .24*stroke(gather-.135,.109)
+            height[tile] = 1.65*(raised-dark)
+            base = mix(tape,shell,.58)+_flecks(16*u,6*v)[:,:,None]*11
         elif name=='welt':
             dark = .25+.47*v+.2*stroke(v-.28,.12)
             raised = .32*stroke(v-.14,.09)+.17*stroke(v-.57,.085)*(np.sin(115*u)>-.07)
@@ -309,12 +437,12 @@ def accessories(faction):
         elif name=='lens':
             # Broad cool reflection above a dark ground gradient; a narrow
             # rolled highlight stays readable after minification at play scale.
-            horizon = v-.421-.10*u+.11*u*u
-            sky = clamp(.48-6*horizon)*(.72+.28*np.cos(u*4))
-            glint = stroke(u+v*.36-.42,.075)*stroke(v-.242,.31)
-            rgb[tile] = mix(np.array([21,24,26]),np.array([86,118,131]),sky)
-            rgb[tile] += glint[:,:,None]*69+stroke(horizon+.102,.056)[:,:,None]*21
-            orm[tile] = [253,49,54]
+            horizon = v-.476-.10*u+.16*u*u
+            sky = clamp(.48-6*horizon)*(.70+.30*np.cos(u*4))
+            glint = stroke(u+v*.36-.426,.085)*stroke(v-.276,.31)
+            rgb[tile] = mix(np.array([24,26,27]),np.array([122,151,164]),sky)
+            rgb[tile] += glint[:,:,None]*91+stroke(horizon+.102,.056)[:,:,None]*31
+            orm[tile] = [253,53,43]
             continue
         else:
             base = np.array([39,37,34])
@@ -358,27 +486,43 @@ def project(tris):
     return xyz,covered,fringe,owner[fringe]
 
 
+# One deterministic roll of print stock. Sample it in garment coordinates
+# rather than repeating the same motif at each UV island or joint.
+_STOCK = np.random.default_rng(741).uniform(-1,1,(128,128)).astype(np.float32)
+
+
+def _flecks(u,v):
+    x,y = np.floor(u).astype(np.int32),np.floor(v).astype(np.int32)
+    s,t = u-x,v-y
+    s *= s*(3-2*s)
+    t *= t*(3-2*t)
+    a,b = x&127,(x+1)&127
+    c,d = y&127,(y+1)&127
+    return (1-t)*((1-s)*_STOCK[c,a]+s*_STOCK[c,b])+t*((1-s)*_STOCK[d,a]+s*_STOCK[d,b])
+
+
 def print_dye(faction,x,y,z):
-    """Print in garment space so each motif spans the panel seams. Different
-    repeats: broken scrub, stepped reeds, small birch flecks, and wind streaks."""
+    """A coarse field carries smaller chipped shapes. Keep all three tones
+    distinct after reduction, including where the roll crosses a fold."""
     if faction=='China':
-        x,y,z = (np.floor(v*16)/16 for v in (x,y,z))
-    u = 3.8*x+2.9*z+1.8*np.sin(3*y+z)
-    v = 6.6*y+1.24*x+1.2*np.cos(4*z-x)
-    fleck = np.sin(4.7*u+1.8*v)+np.cos(4.1*v-2.3*u)+np.sin(9*z+7*u-v)
+        x,y,z = (np.floor(v*14)/14 for v in (x,y,z))
+    u,v = 2.82*x+2.13*z+.32*y,4.45*y+1.21*z-.62*x
+    nap = _flecks(6.1*u-9*z,4.8*v)
+    sprig = _flecks(2.79*v+nap,2.36*u+3*z)
+    field = _flecks(u+.31*sprig,v+.38*sprig)+.39*_flecks(z*4-x,2.33*y)+.18*nap
     if faction=='NATO':
-        d = np.cos(u+np.sin(v))+.74*np.sin(v+.7*u)+.31*fleck
-        dark = clamp((-d-.37)*3.3)
-        light = clamp((d-.63)*3.6)
-        return light[:,None]*[29,25,19]-dark[:,None]*[41,34,22]+np.sin(v*.83-u)[:,None]*[7,1,-5]
+        d = field+.31*sprig
+        worn = clamp((d-.27)*7)[:,None]*[42,34,24]
+        mulch = clamp((-d-.24)*7)[:,None]*[54,48,30]
+        return worn-mulch+sprig[:,None]*[14,5,-1]
     if faction=='China':
-        d = np.sin(2*u-.37*v)+np.sin(1.2*v)+.56*fleck
-        return clamp((d-.54)*8)[:,None]*[34,28,12]-clamp((-d-.66)*9)[:,None]*[41,43,31]
+        d = .79*field+.73*sprig
+        return clamp((d-.32)*12)[:,None]*[45,36,17]-clamp((-d-.16)*11)[:,None]*[41,55,36]
     if faction=='Russia':
-        d = .62*np.cos(2*u+v)+.42*np.cos(v)+.66*fleck
-        return clamp((d-.85)*5)[:,None]*[37,34,24]-clamp((-d-.45)*4)[:,None]*[27,29,28]
-    d = np.sin(v-1.13*u+.42*np.sin(u))+.38*np.sin(v+u)+.23*fleck
-    return clamp((d-.36)*3)[:,None]*[28,22,19]-clamp((-d-.91)*6)[:,None]*[46,40,27]
+        d = .57*field+.73*sprig+.56*nap
+        return clamp((d-.43)*9)[:,None]*[49,41,33]-clamp((-d-.19)*8)[:,None]*[45,47,44]
+    d = _flecks(.71*u,1.72*v-1.09*u+.59*field)+.26*sprig+.16*nap
+    return clamp((d-.246)*5)[:,None]*[29,29,27]-clamp((-d-.466)*7)[:,None]*[60,47,30]
 
 
 def outfit(faction,source,layout):
@@ -406,14 +550,25 @@ def outfit(faction,source,layout):
         # Keep the artist's local, hand-painted colors and crease contrast;
         # assign the new textile to the broad flats, not the fold shadows.
         detail = original-original.mean(0)
+        # Coherent fading and diagonal cotton threads, lit by the tangent
+        # map, not a screen-space stipple. Keep skin separate from canvas.
         shade = clamp(1-dark)+light
+        packed = orm[region]
+        if region is not face and region is not neck:
+            i,j = region
+            warp = np.sin(j*1.67-i*.73)+.68*np.sin(i*2.08+j*.91)
+            wash = _flecks(i*.121,j*.133)
+            shade += .054*wash+.022*warp
+            bump = bump+.149*warp+.13*wash
+            roughness = roughness+8*wash
         rgb[region] = (color+contrast*detail)*shade[:,None]
         height[region] = bump
-        packed = orm[region]
         packed[:,0] *= clamp(1-.48*dark)
         packed[:,1] = roughness+.25*(packed[:,1]-213)
         orm[region] = packed
 
+    face = panels((608,527,675,729))
+    neck = panels((458,886,524,1010))
     # Crown with a broad central panel, stitched darts and a rear elastic.
     cap = panels((458,527,608,778))
     x,y,z = coords(cap)
@@ -424,25 +579,36 @@ def outfit(faction,source,layout):
     band = y-8.687+.062*z
     stripe = stroke(band,.079)
     turn = stroke(abs(band)-.063,.016)
-    dark = .38*seam+.31*stripe+.27*turn
-    light = .23*thread+.15*stroke(crown-.022,.022)+.14*stroke(band-.041,.019)
-    paint(cap,shell+print_dye(faction,x,y,z)*.81,dark,light,
-          .87*stripe+.63*thread-1.04*seam-.53*turn,207-35*stripe,.59)
+    tuck = y-8.434+.058*np.sin(13*x)+.23*(z-.12)
+    rear = clamp((.23-z)*2.5)
+    fold = stroke(tuck,.043)*rear
+    dark = .41*seam+.33*stripe+.27*turn+.31*fold+.21*clamp((8.512-y)*3.2)
+    light = .28*thread+.19*stroke(crown-.033,.036)+.18*stroke(tuck-.06,.055)*rear
+    paint(cap,shell+print_dye(faction,x,y,z)*.92,dark,light,
+          .87*stripe+.63*thread-1.04*seam-.53*turn-.89*fold,216-35*stripe,.55)
 
     # Shade on the face belongs to the brow and frame, not a baked key light.
-    face = panels((608,527,675,729))
     x,y,z = coords(face)
     a = abs(x-.016)
-    shade = .44*clamp((y-8.237)*3.8)+.14*clamp((.37-z)*5)
-    beard = clamp((8.206-y+.18*a)*7)*clamp((z-.18)*6)
-    lips = stroke(y-8.105+.69*a*a,.023)*clamp((.185-a)*28)
-    cheeks = stroke(y-8.232,.096)*stroke(a-.217,.129)
-    color = skin+cheeks[:,None]*[15,-5,-6]+lips[:,None]*[0,-24,-18]
-    color -= beard[:,None]*[24,16,9]
-    paint(face,color,shade,.09*cheeks,.34*cheeks-.51*lips,167+34*beard,.71)
-    neck = panels((458,886,524,1010))
+    shade = .37*clamp((y-8.234)*4.7)+.14*clamp((.37-z)*5)
+    beard = clamp((8.161-y+.18*a)*8)*clamp((z-.18)*6)
+    lips = stroke(y-8.103+.69*a*a,.019)*clamp((.155-a)*37)
+    cheeks = stroke(y-8.232,.118)*stroke(a-.207,.139)
+    nose = stroke(a,.083)*stroke(y-8.251,.112)
+    nostril = np.hypot((a-.053)*.81,y-8.194)
+    laugh = stroke(a-.088+.63*(y-8.189),.026)*stroke(y-8.148,.076)
+    philtrum = stroke(a,.027)*stroke(y-8.153,.036)
+    color = skin+cheeks[:,None]*[19,-6,-8]+lips[:,None]*[1,-28,-21]
+    color -= beard[:,None]*[22,14,8]
+    shade += .49*stroke(nostril,.021)+.18*laugh+.153*philtrum+.31*lips
+    paint(face,color,shade,.139*cheeks+.18*nose,.45*cheeks+.7*nose-.69*lips-.34*laugh,
+          160+36*beard-17*nose,.61)
     x,y,z = coords(neck)
     paint(neck,skin,.21+.2*clamp((7.88-y)*2.4),0,0,186,.7)
+    chin = panels((774,865,802,955),(771,606,802,860),(1,930,41,992),(444,283,451,315))
+    x,y,z = coords(chin)
+    turn = stroke(y-8.114-.17*z,.045)
+    paint(chin,tape*.81,.25*turn,.19*stroke(y-8.164-.17*z,.026),-.87*turn,195,.41)
 
     sleeve = panels((1,315,155,594),(553,1,701,280),(679,317,806,605),(701,1,820,289))
     x,y,z = coords(sleeve)
@@ -460,10 +626,15 @@ def outfit(faction,source,layout):
     pocket = np.maximum(abs(along-.512)/.251,abs(z+.104)/.34)
     outside = clamp((across-.194)*8)
     seam = stroke(pocket-1,.121)*outside
-    dark = .29*piping+.31*hem+.23*crease+.22*cuff+.29*seam
-    light = .19*roll+.31*thread+.16*stroke(panel-.059,.041)
+    elbow = np.hypot((along-1.31)*.87,z+.24)
+    elbow_welt = stroke(elbow-.299,.044)*clamp((across-.03)*5)
+    draw = along-1.674-.41*across+.081*np.sin(10*z)
+    crease += stroke(draw,.055)*clamp((z+.32)*4)
+    roll += stroke(draw-.069,.068)*clamp((z+.32)*4)
+    dark = .34*piping+.35*hem+.29*crease+.25*cuff+.36*seam+.28*elbow_welt
+    light = .235*roll+.36*thread+.19*stroke(panel-.059,.041)
     paint(sleeve,shell+print_dye(faction,x,y,z),dark,light,
-          roll-.89*crease-.86*piping+.68*thread-.62*hem-.85*seam,217-27*cuff)
+          1.11*roll-crease-.86*piping+.68*thread-.62*hem-.85*seam-.93*elbow_welt,214-24*cuff)
 
     leg = panels((1,1,182,315),(182,1,361,317),(361,1,552,283),(182,317,457,509))
     x,y,z = coords(leg)
@@ -481,9 +652,16 @@ def outfit(faction,source,layout):
                 stroke(d-4.178+.29*a,.091))
     pinch = creases(fold)
     raised = creases(fold-.107)
-    grime = .21*clamp((1.29-y)*1.48)
-    paint(leg,trouser+.92*print_dye(faction,x,y,z),.36*cord+.266*pinch+grime,
-          .269*thread+.185*raised,raised-pinch-.74*cord+.5*thread,213+38*grime)
+    # A turned ankle, and opposing folds falling from the upper pocket seam.
+    hem = y-.799-.044*np.sin(9*x+4*z)
+    turn = stroke(hem,.043)
+    grime = .14*clamp((1.29-y)*1.48)
+    tucks = stroke(y-3.744+.537*z+.29*(a-.6),.061)*clamp((a-.35)*3)
+    base = trouser+.92*print_dye(faction,x,y,z)
+    base = mix(base,.78*tape,clamp((.021-hem)*19))
+    paint(leg,base,.4*cord+.265*pinch+grime+.32*turn+.16*tucks,
+          .32*thread+.205*raised+.24*stroke(hem-.077,.061),
+          raised-pinch-.82*cord+.58*thread-1.17*turn-.73*tucks,213+38*grime)
 
     # Padded knee faces and the elastic turn around each side.
     pads = panels((182,705,291,920),(806,657,915,873),(458,779,592,886),(292,705,399,842))
@@ -494,8 +672,12 @@ def outfit(faction,source,layout):
     welt = stroke(r-1,.084)*front
     rim = stroke(r-1.103,.064)*front
     bands = stroke(abs(y-2.791)-.385,.06)*(1-front)
-    paint(pads,mix(tape,np.array([49,46,41]),inset),.35*welt+.24*bands,
-          .24*rim,.9*rim-1.3*welt-.72*bands,204-72*inset,.41)
+    ribs = stroke(abs(y-2.79)-.157-.107*r,.036)*inset
+    tick = stroke(r-1.158,.037)*front*(np.cos(34*x+27*y)>.08)
+    scuff = stroke(r-.66,.21)*clamp((y-2.612)*4)*inset
+    pad = mix(tape,np.array([59,56,51]),.67)
+    paint(pads,mix(tape,pad,inset),.38*welt+.28*bands+.27*ribs,
+          .29*rim+.22*tick+.18*scuff,.9*rim-1.3*welt-.72*bands-.94*ribs,210-65*inset,.41)
 
     jacket = panels((458,317,679,527),(182,509,399,705),(898,317,990,430),(898,431,988,544))
     x,y,z = coords(jacket)
@@ -503,8 +685,12 @@ def outfit(faction,source,layout):
     rib = stroke(abs((tuck-5.54)%.22-.11)-.065,.028)
     tape_edge = stroke(abs(x)-.646,.166)*clamp((y-6.25)*2)
     thread = stroke((tuck-5.54)%.22-.088,.018)*(np.cos(79*(x+.55*z))>-.23)
-    paint(jacket,tape+.37*print_dye(faction,x,y,z),.251*rib+.35*tape_edge,
-          .214*thread,-.76*rib+.35*thread,208,.68)
+    yoke = stroke(y-7.217+.226*abs(x),.045)
+    clasp = np.maximum(abs(x)/.332,abs(y-7.059)/.107)
+    throat = clamp((z-.58)*11)
+    tab = stroke(clasp-.91,.189)*throat
+    paint(jacket,tape+.45*print_dye(faction,x,y,z),.231*rib+.33*tape_edge+.34*yoke+.35*tab,
+          .284*thread+.16*stroke(clasp-.68,.14)*throat,-.76*rib+.35*thread-.81*yoke-.86*tab,208,.68)
 
     belt = panels((806,317,898,656),(821,1,904,210))
     x,y,z = coords(belt)
@@ -532,12 +718,20 @@ def outfit(faction,source,layout):
     # Keep the author's laces, fingers and worn edges. Select just the
     # leather charts, never a neighboring skin or equipment swatch.
     leather = panels((1,818,105,930),(292,842,396,954),(679,865,774,982),(806,874,900,990),
-                     (904,1,967,286),(915,657,977,796),(106,818,168,962))
+                     (904,1,967,286),(915,657,977,796),(106,818,168,962),
+                     (592,924,658,963),(608,729,674,768),(361,283,419,312),
+                     (965,544,999,590),(41,930,76,976))
     x,y,z = coords(leather)
-    cuff = stroke(y-.284+.06*z,.023)*(y<.51)
-    wear = stroke(y-.117,.05)+.54*stroke(abs(x)-2.985,.064)
-    paint(leather,mix(tape,np.array([36,33,31]),.57),.32*cuff,
-          .27*wear,.68*wear-cuff,161+22*wear,.88)
+    boot = y<.67
+    cuff = stroke(y-.284+.06*z,.023)*boot
+    welt = stroke(y-.094-.022*z,.029)*boot
+    wear = stroke(y-.117,.061)+.59*stroke(abs(x)-2.985,.072)
+    toe = stroke(z-.494,.057)*boot
+    dust = clamp((.286-y)*4)*boot
+    upper = mix(tape,np.array([54,49,43]),.25 if faction in ('Iran','NATO') else .59)
+    material = mix(tape*.66,upper,boot)
+    paint(leather,material,.27*cuff+.41*welt+.34*toe,.32*wear+.23*dust,
+          .68*wear-cuff-.77*toe-.96*welt,159+33*wear+24*dust,.79)
 
     bleed(fringe,donor,rgb,orm,normal,height)
     return channels(rgb,orm,normal,height,512)
@@ -575,11 +769,18 @@ def rucksack(source,pack):
     square = np.maximum(a/.116,abs(y-.471)/.057)
     patch = clamp((1-square)*12)*back
     binding = stroke(square-.824,.128)*patch
-    shade = .33*strap+.25*rim+.48*web+.28*turn+.32*welt+.23*patch
-    light = .19*thread+.24*keeper+.18*binding+.11*fold
+    # Bunched fabric at the side openings, and a worn, dusty lower gusset.
+    pucker = y-.298-.242*a+.038*np.sin(28*x)
+    sides = clamp((a-.24)*7)
+    crimp = stroke(pucker,.026)*sides
+    scuff = stroke(pucker-.039,.036)*sides
+    sun = _flecks(x*17,y*15)+.66*_flecks(z*39,y*44)
+    shade = .25*strap+.29*rim+.52*web+.38*turn+.33*welt+.29*patch+.29*crimp
+    light = .25*thread+.31*keeper+.23*binding+.16*fold+.17*scuff+.121*sun
     rgb[covered] *= (1-shade+light)[:,None]
+    rgb[covered] += (clamp((.306-y)*4)*(1-.65*shade))[:,None]*[23,19,11]
     height = np.zeros_like(covered,dtype=np.float32)
-    height[covered] = 1.61*strap+.88*thread+1.92*web-.92*turn-welt+.81*patch-.48*binding
+    height[covered] = 1.61*strap+.88*thread+1.92*web-.92*turn-welt+.81*patch-.48*binding+scuff-crimp
     orm[:,:,0][covered] *= 1-.43*shade
     orm[:,:,1][covered] *= 1-.41*web
     bleed(fringe,donor,rgb,orm,normal,height)

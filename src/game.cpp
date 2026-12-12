@@ -175,6 +175,33 @@ Game::Game():impl(std::make_unique<Impl>()){} Game::~Game()=default;
 const Unit* Game::unit(Id id)const{return locate(units,id);} const Building* Game::building(Id id)const{return locate(buildings,id);}
 #include "surface_marks.inl"
 namespace {
+constexpr float driveFollow=tick/(.17f+tick),riseRate=7.f,sinkRate=4.f;
+
+// Solve the same damped spring at a tick boundary and at any interior sample.
+// Implicit midpoint gives a mean velocity; integrating the linear velocity
+// through the interval keeps both the pose and its rate continuous at t=1.
+// The next snapshot carries that endpoint, including while off screen.
+VehicleFlex vehicleFlex(const Unit& u,float t){
+ const auto& p=u.previous;const auto& start=p.flex;
+ if(squad(u.kind)||t==0)return start;
+ const auto& s=spec(u.kind);
+ // Rounding the accepted world position can lengthen a legal diagonal by
+ // a fraction of a coordinate ULP on each axis, especially on large maps.
+ const float scale=std::max({1.f,std::abs(p.pos.x),std::abs(p.pos.z)});
+ const float stride=tick*s.speed+2.f*std::numeric_limits<float>::epsilon()*scale,dy=u.y-p.y;
+ const float lift=tick*(dy>0?riseRate:sinkRate);
+ // A fresh spawn or a relocated actor isn't a stride or an abrupt climb.
+ if(d2(u.pos,p.pos)>stride*stride||(s.airborne&&std::abs(dy)>lift+.0001f))return {};
+ const float rise=u.changedFootprint()?u.groundStride.rise:0.f;
+ const V3 target{u.turnBlend*u.driveBlend,
+                 s.airborne?dy/lift:std::clamp(rise/Pitch,-1.f,1.f),
+                 (u.driveBlend-p.driveBlend)/driveFollow};
+ if(dot(target,target)==0&&dot(start.load,start.load)+dot(start.rate,start.rate)<1.e-8f)return {};
+ const float w=tick*(s.airborne?11.f:s.tracked?13.f:15.f);
+ const V3 mean=(start.rate+(target-start.load)*(.5f*w*w))*(1.f/(1.f+w*(.72f+.25f*w)));
+ const V3 change=(mean-start.rate)*t;
+ return {start.load+(start.rate+change)*t,start.rate+change*2.f};
+}
 // The centre traverses a chord while its local forward rotates uniformly.
 // Integrate only rolling motion, then add each fitted rail's signed turn arc.
 // Bias is measured relative to the chassis odometer, which includes side slip.
@@ -182,10 +209,10 @@ V2 treadBiasStep(Kind k,Faction f,V2 chord,float distance,float yaw,float sweep)
  const float half=.5f*sweep;
  const float sinc=std::abs(half)<.01f?1.f-half*half/6.f:std::sin(half)/half;
  const float slip=dot(chord,front(yaw+half))*sinc-distance;
- const auto& rail=(k==Kind::Tank?tankPatch:artilleryPatch)[int(f)];
+ const auto& rail=(k==Kind::Tank?tankPatch:k==Kind::Jammer?tirePatch:artilleryPatch)[int(f)];
  return {slip-rail.left*sweep,slip-rail.right*sweep};
 }
-Pose snapshot(const Unit& u){return {u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive};}
+Pose snapshot(const Unit& u){return {u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.driveBlend,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive,vehicleFlex(u,1.f),u.steerBias(1.f)};}
 }
 const std::vector<uint16_t>& Game::visionMask()const{return impl->fog;}
 float Game::presentationTime()const{
@@ -199,7 +226,7 @@ Pose Game::pose(const Unit& u)const {
  auto angle=[&](float a,float b){return a+t*sweep(a,b);};
  const V2 chord=u.pos-p.pos;const float dy=sweep(p.yaw,u.yaw);
  V2 bias=t==1?u.treadBias:p.treadBias+(u.treadBias-p.treadBias)*t;
- if(t>0&&t<1&&dy!=0&&(chord.x!=0||chord.z!=0)&&spec(u.kind).tracked){
+ if(t>0&&t<1&&dy!=0&&(chord.x!=0||chord.z!=0)&&(spec(u.kind).tracked||u.kind==Kind::Jammer)){
   // Straight travel and pure pivots are linear. In a translating turn the
   // instantaneous forward projection changes *within* the displayed tick.
   bias=p.treadBias+treadBiasStep(u.kind,players[u.owner].faction,chord*t,len(chord)*t,p.yaw,dy*t);
@@ -208,7 +235,7 @@ Pose Game::pose(const Unit& u)const {
          p.travelPhase+(u.travelPhase-p.travelPhase)*t,p.cover+(u.cover-p.cover)*t,
          p.driveBlend+(u.driveBlend-p.driveBlend)*t,p.turnBlend+(u.turnBlend-p.turnBlend)*t,angle(p.secondaryYaw,u.secondaryYaw),
          p.secondaryPitch+(u.secondaryPitch-p.secondaryPitch)*t,
-         bias,p.discDrive+(u.discDrive-p.discDrive)*t};
+         bias,p.discDrive+(u.discDrive-p.discDrive)*t,vehicleFlex(u,t),u.steerBias(t)};
 }
 bool Game::presentVisible(int viewer,const Unit& u,const Pose& display)const{
  return players[u.owner].team==players[viewer].team || (visibleTo(viewer,u.pos) && visibleTo(viewer,display.pos));

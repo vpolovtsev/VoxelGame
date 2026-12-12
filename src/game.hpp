@@ -64,6 +64,11 @@ const WeaponSpec* weaponSpec(Kind source, Faction, bool upgraded, Kind target);
 float weaponRangeWorld(const WeaponSpec&);
 float commandRangeWorld(Kind, Faction, bool radioUpgrade);
 float figureSupportHeight(const World&,V2);
+// Presentation only. Local load transfer across, up and along the vehicle,
+// and its derivative in fixed-tick units. Kept with the pose, not the camera.
+struct VehicleFlex {
+    V3 load{},rate{};
+};
 struct Pose {
     V2 pos{};
     float y=0, yaw=0, turret=0;
@@ -71,6 +76,14 @@ struct Pose {
     float driveBlend=0, turnBlend=0;
     float secondaryYaw=0,secondaryPitch=0; // world bearing and elevation above horizontal
     V2 treadBias{},discDrive{}; // left/right correction to travelPhase; accepted helicopter translation in world axes
+    VehicleFlex flex{};
+    V2 steerBias{}; // signed front tire travel relative to the chassis odometer
+};
+// One accepted ground stride. Integrate the two front tire speeds only
+// once; every interior pose samples the same signed distance curves.
+struct GroundStride {
+    float rise=0;
+    V2 linear{},quadratic{},cubic{};
 };
 struct Unit {
     Id id = 0;
@@ -86,7 +99,15 @@ struct Unit {
     float driveBlend=0, turnBlend=0; // presentation envelopes, normalized translation and signed yaw rate
     float secondaryYaw=0, secondaryFiredAt=-100.f, secondaryPitch=0;
     V2 treadBias{},discDrive{};
+    GroundStride groundStride{};
+    bool changedFootprint()const{return pos.x!=previous.pos.x||pos.z!=previous.pos.z||yaw!=previous.yaw;}
+    V2 steerBias(float t)const{
+        if(kind!=Kind::Jammer)return {};
+        const auto& s=groundStride;
+        return changedFootprint()?previous.steerBias+(s.linear+(s.quadratic+s.cubic*t)*t)*t:previous.steerBias;
+    }
 }; // y = absolute bottom, yaw=0 points +Z; bog in seconds, motion 0..1
+GroundStride sampleGroundStride(const World&,const Unit&,Faction,float distance);
 struct Job {
     Kind kind = Kind::Rifle;
     float elapsed = 0, total = 1;

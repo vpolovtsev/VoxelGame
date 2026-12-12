@@ -126,30 +126,47 @@ void incline(const Frame& f,size_t first,V3 pivot,float pitch,float roll) {
 // per-person route/pose state from a live Unit into a render temporary.
 struct Vehicle {
     Kind kind;Id id;
-    float yaw,turret,travelPhase,motion,turnBlend,mud,firedAt,secondaryYaw,secondaryPitch,secondaryFiredAt,load;
-    V2 tread,discDrive;
+    float yaw,turret,travelPhase,motion,turnBlend,mud,firedAt,secondaryYaw,secondaryPitch,secondaryFiredAt;
+    VehicleFlex flex;
+    V2 tread,steerTravel,discDrive;
     Vehicle(const Unit& u,const Pose& p):kind(u.kind),id(u.id),yaw(p.yaw),turret(p.turret),
         travelPhase(p.travelPhase),motion(p.driveBlend),turnBlend(p.turnBlend),mud(u.mud),firedAt(u.firedAt),
         secondaryYaw(p.secondaryYaw),secondaryPitch(p.secondaryPitch),secondaryFiredAt(u.secondaryFiredAt),
-        load(loadAccent(u.previous.driveBlend,u.driveBlend,p.driveBlend)),
-        tread{p.travelPhase+p.treadBias.x,p.travelPhase+p.treadBias.z},discDrive(p.discDrive){}
+        flex(p.flex),
+        tread{p.travelPhase+p.treadBias.x,p.travelPhase+p.treadBias.z},
+        steerTravel{p.travelPhase+p.steerBias.x,p.travelPhase+p.steerBias.z},discDrive(p.discDrive){}
 };
 struct Ride {float heave,pitch,roll,whip;};
-Ride ride(const Vehicle& u,float time,float phase,float scale,float settled=1.f){
-    float rest=(1.f-u.motion)*settled,t=time+float(u.id%31)*.263f;
-    float motor=spring(rest,12.4f*t),ripple=spring(u.motion,phase),rise=spring(u.motion,phase*.51f-.7f);
+Ride ride(const Vehicle& u,float time,float scale,float settled=1.f){
+    const float rest=(1.f-u.motion)*settled,t=time+float(u.id%31)*.263f;
+    const float motor=spring(rest,12.4f*t);
+    const auto& load=u.flex.load;const auto& rate=u.flex.rate;
     const bool truck=u.kind==Kind::Jammer;
-    return {scale*(.010f*ripple+.009f*rise+.0028f*motor-(truck?.019f:.010f)*std::abs(u.load))*settled,
-            scale*(.024f*rise+.004f*motor-(truck?.26f:.16f)*u.load)*settled,
-            scale*(.012f*ripple+(truck?.087f:.047f)*u.turnBlend+.002f*motor)*settled,
-            .031f*spring(rest,5.2f*t)+.066f*spring(u.motion,phase-.91f)-.077f*u.turnBlend-.12f*u.load};
+    // Steering leads the sprung mass. A change of grade takes up spring
+    // travel, but a steady gradient or a smooth straight road is not a bump.
+    const float corner=.32f*u.turnBlend*u.motion+.68f*load.x;
+    const float squat=(truck?.016f:.009f)*std::abs(load.z)+(truck?.024f:.014f)*rate.y;
+    return {scale*(.0028f*motor-squat)*settled,
+            scale*(.004f*motor-(truck?.078f:.054f)*load.z+.017f*rate.y)*settled,
+            scale*((truck?.084f:.047f)*corner+.002f*motor)*settled,
+            .031f*spring(rest,5.2f*t)-.088f*corner-.105f*load.z-.043f*(rate.x+rate.z)};
 }
 void aerialWhip(const Frame& a,V3 base,V3 tip,float flex,float width){
     V3 elbow=base+(tip-base)*.55f+V3{flex*.17f,0,0};
     a.link(S::Mast,base,elbow,width,width,gunmetal,F::Metal);
     a.link(S::Mast,elbow,tip+V3{flex,0,-.24f*flex},width*.83f,width*.83f,gunmetal,F::Metal);
 }
-void runningGear(const Frame& f,const Paint& p,const Vehicle& u,float phase,float length,float width) {
+V2 steeringLine(float turn,float x,float wheelbase){
+    // Both front tires describe the same bend about a common turning centre.
+    const float tangent=.5f*turn;
+    return {tangent,1.f-tangent*x/wheelbase};
+}
+float steering(float turn,float x,float wheelbase){
+    if(turn==0)return 0;
+    const V2 line=steeringLine(turn,x,wheelbase);
+    return std::atan2(line.x,line.z);
+}
+void runningGear(const Frame& f,const Paint& p,const Vehicle& u,float length,float width) {
     float x=width*.402f, tireWidth=width*.178f;
     int wheels=u.kind==Kind::Artillery?6:(p.index==2 || p.index==1?6:7);
     float pitch=length*.81f/18;
@@ -164,7 +181,7 @@ void runningGear(const Frame& f,const Paint& p,const Vehicle& u,float phase,floa
             float z=(float(j)/(wheels-1)-.5f)*length*.674f;
             float edge=(j==0 || j==wheels-1)?1.f:0.f;
             float dia=length*(wheels==7?.110f:.127f);
-            float y=dia*.5f+.027f+edge*.006f+spring(.006f*u.motion,phase+1.3f*j+s*.7f);
+            float y=dia*.5f+.027f+edge*.006f;
             float spin=s*travel*(2.f/dia)+j*.83f;
             f.put(S::Wheel,{s*x,y,z},{tireWidth*1.02f,dia,dia},p.tire,F::Rubber,facing,spin);
             f.put(S::Hub,{s*(x+.495f*tireWidth),y,z},{tireWidth*.27f,dia*.86f,dia*.86f},p.hub,F::Paint,facing,spin);
@@ -205,8 +222,8 @@ V3 yawed(V3 v,float yaw){
 #include "figure_pose.inl"
 void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const StudioTankRig& rig){
     using J=StudioJoint;
-    const float phase=u.travelPhase*8.8f,age=clock-u.firedAt,recoil=kick(age,.30f);
-    const Ride rideState=ride(u,clock,phase,.85f,age<0?1.f:ease((age-.30f)/.18f));
+    const float age=clock-u.firedAt,recoil=kick(age,.30f);
+    const Ride rideState=ride(u,clock,.85f,age<0?1.f:ease((age-.30f)/.18f));
     // Imported sRGB paint and material detail already carry their own livery.
     // Neutral instance dye preserves it; only the ground train picks up clay.
     constexpr Ink neutral=0x8c8c8c;
@@ -233,7 +250,7 @@ void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const
     }
     // A photo kit may supply a clean hull above the skirt but no recoverable
     // wheels or tread. Fit only the missing ground train, never another hull.
-    if(!gear && hull)runningGear(f,p,u,phase,hull->size.z,hull->size.x);
+    if(!gear && hull)runningGear(f,p,u,hull->size.z,hull->size.x);
     const size_t shell=f.out.size();
     Frame a(f.out,f.world(rig.turretPivot),u.turret,p.index,u.kind);
     for(const auto& m:rig.mounts){
@@ -253,10 +270,10 @@ void tank(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     if(p.f==Faction::NATO)if(const auto* rig=studioTankRig()){studioTank(f,p,u,clock,*rig);return;}
     constexpr float lengths[]={1.94f,1.89f,1.81f,1.89f},widths[]={1.10f,1.06f,1.07f,1.08f};
     constexpr float turretL[]={1.076f,.99f,.77f,.96f},turretW[]={.849f,.783f,.798f,.795f};
-    float phase=u.travelPhase*8.8f,t=auditionRoofH[p.index],l=turretL[p.index],w=turretW[p.index];
+    float t=auditionRoofH[p.index],l=turretL[p.index],w=turretW[p.index];
     float age=clock-u.firedAt,recoil=kick(age,.30f);
-    Ride r=ride(u,clock,phase,.85f,age<0?1.f:ease((age-.30f)/.18f));
-    runningGear(f,p,u,phase,lengths[p.index],widths[p.index]);
+    Ride r=ride(u,clock,.85f,age<0?1.f:ease((age-.30f)/.18f));
+    runningGear(f,p,u,lengths[p.index],widths[p.index]);
     size_t shell=f.out.size();auto d=f;
     trackedBody(d,p,lengths[p.index],widths[p.index],false);
     deckDetail(d,p,.497f,-.609f,.561f);
@@ -299,10 +316,10 @@ void tank(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     incline(d,shell,auditionSwivel(p.index,u.turret-u.yaw),r.pitch,r.roll);
 }
 void artillery(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
-    float phase=u.travelPhase*8.1f,age=clock-u.firedAt,recoil=kick(age,.30f);
-    Ride r=ride(u,clock,phase,.94f,age<0?1.f:ease((age-.30f)/.18f));
+    float age=clock-u.firedAt,recoil=kick(age,.30f);
+    Ride r=ride(u,clock,.94f,age<0?1.f:ease((age-.30f)/.18f));
     const float l[]={2.05f,2.09f,2.08f,1.99f}, h[]={.492f,.438f,.493f,.434f}, house[]={1.072f,1.042f,1.123f,.989f};
-    runningGear(f,p,u,phase,l[p.index],1.04f);
+    runningGear(f,p,u,l[p.index],1.04f);
     size_t shell=f.out.size();auto d=f.at({0,r.heave-.018f*recoil,0});
     trackedBody(d,p,l[p.index],1.04f,true);
     auto bonnet=d.at({.102f,0,0});deckDetail(bonnet,p,.487f,.575f,.391f);
@@ -341,15 +358,16 @@ void artillery(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
 }
 
 void jammer(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
-    bool longCab=p.index==0 || p.index==2; float phase=u.travelPhase*8.f;
-    Ride r=ride(u,clock,phase,1.45f);
+    bool longCab=p.index==0 || p.index==2;
+    Ride r=ride(u,clock,1.45f);
     for(int s:{-1,1}) for(int j=0;j<3;++j) {
         float z=j==2?.565f:-.592f+j*.359f;
         // Tire patch stays on the support plane; the spring carries the cab,
         // not the road. Steer rim and tire together about the front knuckle.
         float y=.183f;
-        float spin=s*u.travelPhase*(2.f/.366f)+j*.73f;
-        auto axle=f.at({s*.396f,y,z},j==2?.46f*u.turnBlend:0.f);
+        const auto travel=j==2?u.steerTravel:u.tread;
+        float spin=s*(s<0?travel.x:travel.z)*(2.f/.366f)+j*.73f;
+        auto axle=f.at({s*.396f,y,z},j==2?steering(u.turnBlend,s*.396f,1.157f):0.f);
         axle.put(S::Wheel,{},{.174f,.366f,.366f},p.tire,F::Rubber,s<0?Pi:0,spin);
         axle.put(S::Hub,{s*.082f,0,0},{.049f,.259f,.259f},p.hub,F::Metal,s<0?Pi:0,spin);
     }
@@ -437,7 +455,7 @@ void fpv(const Frame& f,const Paint& p,float phase) {
 
 void plane(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     size_t first=f.out.size();
-    float tilt=-.48f*u.turnBlend*u.motion;
+    const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex.load);
     int i=p.index; bool twin=i>=2;
     constexpr float span[]={2.21f,2.02f,2.40f,2.22f},length[]={2.47f,2.49f,2.66f,2.53f};
     float body=i==2?.427f:i==3?.405f:.337f;
@@ -475,13 +493,13 @@ void plane(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
         f.put(S::Intake,{0,.094f,.268f},{.300f,.189f,.526f},p.l.underside);
         f.put(S::Nozzle,{0,.194f,-1.133f},{.203f,.199f,.232f},0x646762,F::Metal,Pi);
     }
-    float hinge=.38f*std::abs(tilt);
+    float hinge=.38f*std::abs(attitude.bank);
     if(i==1) f.put(S::Canard,{0,.260f,.412f},{.862f,.048f,.380f},p.l.jet,F::Paint,0,-hinge);
     else f.put(i==3?S::Droop:S::Tailplane,{0,.219f,-.888f},{i==2?1.208f:1.096f,i==3?.164f:.062f,.549f},p.l.jet,F::Paint,0,hinge);
     // Printed wing roundel and fin serial are in the livery; the team tampo is
     // deliberately smaller and nearer the root.
     insignia(f,p,{-.330f,.230f,wingZ+.025f},.092f);
-    incline(f,first,{0,.205f,0},-.045f*u.motion*std::abs(u.turnBlend),tilt);
+    incline(f,first,{0,.205f,0},attitude.pitch,attitude.bank);
 }
 
 void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
@@ -542,7 +560,8 @@ void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
         b.link(S::Mast,{-.038f,-.041f,.046f},{.012f,.022f,.142f},.019f,.021f,p.l.panel,F::Metal);
         b.put(S::Blade,{.032f,.033f,.668f},{i==3?.159f:.133f,.040f,1.108f},gunmetal,F::Blade,.051f,-.019f);
     }
-    incline(f,disc,{0,.728f,-.023f},.080f*u.motion,-.090f*u.turnBlend);
+    const V2 lead=discLead(f,u.discDrive,u.turnBlend,u.flex.load);
+    incline(f,disc,{0,.728f,-.023f},.080f*lead.z,-.080f*lead.x);
     if(skids)f.put(S::Shroud,{.038f,.628f,-1.184f},{.085f,.346f,.346f},p.l.panel);
     int vanes=skids?6:3;float radius=skids?.117f:.168f;
     for(int j=0;j<vanes;++j){
@@ -555,9 +574,53 @@ void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
     float cover=skids?.624f:.565f;
     f.put(S::Plate,{.020f,cover,-.167f},{.125f,.027f,.149f},p.l.paint);
     insignia(f,p,{.020f,cover+.014f,-.167f},.101f);
-    incline(f,first,{0,.49f,-.023f},.125f*u.motion,-.16f*u.turnBlend);
+    const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex.load);
+    incline(f,first,{0,.49f,-.023f},attitude.pitch,attitude.bank);
 }
 } // namespace
+
+GroundStride sampleGroundStride(const World& w,const Unit& u,Faction faction,float distance){
+    const auto& p=u.previous;
+    const auto* rig=rosterRig(u.kind,faction);
+    const V2 lo=rig?rig->supportMin:V2{-.42f,-.68f},hi=rig?rig->supportMax:V2{.42f,.68f};
+    // Use exactly the chassis support, not the ground below its centre.
+    // Both ends see the same live road, including the newly pressed marks.
+    auto height=[&](V2 pos,float yaw,float drive){
+        const float travel=rig&&!rig->tracked?tireCompression(drive):0.f;
+        return roadPlane(w,{pos.x,0,pos.z},std::cos(yaw),std::sin(yaw),lo,hi,travel).t.y;
+    };
+    GroundStride step;
+    step.rise=height(u.pos,u.yaw,u.driveBlend)-height(p.pos,p.yaw,p.driveBlend);
+    if(u.kind!=Kind::Jammer)return step;
+
+    V2 left{-.396f,.565f},right{.396f,.565f};
+    if(rig)for(const auto& m:rig->mounts)if(m.joint==RJ::Steer)
+        (m.side<0?left:right)=xz(m.pivot);
+    const float wheelbase=rig?hi.z-lo.z:1.157f;
+    const V2 chord=u.pos-p.pos;
+    const float sweep=u.yaw-p.yaw;
+    // The chassis follows a chord while its heading and steering blend
+    // change. Project each rotating hub's velocity onto its own tire line.
+    auto rates=[&](float t){
+        const float yaw=p.yaw+sweep*t,c=std::cos(yaw),s=std::sin(yaw);
+        const V2 local{c*chord.x-s*chord.z,s*chord.x+c*chord.z};
+        const float turn=p.turnBlend+(u.turnBlend-p.turnBlend)*t;
+        auto rolling=[&](V2 hub){
+            const V2 velocity{local.x+sweep*hub.z,local.z-sweep*hub.x};
+            const V2 line=steeringLine(turn,hub.x,wheelbase);
+            return dot(velocity,line)/len(line)-distance;
+        };
+        return V2{rolling(left),rolling(right)};
+    };
+    // Integrate a quadratic through the start, midpoint and end rates.
+    // At a full tick this is Simpson's rule; a partial turn need not have
+    // the same direction of rotation as the complete stride.
+    const V2 a=rates(0),b=rates(.5f),c=rates(1);
+    step.linear=a;
+    step.quadratic=b*2.f-a*1.5f-c*.5f;
+    step.cubic=(a+c-b*2.f)*(2.f/3.f);
+    return step;
+}
 
 float tankSecondaryReach(Faction faction){return roofs[int(faction)].reach;}
 V3 tankSecondaryPivot(const Pose& at,Faction faction,const World& ground){
@@ -588,7 +651,7 @@ V3 airDischargeSocket(const Unit& u,Faction faction,bool wing){
     const auto& at=u.previous;
     V3 cue;
     if(const auto* rig=rosterRig(u.kind,faction)){
-        auto body=airAttitude(u.kind,(rig->lo+rig->hi)*.5f,at.driveBlend,at.turnBlend);
+        auto body=airAttitude(u.kind,(rig->lo+rig->hi)*.5f,at.driveBlend,at.turnBlend,at.flex.load);
         cue=body.point(wing?rig->wingCue:rig->noseCue);
     }else if(u.kind==Kind::Heli)cue=wing?V3{.31f,.34f,.12f}:V3{0,.27f,.82f};
     else cue={.63f,.10f,.13f};
@@ -601,7 +664,11 @@ uint32_t teamColor(int owner,int team,int myTeam) {
     return (team==myTeam?friendly:hostile)[static_cast<unsigned>(owner)%10];
 }
 static void vehicleAt(const Frame& f,const Paint& p,const Vehicle& u,float time,const World* world){
-    const float clock=time+gait::actorOffset(u.id);
+    float clock=time+gait::actorOffset(u.id);
+    // Add phase from integrated travel, not elapsed time times a changing
+    // speed. A stopped or blocked flyer retains its phase and idle spin.
+    if(u.kind==Kind::Heli||u.kind==Kind::FPV||u.kind==Kind::Recon)
+        clock+=.008f*u.travelPhase+.014f*u.flex.load.y;
     if(const auto* rig=rosterRig(u.kind,p.f)){
         fittedVehicle(f,p,*rig,driveSample(u,time,clock),world);return;
     }
@@ -609,12 +676,14 @@ static void vehicleAt(const Frame& f,const Paint& p,const Vehicle& u,float time,
     switch(u.kind) {
     case Kind::Tank:tank(f,p,u,time);break;
     case Kind::Artillery:artillery(f,p,u,time);break;
-    case Kind::Recon:
-        recon(f,p,clock*22.f);incline(f,first,{0,.17f,0},0,-.39f*u.turnBlend);break;
-    case Kind::Loiter:
-        loiter(f,p,clock);incline(f,first,{0,.12f,0},0,-.48f*u.turnBlend);break;
-    case Kind::FPV:
-        fpv(f,p,clock*26.f);incline(f,first,{0,.09f,0},.24f*u.motion,-.28f*u.turnBlend);break;
+    case Kind::Recon:case Kind::Loiter:case Kind::FPV:{
+        const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex.load);
+        if(u.kind==Kind::Recon)recon(f,p,clock*22.f);
+        else if(u.kind==Kind::Loiter)loiter(f,p,clock);
+        else fpv(f,p,clock*26.f);
+        incline(f,first,{0,u.kind==Kind::Recon?.17f:u.kind==Kind::Loiter?.12f:.09f,0},attitude.pitch,attitude.bank);
+        break;
+    }
     case Kind::Plane:plane(f,p,u,clock);break;
     case Kind::Heli:helicopter(f,p,u,clock*17.5f);break;
     case Kind::Jammer:jammer(f,p,u,clock);break;
@@ -642,7 +711,7 @@ void unitParts(const Unit& u,Faction faction,uint32_t mark,float time,std::vecto
     Frame f(out,{u.pos.x,u.y,u.pos.z},u.yaw,int(faction),u.kind);
     Paint paint(faction,mark,sat(u.mud));
     if(afx::infantry(u.kind)){squad(f,paint,u,time,gait::actorOffset(u.id));return;}
-    vehicleAt(f,paint,Vehicle(u,{u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.motion,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive}),time,nullptr);
+    vehicleAt(f,paint,Vehicle(u,{u.pos,u.y,u.yaw,u.turret,u.travelPhase,u.cover,u.motion,u.turnBlend,u.secondaryYaw,u.secondaryPitch,u.treadBias,u.discDrive,{},u.steerBias(1.f)}),time,nullptr);
 }
 void squadParts(const Game& g,const Unit& u,Faction faction,uint32_t mark,float time,std::vector<Part>& append,bool preview){
     const bool support=u.kind==Kind::AntiTank;

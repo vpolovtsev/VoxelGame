@@ -18,12 +18,22 @@ void paintPreparation(HWND window, HDC dc, const wchar_t* operation,
                       const wchar_t* region, const wchar_t* lobby) {
     RECT area{};
     GetClientRect(window, &area);
-    SetDCBrushColor(dc, RGB(17, 30, 32));
+    SetDCBrushColor(dc, RGB(7, 17, 31));
     FillRect(dc, &area, reinterpret_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
-    const int dpi = GetDpiForWindow(window);
+    // Reserve the full four-row plate plus the rules on compact high-DPI clients.
+    const int dpi = std::min({int(GetDpiForWindow(window)), MulDiv(area.right, 96, 520),
+                              MulDiv(area.bottom, 96, 200)});
     auto px = [dpi](int n) { return MulDiv(n, dpi, 96); };
     const int x = std::min(px(48), int(area.right) / 12);
     int y = std::max(px(8), (int(area.bottom) - px(152)) / 2);
+    auto rule = [&](int left, int right, int top, int height, COLORREF color) {
+        RECT rect{left, top, right, top + px(height)};
+        SetDCBrushColor(dc, color);
+        FillRect(dc, &rect, reinterpret_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+    };
+    const COLORREF cyan = RGB(104, 225, 255);
+    rule(x, area.right - x, y - px(12), 1, RGB(46, 74, 95));
+    rule(x, x + px(88), y - px(13), 3, cyan);
     SetBkMode(dc, TRANSPARENT);
     auto line = [&](const wchar_t* s, const wchar_t* face, int size, int weight, COLORREF color, int height) {
         HFONT font = CreateFontW(-px(size), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
@@ -36,10 +46,10 @@ void paintPreparation(HWND window, HDC dc, const wchar_t* operation,
         if (font) DeleteObject(font);
         y = row.bottom;
     };
-    line(L"FIELDGLASS  /  FIELD OPERATIONS", L"Segoe UI", 15, FW_SEMIBOLD, RGB(143, 219, 196), 27);
-    line(region, L"Georgia", 32, FW_NORMAL, RGB(241, 237, 219), 51);
-    line(lobby, L"Segoe UI", 17, FW_NORMAL, RGB(180, 198, 188), 31);
-    line(operation, L"Segoe UI", 19, FW_SEMIBOLD, RGB(234, 196, 134), 43);
+    line(L"FIELDGLASS  /  FIELD OPERATIONS", L"Consolas", 16, FW_BOLD, cyan, 27);
+    line(region, L"Bahnschrift", 34, FW_SEMIBOLD, RGB(238, 247, 255), 51);
+    line(lobby, L"Bahnschrift", 18, FW_NORMAL, RGB(172, 199, 217), 31);
+    line(operation, L"Bahnschrift", 20, FW_SEMIBOLD, RGB(255, 191, 97), 43);
 }
 bool sameTerrain(const Config& a, const Config& b) {
     return a.biome == b.biome && a.mode == b.mode && a.side == b.side && a.seed == b.seed;

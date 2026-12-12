@@ -1,11 +1,12 @@
 #include "scene.hlsli"
 #include "pulse_timing.hlsli"
+Texture2D<float> opaqueDepth:register(t47);
 struct Emitter {float4 pa:ORIGIN;float4 vs:IMPULSE;uint kind:KIND;uint mat:MAT;uint seed:SEED;float floorY:SUPPORT;};
 struct Soft {
     float4 sv:SV_Position;float2 uv:TEXCOORD0;nointerpolation uint mode:KIND;
     nointerpolation float rnd:TEXCOORD1;nointerpolation float4 tint:COLOR;
     nointerpolation float4 cloud:TEXCOORD2; // atlas frame, mip, projected incident light XY
-    float clearance:TEXCOORD3;
+    nointerpolation float softness:TEXCOORD3;
 };
 Soft cloudPlane(float3 p,float2 q,float2 halfSize,float4 color,uint mode,float rnd,float angle,float2 stretch,float vertical) {
     float sn,cs;sincos(angle,sn,cs);float2 v=q*halfSize, plane=float2(cs*v.x-sn*v.y,sn*v.x+cs*v.y);
@@ -13,7 +14,7 @@ Soft cloudPlane(float3 p,float2 q,float2 halfSize,float4 color,uint mode,float r
     // the camera looks along the wind or the impulse and wind cancel.
     plane+=stretch*dot(stretch,plane);plane.y*=vertical;
     Soft r=(Soft)0;r.sv=project(p+cameraRight.xyz*plane.x+cameraUp.xyz*plane.y);r.uv=q;r.tint=color;r.mode=mode;r.rnd=rnd;
-    r.clearance=p.y+cameraRight.y*plane.x+cameraUp.y*plane.y;return r;
+    r.softness=.024+.36*min(halfSize.x,halfSize.y);return r;
 }
 Soft billboard(float3 p,float2 q,float2 halfSize,float4 color,uint mode,float rnd,float angle){
     return cloudPlane(p,q,halfSize,color,mode,rnd,angle,0,1);
@@ -68,7 +69,7 @@ float4 shotPS(Streak s):SV_Target {
     if(viewerBit!=0 && (any(s.path<0)||any(s.path>=bounds.x)))discard;
     if(!columnKnown((int2)floor(s.path)))discard;
     float alpha=saturate(1-s.uv.x*s.uv.x)*smoothstep(-1,-.5,s.uv.y)*(1-smoothstep(.68,1,s.uv.y));
-    return float4(1,.82,.45,s.opacity*alpha);
+    return float4(pigmentLinear(float3(1,.82,.45)),s.opacity*alpha);
 }
 Soft effectVS(Emitter e,uint id:SV_VertexID) {
     uint i=id/6,seed=e.seed+i*2654435761u;
@@ -240,9 +241,6 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
         float lod=log2(max(1.,128*(centerSpan.w/cameraUp.w)/max(.001,min(extent.x,extent.y))));
         o.cloud=float4((seed&1u)*8+saturate(.84*cloudPhase+.16*r.y)*7,min(4.,lod),
                        dot(screenSun,float2(cs,sn)),dot(screenSun,float2(-sn,cs)));
-        // Fade into the emitter support instead of drawing a hard slice
-        // through ground-hugging dust. The scene depth test is still active.
-        o.clearance=(o.clearance-e.floorY)/(.055+.23*extent.y);
     }
     return o;
 }
@@ -258,14 +256,23 @@ float4 opticalCloud(float2 q,float4 info){
 }
 float4 softPS(Soft v):SV_Target {
     float2 q=v.uv;float r2=dot(q,q),alpha=v.tint.a;float3 col=v.tint.rgb;
+    [branch] if(v.mode==1 || v.mode==5 || v.mode==4 || v.mode==6){
+        // Integrate the last few centimetres of a billow against whatever is
+        // really there: tyre, roof, stem or bank. The ortho depth difference
+        // is in world units regardless of the camera's altitude or preset.
+        float z=opaqueDepth.Load(int3(int2(v.sv.xy),0));
+        float gap=(z-v.sv.z)*fieldDepthSpan(centerSpan.w,cameraBack.y);
+        alpha*=smoothstep(0,v.softness,gap);
+    }
     [branch] if(v.mode==1 || v.mode==5){
         float4 cloud=opticalCloud(q,v.cloud);
         float2 slope=2*cloud.rg-1;
         float3 normal=float3(slope,sqrt(saturate(1-dot(slope,slope))));
         float incident=saturate(.62*dot(normal,float3(v.cloud.zw,dot(sun.xyz,cameraBack.xyz)))+.38);
         float sunlit=incident*(1-.76*windWeather.z);
-        col*=.54+.27*cloud.b+.34*sunlit;
-        alpha*=(1-exp2(-3.12*cloud.a))*smoothstep(0,1,v.clearance);
+        float rim=(1-cloud.a)*saturate(1-dot(normal.xy,normal.xy)*.48);
+        col*=.48+.31*cloud.b+.38*sunlit+.09*rim;
+        alpha*=1-exp2(-2.84*cloud.a);
     }else if(v.mode==17){
         alpha*=1-smoothstep(.68,1,abs(q.x)+.13*abs(q.y));col*=.79+.21*(1-abs(q.y));
     }else if(v.mode==19){
@@ -305,7 +312,10 @@ float4 softPS(Soft v):SV_Target {
     }
     if(v.mode!=3 && v.mode!=4 && v.mode!=6 && v.mode!=9 && v.mode!=22 && v.mode!=23)col*=solarParticleTint();
     if(v.mode==4)col*=lerp(solarParticleTint(),float3(1,1,1),saturate(2.4*(v.tint.r-v.tint.b)));
-    return float4(col,saturate(alpha));
+    // Authored particle colours are display swatches. The sRGB RTV now
+    // blends linear radiance; thin weather streaks cover less than a pixel.
+    if(v.mode>=14 && v.mode<=16)alpha*=.64;
+    return float4(pigmentLinear(saturate(col)),saturate(alpha));
 }
 cbuffer WeatherGrid: register(b1){int gridX;int gridZ;uint columns;float spacing;uint weatherLevel;float weatherTransition;};
 int2 weatherChild(int2 parent,uint level){

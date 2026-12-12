@@ -15,32 +15,47 @@ def plates(before, after, media):
     """Compare locked native views. The detail gallery is a separate staged shoot."""
     face = ROOT/'tools/materials/printshop/type/DejaVuSans-Bold.ttf'
     title, small = (ImageFont.truetype(str(face), size) for size in (28, 19))
-    bg, text, label = '#1d221f', '#edece3', '#bdc8ba'
+    bg, text, label = '#07111f', '#eef7ff', '#81defa'
 
     def put(canvas, file, xy, size, crop=None):
         with Image.open(file) as image:
             photo = image.crop(crop) if crop else image
             canvas.paste(ImageOps.fit(photo, size, method=Image.Resampling.LANCZOS), xy)
 
-    cases = (
+    def comparison(filename, cases, size):
+        w, h = size
+        canvas = Image.new('RGB', (2*w+44, 80+len(cases)*(h+42)), bg)
+        pen = ImageDraw.Draw(canvas)
+        for i, (folder, header) in enumerate(((before, 'Before'), (after, 'Current'))):
+            x = 16+i*(w+12)
+            pen.text((x, 14), header, font=title, fill=text)
+            for j, (name, case, crop) in enumerate(cases):
+                y = 54+j*(h+42)
+                if not i:
+                    pen.text((x, y), name, font=small, fill=label)
+                put(canvas, folder/(case+'.bmp'), (x, y+30), (w, h), crop)
+        canvas.save(media/filename, quality=95, subsampling=0)
+
+    comparison('atelier.jpg', (
         ('City block', 'street-study/block-face', (360, 0, 1512, 612)),
         ('Village home', 'art/surface-intact', (246, 100, 1110, 559)),
         ('At the curb', 'street-study/parked-car', (332, 221, 1132, 646)),
         ('End of construction', 'siteworks/06-handover', None),
         ('Squad in motion', 'field-photos/stride-69', (162, 128, 866, 502)),
-    )
-    w, h = 800, 425
-    canvas = Image.new('RGB', (2*w+44, 80+len(cases)*(h+42)), bg)
-    pen = ImageDraw.Draw(canvas)
-    for i, (folder, header) in enumerate(((before, 'Before'), (after, 'Current'))):
-        x = 16+i*(w+12)
-        pen.text((x, 14), header, font=title, fill=text)
-        for j, (name, case, crop) in enumerate(cases):
-            y = 54+j*(h+42)
-            if not i:
-                pen.text((x, y), name, font=small, fill=label)
-            put(canvas, folder/(case+'.bmp'), (x, y+30), (w, h), crop)
-    canvas.save(media/'atelier.jpg', quality=95, subsampling=0)
+    ), (800, 425))
+    if (before/'01-briefing.bmp').is_file() and (after/'01-briefing.bmp').is_file():
+        comparison('field-display.jpg', (
+            ('Briefing', '01-briefing', None),
+            ('Field command', '04-command', None),
+            ('Compact display', '05-compact', None),
+        ), (960, 600))
+        comparison('terrain-pairs.jpg', (
+            ('Village · headland and wheel tracks', 'art/village-ground', (0, 216, 1440, 1116)),
+            ('Street · verge', 'street-study/verge', None),
+            ('Woodland floor', 'art/forest-ground', None),
+            ('Desert · graded tracks', 'art/desert-ground', None),
+            ('Tundra · outcrop', 'art/tundra-ground', None),
+        ), (864, 540))
 
     forces = ('nato', 'china', 'russia', 'iran')
     lineup = ((0, 'Field team'), (9, 'Communications'), (4, 'Survey'), (7, 'Fixed wing'), (8, 'Rotary wing'))
@@ -58,8 +73,8 @@ def plates(before, after, media):
     canvas.save(media/'roster-detail.jpg', quality=95, subsampling=0)
 
 
-def assemble(out, previous, publish):
-    before, after, media = out/'before', out/'after', out/'review'
+def assemble(out, previous, publish, baseline=None):
+    before, after, media = baseline or out/'before', out/'after', out/'review'
     media.mkdir(parents=True, exist_ok=True)
 
     def url(path):
@@ -72,7 +87,8 @@ def assemble(out, previous, publish):
             frame.convert('RGB').save(dst, quality=94, subsampling=0)
 
     def photo(path, label):
-        thumb = media/('-'.join(path.relative_to(out).with_suffix('').parts)+'.jpg')
+        rel = Path('before')/path.relative_to(before) if path.is_relative_to(before) else path.relative_to(out)
+        thumb = media/('-'.join(rel.with_suffix('').parts)+'.jpg')
         jpeg(path, thumb, (880, 580))
         return f'<figure><a href="{url(path)}"><img loading="lazy" src="{url(thumb)}" alt="{escape(label)}"></a><figcaption>{escape(label)}</figcaption></figure>'
 
@@ -82,18 +98,32 @@ def assemble(out, previous, publish):
     def pair(*cards):
         return '<div class="pair">'+''.join(cards)+'</div>'
 
-    comparison = media/'gait-side-by-side.mp4'
-    subprocess.run([str(encoder()), '-v', 'error', '-y', '-i', str(previous/'gait.mp4'), '-i', str(after/'gait.mp4'),
-                    '-filter_complex', '[0:v]scale=768:432[a];[1:v]scale=768:432[b];[a][b]hstack=inputs=2',
-                    '-an', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(comparison)], check=True)
+    def split(name):
+        comparison = media/(name+'-side-by-side.mp4')
+        subprocess.run([str(encoder()), '-v', 'error', '-y', '-i', str(previous/(name+'.mp4')), '-i', str(after/(name+'.mp4')),
+                        '-filter_complex', '[0:v]scale=768:432[a];[1:v]scale=768:432[b];[a][b]hstack=inputs=2',
+                        '-an', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(comparison)], check=True)
+        return comparison
+
+    comparison = split('gait')
     hero = after/'street-study/city-printed-frontage-4k.bmp'
     street = photo(hero, 'Native 3840 × 2160, deployed city, allied vision on. Select any still for the original framebuffer.')
     for setting, name in [('shelter', 'Mounted print and separate wayfinding'), ('cafe-intact', 'Shop front during rain'), ('block-face', 'The same block at neighborhood distance')]:
-        street += '<h3>'+name+'</h3>'+pair(photo(before/'street-study'/(setting+'.bmp'), 'Published baseline'), photo(after/'street-study'/(setting+'.bmp'), 'Current pass · same camera'))
+        street += '<h3>'+name+'</h3>'+pair(photo(before/'street-study'/(setting+'.bmp'), 'Previous build'), photo(after/'street-study'/(setting+'.bmp'), 'Current build · same camera'))
     street += pair(photo(after/'street-study/after-the-shower.bmp', 'Wet road under the shelter'), photo(after/'street-study/cafe-breached.bmp', 'Same café after a physical breach'))
     ref = ROOT/'references'
     # The older street-only study does not include a staged lineup or siteworks.
     atelier = (after/'art/detail-nato-0.bmp').is_file() and (before/'siteworks/06-handover.bmp').is_file()
+    display = atelier and (before/'01-briefing.bmp').is_file() and (after/'01-briefing.bmp').is_file()
+    cockpit = ''
+    if display:
+        cockpit = '<h2 id="console">Command display</h2>'
+        for case, label in [('01-briefing','Deployment'),('04-command','Selected building'),('05-compact','Compact · 960 × 600')]:
+            cockpit += pair(photo(before/(case+'.bmp'), label+' · before'), photo(after/(case+'.bmp'), label+' · current'))
+        cockpit += '<h2 id="terrain">Field surface</h2>'
+        for case in ('art/village-ground', 'street-study/verge', 'art/forest-ground', 'art/desert-ground', 'art/tundra-ground', 'art/city-ground'):
+            label = case.split('/')[-1].split('-')[0].title()
+            cockpit += pair(photo(before/(case+'.bmp'), label+' · before'), photo(after/(case+'.bmp'), label+' · current'))
     if atelier:
         plates(before, after, media)
         street += '<h2>Field details</h2>'+pair(photo(media/'atelier.jpg', 'Before and current, matched cameras.'),
@@ -115,14 +145,35 @@ def assemble(out, previous, publish):
     optics += pair(photo(study/'02-water-intact.bmp', 'Water reflects a red wall outside the camera view.'), photo(study/'03-water-through-cut.bmp', 'Same water, same camera. The cut now reveals blue backing.'))
     optics += pair(photo(study/'12-crossing-next-pose.bmp', 'Aircraft at the second position, with its reflection.'), photo(study/'16-crossing-behind-quay-wall.bmp', 'Adding a quay wall interrupts the reflected path.'))
     footage = movie(comparison, 'Same moving person, lens, clock and street. Baseline on the left; current on the right. Default half speed.')
+    if (previous/'running-gear.mp4').is_file():
+        footage += movie(split('running-gear'), 'Same yard and orders. Before on the left, current on the right.')
     footage += pair(movie(after/'running-gear.mp4', 'Controlled yard: tank and helicopter, each resting, moving, turning and stopping.'), movie(after/'squad-on-the-street.mp4', 'Played 1v1: select, issue a Move, orbit and pause.'))
     links = [('Original artwork and typography', ref/'printshop/CREDITS.md'), ('Real shelter and storefront photographs', ref/'streetfabric/SOURCES.md'), ('Track and rotor footage', ref/'motion/CREDITS.md'), ('Loaded-walk reference', ref/'gait-study/CREDITS.txt'), ('4K measurement', after/'perf-4k-performance.txt')]
     links = ' · '.join(f'<a href="{url(p)}">{escape(text)}</a>' for text,p in links)
-    css = 'html{color-scheme:dark}body{max-width:1140px;margin:2rem auto;padding:0 18px 3rem;font:16px/1.5 system-ui;color:#e9eee6;background:#191e1b}h2{margin-top:2.4rem;border-top:1px solid #627066;padding-top:.7rem}figure{margin:4px 0 1.2rem}img,video{display:block;width:100%;height:auto}figcaption{margin-top:.35rem;color:#c4cfc2}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}a{color:#b5e2cc}@media(max-width:720px){.pair{grid-template-columns:1fr}}'
-    (out/'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fieldglass · Streets after rain</title><style>'+css+'</style><main><h1>Streets after rain</h1><p>Native game frames. No added grading, sharpening or simulated film grain.</p>'+links+'<h2>In the neighborhood</h2>'+street+'<h2>Light transport</h2>'+optics+'<h2>Movement</h2>'+footage+'</main></html>', encoding='utf-8')
+    css = '''html{color-scheme:dark;background:#07111f}
+body{max-width:1340px;margin:1.5rem auto;padding:0 18px 3rem;font:16px/1.5 system-ui;color:#eef7ff}
+h1,h2,h3,summary{font-family:Bahnschrift,system-ui,sans-serif;letter-spacing:.035em}
+h1{margin:0}h2{margin-top:2.4rem;border-top:1px solid #384c60;padding-top:.7rem}
+nav{font:600 1em Consolas,monospace;display:flex;gap:1.5rem;flex-wrap:wrap;margin:1rem 0}
+nav a,summary{color:#ffbf61}summary{cursor:pointer;padding:.6rem 0}
+figure{margin:4px 0 1.2rem}img,video{display:block;width:100%;height:auto}
+figcaption{margin-top:.35rem;color:#bed2e4}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+a{color:#81defa}@media(max-width:720px){.pair{grid-template-columns:1fr}}'''
+    sections = ([('console','Display'),('terrain','Terrain')] if display else []) + [
+        ('motion','Motion'),('street','Street and roster'),('optics','Reflections'),('sources','Sources')]
+    navigation = '<nav>'+''.join(f'<a href="#{key}">{name}</a>' for key,name in sections)+'</nav>'
+    page = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>Fieldglass · Visual review</title><style>'+css+'</style><main><h1>FIELDGLASS</h1>'+navigation+
+            '<p>Native game frames. Select a still for full resolution. No grading, sharpening or retiming after capture.</p>'+
+            cockpit+'<h2 id="motion">Motion</h2>'+footage+'<h2 id="street">On the street</h2>'+street+
+            '<h2 id="optics">Reflections</h2>'+optics+'<h2 id="sources">Sources and measurements</h2>'+links+'</main></html>')
+    (out/'index.html').write_text(page, encoding='utf-8')
     if publish:
         if atelier:
             for name in ('atelier.jpg', 'roster-detail.jpg'):
+                shutil.copyfile(media/name, ROOT/'preview'/name)
+        if display:
+            for name in ('field-display.jpg','terrain-pairs.jpg'):
                 shutil.copyfile(media/name, ROOT/'preview'/name)
         for frame in ('section-at-play-distance','wreck-711'):
             jpeg(after/'field-photos'/(frame+'.bmp'), ROOT/'preview'/(frame+'-after.jpg'))
@@ -137,6 +188,7 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--output', type=Path, default=ROOT/'captures/streetlight')
     cli.add_argument('--baseline-film', type=Path, default=ROOT/'captures/field-realism/after')
+    cli.add_argument('--baseline', type=Path, help='Use an archived capture folder instead of copying it to OUTPUT/before.')
     cli.add_argument('--publish', action='store_true', help='Copy the native 4K still and reviewed films into preview/.')
     args = cli.parse_args()
-    assemble(args.output.resolve(), args.baseline_film.resolve(), args.publish)
+    assemble(args.output.resolve(), args.baseline_film.resolve(), args.publish, args.baseline.resolve() if args.baseline else None)

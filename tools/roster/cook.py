@@ -191,7 +191,7 @@ def cook(domains,publish,preview=False):
         path=ROOT/'tools/roster'/recipe
         inputs[path.relative_to(ROOT).as_posix()]=digest_file(path)
     receipt={'format':'FGR2','sha256':sha,'resources':stats,'recipe':'python -B tools/roster/cook.py',
-             'changes':'Fitted and quantized each articulated part; preserved outward-facing creases and separated turret and roof artwork. Fitted faction markings to the exposed skin. New portrait and equipment finishes, weathered vehicle exteriors, and separate operator liveries on shared airframes. These are fictional game depictions, not exact replicas. The Russian tank and NATO helicopter use editable Blender workshop exteriors.',
+             'changes':'Fitted and quantized the articulated parts, preserving outward-facing creases. Tailored sleeve, collar and trouser geometry, fitted portrait and pack finishes, weathered chassis and aircraft surfaces, and separate operator liveries on shared airframes. These are fictional game depictions, not exact replicas. The Russian tank and NATO helicopter use editable Blender workshop exteriors.',
              'base_atlas':'NATO Tank remains the Goyko studio assembly. See atlas.CREDITS.txt.',
              'assignments':assignments,'credits':credits,'inputs_sha256':inputs}
     lines=['Fieldglass | exterior unit artwork','',receipt['base_atlas'],receipt['changes'],'', 'Playable depictions']

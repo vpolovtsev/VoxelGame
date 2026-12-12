@@ -264,6 +264,9 @@ def cook(air,optimizer,before_dir=None):
         region=body[band];record[field]=region[region[:,2].argmax()].round(7).tolist()
     if air in HUBS:source['changes']+=' Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility.'
     if air in PAINTED:source['changes']+=' Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.'
+    source['changes']+=' Final game finish: fictional glazed cabin artwork, weathered metalwork and panel seams, moving-surface paint and fitted exterior trim.'
+    if air=='falcon':source['changes']+=' Rounded the amber insert on its existing chart.'
+    if air=='flanker':source['changes']+=' Transferred the original camouflage onto separate top, bottom and profile projections.'
     return record,credit,source
 
 

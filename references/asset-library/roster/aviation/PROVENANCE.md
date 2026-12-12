@@ -32,6 +32,7 @@ From the repository root, with Python, NumPy, SciPy, Pillow, OpenCV and the stan
 python -B tools/roster/aviation.py --gltfpack F:/tools/gltfpack.exe
 python -B tools/roster/cook.py --doctor aviation
 python -B tools/roster/aviation_review.py
+python -B tools/roster/aviation_review.py --camera
 ```
 
 The first command uses the [gltfpack 1.3](https://github.com/zeux/meshoptimizer/releases/tag/v1.3) CLI only on the two dense Objaverse assemblies, with named nodes retained, no quantization or runtime compression. Model positions, original UVs where present, normals and pivots come from the retained geometry. The Hind's slightly wrapped paint edge is preserved with a one-row wrap border and matching UV transform. Diffuse/specular and translucent glazing are adapted to opaque game materials. The fitted GLBs use **+Y up, +Z forward** neutral coordinates. Uniform scaling preserves proportions; none of the lengths is an equipment measurement. The only new blade triangles subdivide existing surfaces at a painted tip boundary; they are neither overlays nor rotor disks.
@@ -67,6 +68,10 @@ python -B tools/roster/aviation_skin_review.py .cache/roster/aviation-before ref
 To recreate an existing parameterization, use `aviation_skin.py NAME <before.glb> <mesh.npz> --chart-input`, followed by `aviation_charts.py <mesh.npz> <chart.npz>` with the open-source Python `xatlas` 0.0.11 binding. The original chart tool used Python 3.12 and NumPy 2.3.5. Curated stroke geometry uses only artistic local coordinates, not drawings or measurements of equipment.
 
 ## Review
+
+[`camera-plane.jpg`](camera-plane.jpg) and [`camera-heli.jpg`](camera-heli.jpg) show the **final fitted editions** from an aviation-only in-memory cook, including the olive workshop helicopter. The second column omits moving parts for a close look at the cabin. The third poses the original moving surfaces independently; the last is at the 1080p/span 14 footprint. These are local paint and geometry renders, not game captures or previews of native reflections.
+
+[`air_finish.py`](../../../../tools/roster/air_finish.py) paints the eight editions after texture fitting. Seat and visor silhouettes are painted behind the reflections on opaque glass, not new characters or interior models. The amber insert has a rounded crown on its original islands. The blue twin-fin miniature uses separate top, bottom and profile projections for its previously overlapping paint, sampled from the original pattern. Molded window trim, boarding rails and wheel edging remain part of the stationary cabin. The moving paint belongs to the original moving surfaces. The fitted editions use the same joints and texture pages as the intermediates.
 
 [`source-review.jpg`](source-review.jpg) and [`source-motion.webp`](source-motion.webp) show **local renders of the fitted GLBs**, not the artist's thumbnails or in-game screenshots. The still compares the complete and fixed-only airframe; one can see the empty rotor shafts, the absence of stationary blade silhouettes and the separate jet control surfaces. The right columns use a 720-pixel-high orthographic viewport at spans 13.7 and 39 and the app's default yaw/elevation. The animation stages a bank and independent controls or a slowed rotation about both rotor hubs. These are geometry and paint checks; they do not test the game's lighting, terrain, temporal filtering, simulation or performance.
 

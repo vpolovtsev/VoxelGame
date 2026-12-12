@@ -77,62 +77,98 @@ float extractWeight(inout Cover c,uint id){
     else {c.mat=c.mat==id?0u:c.mat;c.fine=c.fine==id?0u:c.fine;}
     return w;
 }
-bool painted(int2 q,uint id){
-    return landMat(landAt(q+int2(1,1),true))!=id || landMat(landAt(q+int2(6,6),true))!=id
-        || landMat(landAt(q+int2(1,6),true))!=id || landMat(landAt(q+int2(6,1),true))!=id;
+// Wear follows soil, not the edges of the map generator's columns. The survey
+// is the only source for the wider footprint: a live cut must never colour
+// the opposite bank or announce itself to an observer outside visibility.
+bool looseCoat(uint m){
+    return (m>=3 && m<=6) || m==27 || (bounds.z!=0 && (m==2 || m==7));
 }
-// On a painted verge the column centres classify two sides of a boundary;
-// their square footprints are not the footprint of the road. Fit an oriented
-// line to local class crossings. A compact radial kernel keeps the estimate
-// continuous as the fine-cell window advances. Only the fine mask changes:
-// terrain depth, one-cell ruts, and the broad biome transition are untouched.
-void coatCross(float2 mid,float2 stepAxis,int from,int to,inout float2 grad,inout float2 moment,inout float mass){
-    if(from==to || from<0 || to<0)return;
+uint fieldKey(uint packed){
+    uint m=landMat(packed);
+    return m|((m==3 || m==5 || m==6)?(packed&LandTraffic)>>16:0u);
+}
+float2 bankDrift(float2 p,float traffic){
+    // Displacement in survey columns. Keep the long and short axes unrelated;
+    // the last octave is integrated away before it can crawl during a pan.
+    float2 q=float2(dot(p,float2(.81,.59)),dot(p,float2(-.59,.81)));
+    float2 shelf=float2(noise2(q*.58),noise2(q*.61+19))-.5;
+    float2 clump=float2(noise2(p*2.39+3),noise2(p*2.12-7))-.5;
+    float2 grain=float2(noise2(q*8.1-5),noise2(q*8.7+11))-.5;
+    float resolved=1-smoothstep(.026,.097,centerSpan.w/cameraUp.w);
+    return lerp(3.9,.58,traffic)*shelf+lerp(2.05,.75,traffic)*clump+.68*resolved*grain;
+}
+// Count categories, not the order in which the window encountered them.
+// At a multi-way junction keep the four strongest at the displaced point.
+// The unrepresented fraction keeps its undisplaced local material.
+float vergeVotes(float2 p,out uint4 keys,out float4 votes){
+    const uint4 field=uint4(3,4,5,6),lane=uint4(27,3|RoadStock,5|RoadStock,6|RoadStock);
+    const uint2 bound=uint2(2,7);
+    float4 fields=0,lanes=0;float2 stones=0;
+    int2 center=(int2)floor(p);float2 f=frac(p)-.5;
+    [loop] for(int j=0;j<25;++j){
+        int2 off=int2(j%5,j/5)-2;
+        uint key=fieldKey(landAt(center+off,true));
+        float2 d=off-f;float k=saturate(1-.16*dot(d,d));k*=k;
+        fields+=k*float4(field==key);
+        lanes+=k*float4(lane==key);
+        stones+=k*float2(bound==key);
+    }
+    if(bounds.z==0)stones=0;
+    float mass=dot(fields+lanes,1)+stones.x+stones.y;
+    keys=0;votes=0;
+    [unroll] for(int i=0;i<4;++i){
+        uint4 ids=fields>=lanes?field:lane;
+        float4 w=max(fields,lanes);
+        ids.xy=stones>w.xy?bound:ids.xy;w.xy=max(w.xy,stones);
+        float peak=max(max(w.x,w.y),max(w.z,w.w));
+        if(peak<.001)break;
+        uint key=w.x==peak?ids.x:w.y==peak?ids.y:w.z==peak?ids.z:ids.w;
+        keys[i]=key;votes[i]=peak;
+        fields=field==key?0:fields;lanes=lane==key?0:lanes;stones=bound==key?0:stones;
+    }
+    return mass;
+}
+// A sealed street is straight even when it crosses the sample lattice at a
+// shallow angle. Fit an oriented line to neighbouring survey crossings, not
+// to the corners of individual voxels. Opposed crossings (narrow kerbs)
+// cancel, leaving the true area of the strip.
+void crossing(float2 mid,float2 axis,int a,int b,inout float2 grad,inout float2 moment,inout float mass){
+    if(a==b || a<0 || b<0)return;
     float k=saturate(1-dot(mid,mid)*.26);k*=k;
-    moment+=mid*k;mass+=k;grad+=stepAxis*((to-from)*k);
+    moment+=mid*k;mass+=k;grad+=axis*((b-a)*k);
 }
-float4 coatWeights(float2 xz,LandPatch l,float4 wf){
-    uint left=l.mat.x,right=l.mat.y!=left?l.mat.y:(l.mat.z!=left?l.mat.z:l.mat.w);
-    bool4 side=l.mat==right;
-    bool paint=(left>=3 && left<=7 || left==9) && (right>=3 && right<=7 || right==9);
-    if(!paint || left==right || !all((l.mat==left)||side))return wf;
-    float wb=dot(wf,(float4)side);
-    if(wb<=.0001 || wb>=.9999)return wf;
+float4 streetWeights(float2 xz,uint4 mat,float4 area){
+    uint a=mat.x,b=mat.y!=a?mat.y:(mat.z!=a?mat.z:mat.w);
+    bool4 side=mat==b;
+    if(a==b || !all((mat==a)||side) || !any(mat==7 || mat==9) || any(mat==14 || mat==15))return area;
+    float wa=dot(area,float4(!side)),wb=dot(area,float4(side));
+    if(min(wa,wb)<.0001)return area;
     float2 uv=xz*8;int2 center=(int2)floor(uv);float2 f=frac(uv)-.5;
     int row[5]={-1,-1,-1,-1,-1};float2 grad=0,moment=0;float mass=0;
     [loop] for(int j=0;j<5;++j){
         int prev=-1;
         [unroll] for(int i=0;i<5;++i){
-            int2 off=int2(i,j)-2,c=center+off;
-            uint original=landAt(c,true),id=landMat(original);
-            // Only the surviving surveyed skin uses this boundary fit.
-            int label=id==left?0:(id==right?1:-1);float2 pos=off-f;
-            if(i!=0)coatCross(pos-float2(.5,0),float2(1,0),prev,label,grad,moment,mass);
-            if(j!=0)coatCross(pos-float2(0,.5),float2(0,1),row[i],label,grad,moment,mass);
+            int2 off=int2(i,j)-2;
+            uint id=landMat(landAt(center+off,true));
+            int label=id==a?0:(id==b?1:-1);float2 pos=off-f;
+            if(i!=0)crossing(pos-float2(.5,0),float2(1,0),prev,label,grad,moment,mass);
+            if(j!=0)crossing(pos-float2(0,.5),float2(0,1),row[i],label,grad,moment,mass);
             row[i]=label;prev=label;
         }
     }
     if(mass>.05){
         float g=length(grad);
-        // A narrow stripe or isolated spot has opposing crossings. Do not
-        // invent a broad half-plane there or erase a one-column detail.
-        float confidence=smoothstep(.52,.70,g/mass)*smoothstep(0,.15,min(wb,1-wb));
-        // The first tap (hence the fitted gradient) can change sides along
-        // a diagonal boundary. The signed offset must change with it.
-        float ragged=(max(left,right)<=6?.62:.10)*(right>left?1:-1);
-        float d=-dot(moment,grad)/(mass*max(.0001,g))+ragged*(noise2(xz*6.7)-.5);
-        float b=lerp(wb,smoothstep(-.50,.50,d),confidence);
-        wf*=side?b/wb:(1-b)/(1-wb);
+        float confidence=smoothstep(.52,.70,g/mass)*smoothstep(0,.15,min(wa,wb));
+        float d=-dot(moment,grad)/(mass*max(.0001,g));
+        float right=lerp(wb,(wa+wb)*smoothstep(-.54,.54,d),confidence);
+        area*=side?right/wb:max(0,wa+wb-right)/wa;
     }
-    return wf;
+    return area;
 }
-// Coarse masks (the original 1-unit biome polygons) need reconstruction, but
-// a sunken rut, freshly exposed crater soil, or fine painted stripe must not be
-// stretched to the width of a map tile. Resolve these at their actual pitch.
 Cover landCover(float2 xz,LandPatch l,bool surveyed) {
     Cover cover=(Cover)0;
     float4 fine=areaWeights(l.f),survives=1;
-    if(!surveyed && any((l.mat>=3 && l.mat<=7) || l.mat==9 || l.mat==27)){
+    if(!surveyed && any((l.mat>=2 && l.mat<=7) || l.mat==9 || l.mat==27)){
         // The live taps already substituted survey data for every hidden
         // column. Compare like-for-like controls, never sample a hidden edit.
         LandPatch old=landPatch(xz,true);
@@ -148,32 +184,29 @@ Cover landCover(float2 xz,LandPatch l,bool surveyed) {
             survives=1-fresh;l=old;
         }
     }
-    float2 f=xz-.5;int2 a=(int2)floor(f);
-    int2 c=8*a+4; // centers of the four support patches
-    uint4 ids=uint4(landMat(landAt(c,true)),landMat(landAt(c+int2(8,0),true)),
-                    landMat(landAt(c+int2(0,8),true)),landMat(landAt(c+8,true)));
-    // Fit the original boundary before removing the fraction which was lost.
-    // The height and material of the fresh stock stay at their true pitch.
-    float4 wf=coatWeights(xz,l,fine)*survives;
-    // Two adjacent samples of the same cap can be a wheel rut and a
-    // standing crop. Resolve that distinction per tap, not by nearest pixel.
-    // Tagged taps won't match a coarse field ID below: retain just their
-    // fine weights, not a hard switch for the rest of the footprint.
-    l.mat|=(l.mat==3 || l.mat==5 || l.mat==6)?l.traffic:0u;
-    [branch] if(all(ids==ids.x) || any(ids==14) || any(l.mat==14) || any(ids==15) || any(l.mat==15) || any(l.mat==27)){cover.mat=l.mat;cover.weight=wf;}
-    else {
-        // Compare each fine tap to its own coarse patch, not just one side.
-        int2 fa=(int2)floor(xz*8-.5);int2 rel=(fa>>3)-a,rel1=((fa+1)>>3)-a;
-        uint4 predicted=uint4(ids[rel.x+2*rel.y],ids[rel1.x+2*rel.y],ids[rel.x+2*rel1.y],ids[rel1.x+2*rel1.y]);
-        float4 coarseWeights=areaWeights(frac(f));float fidelity=0;
-        // Interpolate the confidence of the coarse reconstruction. Switching
-        // kernels at a tile boundary would put a visible square around paint.
-        [loop] for(int i=0;i<4;++i){
-            if(coarseWeights[i]>.001 && painted(8*(a+int2(i&1,i>>1)),ids[i]))fidelity+=coarseWeights[i];
+    // Preserve kerbs, water, ice, rubble and the exact physical area of new
+    // stock. Don't infer the entire neighbourhood from a nearest material.
+    float4 area=streetWeights(xz,l.mat,fine*survives);
+    uint4 m=l.mat;
+    m|=(m==3 || m==5 || m==6)?l.traffic:0u;
+    cover.mat=m;cover.weight=area;
+    float4 soft=area*(float4)((l.mat>=3 && l.mat<=6) || l.mat==27 ||
+                              (bounds.z!=0 && (l.mat==2 || l.mat==7)));
+    [branch] if(dot(soft,1)>.001){
+        float travel=dot(fine,(float4)((l.traffic!=0u) || l.mat==27 || l.mat==7));
+        float2 p=xz*8+bankDrift(xz,travel);
+        uint4 keys;float4 votes;float mass=vergeVotes(p,keys,votes);
+        // The laid seal is much less mobile than screenings. Leave the two
+        // narrow wheelways in a field lane separate even at one column wide.
+        float4 share=soft*(l.mat==7?.26:(m&RoadStock)!=0u?.59:l.mat==27?.80:.96);
+        if(mass>.001 && !(all(m==m.x) && keys.x==m.x && votes.y==0)){
+            // Never wash out a thin wheel trace omitted from this palette.
+            if(votes.w>0){
+                [unroll] for(int k=0;k<4;++k)if(!any(m[k]==keys))share[k]=0;
+            }
+            cover.weight-=share*(dot(votes,1)/mass);cover.fine=keys;
+            cover.detail=votes*(dot(share,1)/mass);
         }
-        float4 reconstruct=(float4)(predicted==l.mat)*(1-smoothstep(0,.23,fidelity));
-        cover.mat=ids;cover.weight=coarseWeights*dot(wf,reconstruct);
-        cover.fine=l.mat;cover.detail=wf*(1-reconstruct);
     }
     return cover;
 }

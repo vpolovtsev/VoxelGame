@@ -158,8 +158,8 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
         // Oxidized, dusty binder lightens diffusely; recently worn aggregate
         // is darker and smoother. No added lane lines or repeating tar snakes.
         float chalk=smoothstep(.23,.78,.59*macro+.41*var);
-        s.base*=lerp(float3(.56,.59,.63),float3(1.07,1.04,1.00),chalk);
-        s.rough=lerp(clamp(.77*s.rough,.45,.70),.89,chalk);s.bump*=1.12;
+        s.base*=lerp(float3(.44,.48,.54),float3(.96,.94,.91),chalk);
+        s.rough=lerp(clamp(.75*s.rough,.45,.69),.86,chalk);s.bump*=1.20;
         if(n.y>.68)repairedPavement(s,p,f,macro,var);
     }else if(m==9 && n.y>.68){
         // The editable hardstand is a continuous pour. Fine contraction joints
@@ -182,7 +182,7 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
     }else if(region==4 && m>=3 && m<=6){
         // Parcels turn independently. The real surface carries each plough
         // direction; a second global stripe pattern would cross the beds.
-        float vigor=smoothstep(.14,.86,.64*macro+.36*var);
+        float vigor=smoothstep(.20,.79,.53*macro+.47*var);
         if(m==4){
             s.base*=lerp(float3(.74,.84,.74),float3(1.14,1.04,.94),vigor);
             s.rough=clamp(s.rough+.10*vigor-.04,.57,.99);
@@ -193,10 +193,12 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
             // The raised flank of a turned clay bed dries first. Read its
             // direction from the real normal, not a second set of furrows.
             float rake=length(n.xz);
-            float clod=smoothstep(.036,.115,dot(s.base,float3(.21,.72,.07))+.13*rake);
-            s.base*=lerp(float3(.69,.66,.58),float3(1.23,1.12,.98),.50*vigor+.50*clod);
-            if(m==6)s.base*=float3(1.08,.96,.91);
-            s.rough=clamp(s.rough+.12*clod,.49,.98);s.bump*=1.22;
+            float clod=smoothstep(.042,.149,luminanceOf(s.base)+.16*rake);
+            float crust=saturate(.32*vigor+.58*clod+.18*var);
+            s.base*=lerp(float3(.45,.49,.47),float3(1.10,1.13,1.08),crust);
+            if(m==6)s.base*=float3(1.05,.97,.92);
+            s.ao*=.77+.23*clod;
+            s.rough=clamp(s.rough+.15*clod-.08,.49,.98);s.bump*=1.37;
         }
     }
 }
@@ -207,10 +209,12 @@ SurfaceResponse fabric(uint m,float3 p,float3 n,Footprint f,float macro,float va
     bool organic=slice<=3 || slice==8 || slice==10 || (slice>=12 && slice<=15);
     SurfaceResponse s=(SurfaceResponse)0;
     if(m==11){
-        float vigor=smoothstep(.25,.74,.58*macro+.42*var);
-        float3 dark=region==2?float3(.032,.064,.036):float3(.052,.081,.043);
-        float3 flush=region==1?float3(.157,.178,.088):float3(.130,.189,.066);
-        s.base=lerp(dark,flush,vigor);s.rough=.82;s.ao=1;return s;
+        float bud=noise2(float2(p.x+.26*p.y,p.z-.35*p.y)*1.8);
+        float vigor=smoothstep(.19,.78,.41*macro+.32*var+.27*bud);
+        float3 dark=region==2?float3(.021,.048,.022):float3(.035,.062,.024);
+        float3 flush=region==1?float3(.152,.165,.073):float3(.125,.188,.040);
+        s.base=lerp(dark,flush,vigor)*(.75+.52*bud);
+        s.rough=.65+.22*bud;s.ao=1;return s;
     }
     bool canvasRoof=m==18 && roof && !f.land && n.y>.50;
     [branch] if(m!=13 && m!=14 && m!=23 && !canvasRoof)s=photograph(slice,p,n,f,macro,var,organic,m==27 || asphaltSection);
@@ -309,6 +313,7 @@ SurfaceResponse coverResponse(Cover c,float3 p,float3 n,Footprint f,float macro,
     // Merge equal material IDs *before* sampling the library. Interior pixels
     // take one path; different photographs are mixed only at transitions.
     SurfaceResponse outp=(SurfaceResponse)0;float sum=0;
+    SurfaceResponse bank=(SurfaceResponse)0;float bankArea=0,bankMass=0;
     int count=any(c.chips>0)?12:(any(c.detail>0)?8:4);
     [loop] for(int j=0;j<count;++j){
         uint id=j<4?c.mat[j&3]:j<8?c.fine[j&3]:c.chipped[j&3];if(!id)continue;
@@ -317,8 +322,29 @@ SurfaceResponse coverResponse(Cover c,float3 p,float3 n,Footprint f,float macro,
         f.exposed=f.land && (c.exposed || (id&FreshStock)!=0);
         f.wheelway=(id&RoadStock)!=0;
         SurfaceResponse s=fabric(id&127u,p,n,f,macro,var,roof,bark,stemAxis);
+        // Let outcrops and live tussocks interrupt the contact line using
+        // their own registered cavities and relief. Reweight only intact
+        // loose stocks. Don't dilute a fresh cut or a measured paint mask.
+        if(f.land && !f.exposed && w<.999 && looseCoat(id&127u)){
+            bankArea+=w;
+            float rim=4*w*(1-w);
+            float grain=smoothstep(.037,.19,luminanceOf(s.base));
+            float height=saturate((s.ao-.83)*2.7+.47*grain+.26*length(s.bump));
+            float tufts=id==4?smoothstep(-.01,.046,s.base.g-s.base.r):0;
+            w*=1+rim*(1.04*(height-.52)+.33*tufts);
+            // Mixed shoulders accumulate ochre fines below the higher tips.
+            float fines=rim*(1-height)*(.24+.47*var);
+            s.base=lerp(s.base,float3(.093,.075,.051)*(.62+.64*macro),fines);
+            s.ao*=1-.16*fines;
+            s.rough=lerp(s.rough,.85,fines);
+            bank=mixResponse(bank,s,w/(bankMass+w));bankMass+=w;
+            continue;
+        }
         outp=mixResponse(outp,s,w/(sum+w));sum+=w;
     }
+    // Reweight within the loose area only. An arbitrarily small chip does
+    // not change the mix of the rest of the bank or the size of a kerb.
+    if(bankArea>0)outp=mixResponse(outp,bank,bankArea/(sum+bankArea));
     return outp;
 }
 float staticSnow(uint m) {

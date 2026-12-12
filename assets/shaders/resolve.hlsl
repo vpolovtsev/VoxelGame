@@ -31,14 +31,20 @@ float contactLight(int2 pix,int2 extent){
     // in world space so distant objects cannot acquire screen-space halos.
     float pitch=centerSpan.w/extent.y,occ=0;
     float2 radii=clamp(float2(2.5,5)*pitch,float2(.075,.35),float2(.3,.7));
-    static const float2 offsets[8]={float2(.26,.06),float2(-.18,.24),float2(-.27,-.11),float2(.11,-.29),float2(.73,-.15),float2(.29,.61),float2(-.68,.20),float2(-.23,-.64)};
-    [unroll] for(int i=0;i<8;++i){
-        float radius=i<4?radii.x:radii.y;
-        int2 k=(int2)round(offsets[i]*(radius/((i<4?.3:.7)*pitch)));
+    // Stagger the two rings. Four sparse directions per ring left isolated
+    // dark copies beside tyres, doorposts and the thin feet of scaffolding.
+    static const float2 offsets[16]={
+        float2(.99,.14),float2(.60,.80),float2(-.14,.99),float2(-.80,.60),
+        float2(-.99,-.14),float2(-.60,-.80),float2(.14,-.99),float2(.80,-.60),
+        float2(.86,.51),float2(.25,.97),float2(-.51,.86),float2(-.97,.25),
+        float2(-.86,-.51),float2(-.25,-.97),float2(.51,-.86),float2(.97,-.25)};
+    [unroll] for(int i=0;i<16;++i){
+        float radius=i<8?radii.x:radii.y;
+        int2 k=(int2)round(offsets[i]*(radius/pitch));
         if(any(pix+k<0)||any(pix+k>end))continue;
         float delta=z+dot(float2(dx,dy),float2(k))-cameraZ(pix+k,end);
         float rise=smoothstep(.008+.04*radius,.024+.24*radius,delta);
-        occ+=(i<4?.080:.050)*rise*(1-smoothstep(.10+.70*radius,.24+1.45*radius,delta));
+        occ+=(i<8?.049:.028)*rise*(1-smoothstep(.10+.70*radius,.24+1.45*radius,delta));
     }
     return 1-occ;
 }
@@ -51,10 +57,12 @@ float2 contactPS(float4 pixel:SV_Position):SV_Target {
 }
 float3 cubicWeights(float f) {
     float f2=f*f,f3=f*f2;
-    return float3(-.5*f+f2-.5*f3,1-2.5*f2+1.5*f3,.5*f+2*f2-1.5*f3);
+    // A slightly steeper cubic recovers lost contrast from the half-grid
+    // reconstruction. The central texels still bound every channel.
+    return float3(-.72*f+1.44*f2-.72*f3,1-2.28*f2+1.28*f3,.72*f+1.56*f2-1.28*f3);
 }
 float3 reconstruct(float2 uv,float2 extent) {
-    // Separable interpolating Catmull-Rom, grouped into nine linear fetches.
+    // Separable interpolating cubic, grouped into nine linear fetches.
     // The four central texels bound each channel at an edge: negative lobes
     // retain photographic detail without introducing a new halo around a rotor.
     float2 coord=uv*extent-.5,base=floor(coord),f=coord-base,step=rcp(extent);
@@ -182,7 +190,7 @@ Rebuilt terrainResolvePS(float4 pixel:SV_Position) {
     float4 plane=nearest+tilt*(step(.5,sub.y)-float4(1,1,0,0));
     float4 weight=weights(sub)*(1-smoothstep(band,2*band,abs(z-plane)));
     weight/=dot(weight,1);Rebuilt r;r.depth=dot(z,weight);
-    // Catmull-Rom has a 4x4 footprint. Check the outer taps too: their
+    // Cubic reconstruction has a 4x4 footprint. Check the outer taps too: their
     // negative lobes can otherwise import foreground color onto a flat road.
     float span=max(max(furthest(sceneDepth.GatherRed(sampleField,quad,int2(-1,-1)),plane+tilt),furthest(sceneDepth.GatherRed(sampleField,quad,int2(1,-1)),plane+tilt)),
                    max(furthest(sceneDepth.GatherRed(sampleField,quad,int2(-1,1)),plane-tilt),furthest(sceneDepth.GatherRed(sampleField,quad,int2(1,1)),plane-tilt)));
@@ -236,6 +244,11 @@ float4 resolvePS(float4 pixel:SV_Position):SV_Target {
         float4 lum=float4(luma(wl),luma(e),luma(n),luma(s));float center=luma(c);
         float hi=max(center,max(max(lum.x,lum.y),max(lum.z,lum.w))),lo=min(center,min(min(lum.x,lum.y),min(lum.z,lum.w)));
         float2 g=float2(lum.y-lum.x,lum.w-lum.z);float gmax=max(abs(g.x),abs(g.y));result=c;
+        // Keep fine texture legible through the display transfer. Only use
+        // low-contrast detail, never sharpen a silhouette, glint or night sky.
+        float detail=center-.25*dot(lum,1);
+        float amount=.30*smoothstep(.008,.064,center)*(1-smoothstep(.26,.72,(hi-lo)/max(.04,hi)));
+        result*=1+amount*clamp(detail/max(.01,center),-.28,.28);
         [branch] if(hi-lo>=max(.028,.15*hi) && gmax>=.019){
             float diag=min(abs(g.x),abs(g.y))/gmax;float2 axis=float2(-g.y,g.x)*(.64/gmax)*src;
             // A local peak in fine texture can have a diagonal gradient

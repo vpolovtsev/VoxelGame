@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 import infantry_finish as finish
+import infantry_drape as drape
+from common import infantry_receipt
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN = ROOT / 'references/asset-library/roster/infantry'
@@ -26,10 +28,11 @@ SOCKET = {'pelvis': (0,4.70,.10), 'spine': (0,4.85,.10), 'head': (0,7.84,.1),
           'thigh': (.52,4.37,.10), 'shin': (.76,2.76,.10), 'foot': (.89,.49,-.29),
           'upperarm': (.99,7.22,-.04), 'forearm': (1.94,6.40,-.25), 'hand': (2.82,5.72,.05)}
 # Keep the artist's four different hand-painted outfits; none is a national uniform claim.
-# Pack dimensions and scene-linear fabric dye; retain the scan's shading rather
-# than making its pale dry cloth a row of white flashes at player distance.
-VARIANTS = [('NATO',5,(.136,.166,.077),(.268,.230,.139)), ('China',6,(.120,.172,.072),(.146,.201,.131)),
-            ('Russia',7,(.150,.148,.084),(.174,.185,.196)), ('Iran',4,(.132,.160,.080),(.356,.254,.156))]
+# Pack dimensions, scene-linear cloth dye and fictional garment cut.
+VARIANTS = [('NATO',5,(.136,.166,.077),(.388,.311,.183),'sand-washed canvas, staggered bellows pockets and a low turned collar'),
+            ('China',6,(.120,.172,.072),(.211,.319,.158),'fern print, a narrow high collar and box-pleated pockets'),
+            ('Russia',7,(.150,.148,.084),(.274,.297,.321),'slate twill, a deep storm collar and broad pocket flaps'),
+            ('Iran',4,(.132,.160,.080),(.498,.336,.192),'wind-streaked ochre, diagonal neck folds and slanted pocket flaps')]
 
 def game(p):
     return (np.asarray(p) - [0,FLOOR,0]) * SCALE
@@ -100,15 +103,29 @@ def split(tris,normal,at,bulge):
                 bag.extend(((a,b,c),(b,d,c),(c,d,tip)))
     return np.asarray(positive),np.asarray(negative)
 
-def tailor(t):
-    chunks={}; head,t=split(t,[0,1,0],SOCKET['head'],.29);chunks['head',0]=head
-    chest,below=split(t,[0,1,0],SOCKET['spine'],.34)
-    for s in [-1,1]:
-        arm,chest=split(chest,[s,.36,0],np.array(SOCKET['upperarm'])*[s,1,1],.33)
-        arm,upper=split(arm,[s,-.80,0],np.array(SOCKET['forearm'])*[s,1,1],.25)
-        hand,fore=split(arm,[s,-.64,.16],np.array(SOCKET['hand'])*[s,1,1],.16)
-        chunks['upperarm',s]=upper;chunks['forearm',s]=fore;chunks['hand',s]=hand
-    chunks['spine',0]=chest
+def tailor(t,donor):
+    chunks = {}
+    # Leave the donor's small lip, nose and cheek planes at full resolution.
+    # Trim never contracts the outline of a UV panel, so these edges still fit.
+    face = ((608,527,675,729),)
+    t = np.concatenate((t[~drape.panels(t,face)],donor[drape.panels(donor,face)]))
+    head,t,neck = drape.unpick(t,drape.PORTRAIT)
+    chunks['head',0] = np.concatenate((head,drape.lining(neck,[0,7.55,.10],[0,-1,0],True)))
+    chest,below = split(t,[0,1,0],SOCKET['spine'],.34)
+    lining = [drape.lining(neck,[0,8.115,.12],[0,1,0])]
+    for s in (-1,1):
+        shoulder,elbow,wrist = (np.array(SOCKET[k])*[s,1,1] for k in ('upperarm','forearm','hand'))
+        arm,chest,edges = drape.unpick(chest,drape.SLEEVE[s])
+        hand,chest,cuff = drape.unpick(chest,drape.GLOVE[s])
+        armhole = edges[abs(edges[:,0,0])<1.5]
+        lining.append(drape.lining(armhole,shoulder+[s*.215,0,0],[s,0,0],True))
+        drape.sleeve_ease(arm,s,elbow,wrist)
+        fore,upper = split(arm,[s,-.80,0],elbow,.276)
+        chunks['upperarm',s] = np.concatenate((upper,drape.lining(armhole,shoulder-[s*.409,.085,0],[-s,0,0])))
+        axis = finish.unit(wrist-elbow)
+        chunks['forearm',s] = np.concatenate((fore,drape.lining(cuff,wrist+.139*axis,axis)))
+        chunks['hand',s] = np.concatenate((hand,drape.lining(cuff,wrist-.176*axis,-axis)))
+    chunks['spine',0] = np.concatenate((chest,*lining))
     # Split through the trouser crotch before cutting each hip. The crotch edge lies
     # inside the fabric; the outside of the hip and waistband remain continuous.
     right,left=split(below,[1,0,0],[.003,4.37,.10],0)
@@ -117,7 +134,12 @@ def tailor(t):
         hip,leg=split(half,[-s*.20,1,0],np.array(SOCKET['thigh'])*[s,1,1],.30);hips.extend(hip)
         thigh,shin=split(leg,[0,1,0],np.array(SOCKET['shin'])*[s,1,1],.34)
         shin,foot=split(shin,[0,1,0],np.array(SOCKET['foot'])*[s,1,1],.22)
-        chunks['thigh',s]=thigh;chunks['shin',s]=shin;chunks['foot',s]=foot
+        low,high = .785,2.035
+        top,shin = split(shin,[0,1,0],[0,high,0],0)
+        _,bottom = split(shin,[0,1,0],[0,low,0],0)
+        chunks['thigh',s] = thigh
+        chunks['shin',s] = drape.calf(bottom,top,s,low,high)
+        chunks['foot',s] = foot
     chunks['pelvis',0]=np.asarray(hips)
     return chunks
 
@@ -175,11 +197,18 @@ class Output:
 
 def main():
     raw=ORIGINAL.read_bytes();assert hashlib.sha256(raw).hexdigest()==SHA
-    g,b=parse(raw);p,tri=mesh(g,b,4);pieces=tailor(trim(p,tri,2450));rows=[]
-    layout=finish.project(p[tri])
-    layers=finish.fittings(pieces)
-    for t in (*pieces.values(),*layers.values()):
-        t[:,:,:3]=game(t[:,:,:3])
+    g,b = parse(raw)
+    p,tri = mesh(g,b,4)
+    donor = p[tri]
+    pieces = tailor(trim(p,tri,2450),donor)
+    rows = []
+    layout = finish.project(donor)
+    # The crests, collar and lenses use the author's coordinates, not game
+    # coordinates. Keep the neutral garment unmodified across all four cuts.
+    cover = pieces['head',0]
+    for t in pieces.values():
+        if t is not cover:
+            t[:,:,:3] = game(t[:,:,:3])
     raw_pack=(DOMAIN/'original/rucksack.glb').read_bytes();assert hashlib.sha256(raw_pack).hexdigest()==PACK_SHA
     pg,pb=parse(raw_pack);prow,pi=mesh(pg,pb,0);pack=trim(prow,pi,440)
     # Scan is Z-up with pockets facing -Y. Turn the pocketed side AWAY from the back.
@@ -190,8 +219,14 @@ def main():
     # Original exterior-only carried prop. Rotate gallery +X toward game +Z; the origin
     # on the prop is the dominant (positive-X) wrist's palm, not its bounding box center.
     prow,ptri=mesh(g,b,1);pt=prow[ptri]; rot=np.array([[0,0,1],[0,1,0],[-1,0,0]]);mount=np.array([.040,.483,.068]);pt[:,:,:3]=(pt[:,:,:3]-[-.49,-.47,0])@rot*.052+mount;pt[:,:,3:6]=pt[:,:,3:6]@rot
-    pack_maps=finish.rucksack(paint_source(pg,pb,0),pack)
-    for faction,j,pack_size,dye in VARIANTS:
+    pack_maps = finish.rucksack(paint_source(pg,pb,0),pack)
+    for faction,j,pack_size,dye,cut in VARIANTS:
+        head = cover.copy()
+        head[:,:,:3] = game(finish.fit_shell(head[:,:,:3],faction))
+        pieces['head',0] = head
+        garment = finish.fittings(faction)
+        for layer in garment.values():
+            layer[:,:,:3] = game(layer[:,:,:3])
         out=Output();parts=[]
         out.painted(faction+' field cloth',finish.outfit(faction,paint_source(g,b,j),layout))
         out.material('Carried equipment',g,b,1,256)
@@ -205,16 +240,26 @@ def main():
             name=joint+({-1:'_neg',0:'',1:'_pos'}[s]); src=SOCKET[joint];pivot=game([src[0]*(s if s else 1),src[1],src[2]])
             out.node(name,t,0)
             part={'node':name,'joint':joint,'pivot':pivot.round(7).tolist()}
-            if (joint,s) in layers:
-                out.g['meshes'][-1]['primitives'].append(out.primitive(layers[joint,s],3))
+            if (joint,s) in garment:
+                out.g['meshes'][-1]['primitives'].append(out.primitive(garment[joint,s],3))
             if s: part['side']=s
             parts.append(part)
-        t=pack.copy();fit=np.array(pack_size)/span;t[:,:,:3]=t[:,:,:3]*fit+[0,.552-pack_size[1]*.5,-.040-pack_size[2]*.5]
-        t[:,:,3:6]/=fit;out.node('rucksack',t,2)
+        t = pack.copy()
+        straps = finish.pack_canvas(faction)
+        fit = np.array(pack_size)/span
+        anchor = [0,.552-pack_size[1]*.5,-.040-pack_size[2]*.5]
+        t[:,:,:3] = t[:,:,:3]*fit+anchor
+        t[:,:,3:6] /= fit
+        out.node('rucksack',t,2)
+        straps[:,:,:3] = straps[:,:,:3]*pack_size+anchor
+        straps[:,:,3:6] /= pack_size
+        out.g['meshes'][-1]['primitives'].append(out.primitive(straps,3))
         parts.append({'node':'rucksack','joint':'spine','pivot':game(SOCKET['spine']).round(7).tolist()})
         out.node('carry',pt,1);parts.append({'node':'carry','joint':'gear','pivot':mount.tolist()});path=DOMAIN/(faction.lower()+'-field.glb');out.save(path)
         for kind,role in [('Rifle','rifle team'),('AntiTank','support team')]:
-            rows.append({'kind':kind,'factions':[faction],'asset':path.relative_to(ROOT).as_posix(),'credit':KEY,'additionalCredits':[PACK_KEY],'depiction':f'{faction} {role}: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.','parts':parts})
-        print(faction,sum(map(len,pieces.values()))+len(pt)+len(pack)+sum(map(len,layers.values())),'triangles per figure',path.stat().st_size,'bytes')
+            rows.append({'kind':kind,'factions':[faction],'asset':path.relative_to(ROOT).as_posix(),'credit':KEY,'additionalCredits':[PACK_KEY],'depiction':f'{faction} {role}: {cut}, bound head cover, smoke lenses, scanned pack and game equipment. Fictional clothing, not a national uniform replica.','parts':parts})
+        count = sum(map(len,pieces.values()))+len(pt)+len(pack)+len(straps)+sum(map(len,garment.values()))
+        print(faction,count,'triangles per figure',path.stat().st_size,'bytes')
     (DOMAIN/'rigs.json').write_text(json.dumps(rows,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    (DOMAIN/'field.receipt.json').write_text(json.dumps(infantry_receipt(rows),indent=2)+'\n',encoding='utf-8')
 if __name__=='__main__': main()

@@ -47,15 +47,31 @@ float3 nextPlane(int3 c,float pitch,float3 o,float3 inv,int3 stepDir) {
 // Each occupied fine leaf cell carries a wind-bent lamina, or a paired
 // needle spray. Intersect in the leaf's local frame so crown gaps, normals
 // and sunlight all agree. None of the cell's six box faces is rendered.
-Contact lamina(float3 local,float3 d,float t,float end,float3 u,float3 v,float3 w,float3 radius) {
+Contact lamina(float3 local,float3 d,float t,float end,float3 u,float3 v,float3 w,float3 radius,bool broad) {
     float3 scale=rcp(radius);
     float3 q=float3(dot(local,u),dot(local,v),dot(local,w))*scale;
     float3 dir=float3(dot(d,u),dot(d,v),dot(d,w))*scale;
     float a=dot(dir,dir),b=dot(q,dir),c=dot(q,q)-1,disc=b*b-a*c;
     if(disc<0 || (b>=0 && c>=0))return contact(end,0,0);
+    // A broad leaf has a raised rib and pointed ends. In leaf coordinates
+    // X² + Y²/8 + 7|Y|/8 + Z² = 1. The original ellipsoid bounds both wings
+    // and coincides with them at Y=0, so its entry selects just one to solve.
+    // Keep this intersection and its gradient paired with view_foliage.inl.
+    float rib=0;
+    [branch] if(broad){
+        rib=(q.y*a+dir.y*max(0,-b-sqrt(disc))<0)?-.4375:.4375;
+        a-=.875*dir.y*dir.y;
+        b+=dir.y*(rib-.875*q.y);
+        c+=q.y*(2*rib-.875*q.y);
+        disc=b*b-a*c;
+        if(disc<0 || (b>=0 && c>=0))return contact(end,0,0);
+    }
     float dt=max(0,c/(sqrt(max(0,disc))-b+1.e-9));
     if(t+dt>=end)return contact(end,0,0);
-    float3 grad=(q+dt*dir)*scale;
+    float3 grad=q+dt*dir;
+    if(grad.y*rib<0)return contact(end,0,0); // extension past the rib is not a leaf
+    if(broad)grad.y=.125*grad.y+rib;
+    grad*=scale;
     float3 n=u*grad.x+v*grad.y+w*grad.z;
     return contact(t+dt,n*rsqrt(max(1.e-9,dot(n,n))),11);
 }
@@ -85,10 +101,10 @@ Contact leafCluster(float3 o,float3 d,int3 cell,float t,float end) {
     float3 room=needles?.009:max(0,.0622-halfBounds);
     ctr+=room*((r*2-1)*.78+float3(bend.x,0,bend.y)*.14);
     float3 local=mad(d,t,o)-ctr;
-    Contact h=lamina(local,d,t,end,stem,v,w,radius);
+    Contact h=lamina(local,d,t,end,stem,v,w,radius,!needles);
     [branch] if(needles){
         float3 tip=stem*.8+v*.6,wing=v*.8-stem*.6;
-        Contact second=lamina(local-wing*.010,d,t,h.mat==0?end:h.distance,tip,wing,w,float3(.042,.009,.007));
+        Contact second=lamina(local-wing*.010,d,t,h.mat==0?end:h.distance,tip,wing,w,float3(.042,.009,.007),false);
         if(second.mat!=0)h=second;
     }
     return h;

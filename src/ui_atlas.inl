@@ -1,43 +1,82 @@
-// Included inside Ui::Impl; layout coordinates are logical pixels, not DIPs supplied by the host.
-Config plotConfig{};MapInfo plot{};int plotSize=0;
+// Included inside Ui::Impl. Coordinates are logical pixels throughout the deck.
 void displayControls(float x,float y,float w,const View& v){
  const bool stack=w<300;const float bw=stack?w:(w-6)*.5f;
  button({x,y,bw,29},Glyph::Shade,print("%s   F4",samplingLabel(v.sampling)),UiCmd::Sampling,0,"Change world sampling; the HUD stays at display resolution");
- button({stack?x:x+bw+6,stack?y+33:y,bw,29},Glyph::Clock,v.verticalSync?"VSync on   F6":"Unlocked   F6",UiCmd::SyncDisplay,0,"Switch between display-synchronized and unlocked play");
- button({x,y+(stack?66.f:33.f),w,29},Glyph::Atlas,"Toggle fullscreen   F11",UiCmd::Fullscreen,0,"Switch between borderless fullscreen and your previous window");
+ button({stack?x:x+bw+6,stack?y+34:y,bw,29},Glyph::Clock,v.verticalSync?"VSync on   F6":"Unlocked   F6",UiCmd::SyncDisplay,0,"Switch between display-synchronized and unlocked play");
+ button({x,y+(stack?68.f:34.f),w,29},Glyph::Frame,"Toggle fullscreen   F11",UiCmd::Fullscreen,0,"Switch between borderless fullscreen and your previous window");
 }
-void setup(const Game&,const View& v){
+void exitKey(float right,float y){
+ Box q{right-88,y,88,26};text(q,"Quit game",Code,q.has(cx,cy)?paper:secondary,2);area(q,UiCmd::Quit);
+}
+void setup(const Game& g,const View& v){
  const auto& d=v.draft;
- if(!plotSize||d.seed!=plotConfig.seed||d.biome!=plotConfig.biome||d.mode!=plotConfig.mode||d.side!=plotConfig.side||d.faction!=plotConfig.faction){plotConfig=d;plot=describeMap(d,plotSize);}
- constexpr float pw=362,ph=578;float x=m,y=std::max(m,(H-ph)*.5f),left=x+18,w=pw-36;
- panel({x,y,pw,ph},teal);brand(left,y+16,"FIELD OPERATIONS  /  ATLAS SERIES");text({x+pw-74,y+15,55,19},"VOL. 01",Micro,amber,2);
- line(left,y+63,x+pw-18,y+63,rule);text({left,y+71,w,40},"Skirmish atlas",Title);text({left,y+111,w,19},"Choose a field, assemble a force, take control.",Body,secondary);
- text({left,y+145,w,14},"01   THEATER",Micro,teal);float step=(w+3)/5;
- for(int i=0;i<5;++i)chip({left+i*step,y+163,step-3,28},label(Biome(i)),UiCmd::Biome,i,int(d.biome)==i);
- float sw=157,mx=left+sw+13,mw=w-sw-13;text({left,y+202,sw,15},d.mode==Mode::Teams?"02   COMMANDERS / SIDE":"02   COMMANDERS",Micro,teal);
- text({mx,y+202,mw,15},"FORMATION",Micro,teal);step=(sw+3)/5;
- for(int i=1;i<=5;++i)chip({left+(i-1)*step,y+221,step-3,28},print("%d",d.mode==Mode::Teams?i:2*i),UiCmd::Side,i,d.side==i,d.mode==Mode::Teams?"Commanders on each side":"Total independent commanders, including you");
- step=(mw+3)/2;chip({mx,y+221,step-3,28},"Teams",UiCmd::Mode,int(Mode::Teams),d.mode==Mode::Teams);chip({mx+step,y+221,step-3,28},"FFA",UiCmd::Mode,int(Mode::FFA),d.mode==Mode::FFA,"Free-for-all: every commander is independent");
- text({left,y+261,w,15},"03   YOUR COMMAND",Micro,teal);step=(w+3)/4;
- for(int i=0;i<4;++i)chip({left+i*step,y+280,step-3,28},label(Faction(i)),UiCmd::Faction,i,int(d.faction)==i);
- text({left,y+320,w,15},"04   WEATHER",Micro,teal);climates(left,y+339,w,d.climate);
- line(left,y+386,left+w,y+386,rule);text({left,y+398,w/2,13},"SURVEY SEED",Micro,secondary);text({left,y+411,w/2,25},print("%010u",unsigned(d.seed)),Lead);
- button({left+w-126,y+399,126,34},Glyph::Dice,"New seed",UiCmd::Seed,0,"Generate a new map seed");
- options(left,y+446,w,v);button({left,y+510,w,39},Glyph::Next,"Deploy to field",UiCmd::Start,0,"Start the skirmish with these settings",true);
- text({left+w-77,y+510,62,39},"ENTER",Code,deep,2);
- Box help{left,y+550,141,26},quit{left+w-64,y+550,64,26};text(help,"F1   Field manual",Code,help.has(cx,cy)?paper:teal);area(help,UiCmd::Help);text(quit,"Quit",Code,quit.has(cx,cy)?paper:secondary,2);area(quit,UiCmd::Quit);
- // A schematic of the draft, deliberately separate from the live staging landscape.
- float rw=225,rx=W-m-rw,ry=m;panel({rx,ry,rw,312},amber);float ax=rx+14;
- text({ax,ry+8,155,15},"DEPLOYMENT PLATE",Micro,amber);text({rx+rw-62,ry+8,47,15},print("%02d / 05",int(d.biome)+1),Micro,secondary,2);
- text({ax,ry+26,rw-28,28},plot.title.empty()?S(label(d.biome)):S(plot.title),Lead);
- Box chart{ax,ry+66,105,105};fill(chart,card);outline(chart,rule);for(int i=1;i<4;++i){line(chart.x+i*chart.w/4,chart.y,chart.x+i*chart.w/4,chart.y+chart.h,rule,.7f);line(chart.x,chart.y+i*chart.h/4,chart.x+chart.w,chart.y+i*chart.h/4,rule,.7f);}
- auto pos=[&](V2 p){return Pixel{chart.x+p.x*chart.w/std::max(1,plotSize),chart.y+p.z*chart.h/std::max(1,plotSize)};};
- for(auto n:plot.nodes){auto p=pos(n);diamond(p.x,p.y,2.4f,secondary);}
- auto pad=pos(plot.launchPad),works=pos(plot.satelliteWorks);line(works.x,works.y,pad.x,pad.y,amber,1.5f);outline({works.x-2,works.y-2,4,4},amber);ellipse(pad.x,pad.y,4,4,amber);
- for(size_t i=0;i<plot.starts.size();++i){auto p=pos(plot.starts[i]);bool friendly=d.mode==Mode::Teams&&int(i)<d.side;Color c=i==0?teal:friendly?paper:amber;if(i==0){ellipse(p.x,p.y,5,5,c,1);dotAt(p.x,p.y,2,c);}else if(friendly)outline({p.x-2.5f,p.y-2.5f,5,5},c,1.6f);else diamond(p.x,p.y,3.4f,c,1.6f);}
- float bx=ax+118; text({bx,ry+64,78,15},"ROSTER",Micro,secondary);text({bx,ry+80,77,25},d.mode==Mode::Teams?print("%d : %d",d.side,d.side):print("%d FFA",2*d.side),Lead);
- text({bx,ry+117,83,15},"CONTROL",Micro,secondary);text({bx,ry+132,83,23},print("%u sites",unsigned(plot.nodes.size())),Bold);
- text({bx,ry+159,94,17},print("%d × %d",plotSize,plotSize),Code,secondary);
+ constexpr float pw=362,rw=244,ph=514;
+ const float x=m,y=(H-ph-76)*.5f+76,left=x+18,w=pw-36,rx=W-m-rw;
+ shadeEdge(620);shadeEdge(350,true);
+ mast(x+6,y-76,"FIELD OPERATIONS   /   COMMAND DECK");
+ // The window between the two instruments is the actual starting yard.
+ const Box view{x+pw+16,y,rx-(x+pw)-32,ph};
+ brackets(view,19,shadow,4,.5f);brackets(view,18,paper,1.5f,.82f);
+ const float tape=std::min(318.f,view.w);
+ bearingTape({view.x+(view.w-tape)*.5f,y-65,tape,51},v.camera);
+ panel({x,y,pw,ph});
+ text({left,y+10,w-36,36},"Skirmish atlas",Title);glyph(Glyph::Atlas,left+w-28,y+15,25,teal);
+ text({left,y+45,w,20},"Choose a field and assemble your force.",Body,secondary);
+ auto labelRow=[&](float at,int n,S title){
+  text({left,y+at,22,16},print("%02d",n),Code,teal);
+  text({left+26,y+at,w-26,16},title,Code,secondary);
+ };
+ labelRow(78,1,"THEATER");float step=(w+3)/5;
+ for(int i=0;i<5;++i)chip({left+i*step,y+98,step-3,29},label(Biome(i)),UiCmd::Biome,i,int(d.biome)==i);
+ const float sw=158,mx=left+sw+14,mw=w-sw-14;
+ labelRow(137,2,d.mode==Mode::Teams?"COMMANDERS / SIDE":"COMMANDERS");
+ text({mx,y+137,mw,16},"FORMATION",Code,secondary);step=(sw+3)/5;
+ for(int i=1;i<=5;++i)chip({left+(i-1)*step,y+157,step-3,29},print("%d",d.mode==Mode::Teams?i:2*i),UiCmd::Side,i,d.side==i,d.mode==Mode::Teams?"Commanders on each side":"Total independent commanders, including you");
+ step=(mw+3)/2;
+ chip({mx,y+157,step-3,29},"Teams",UiCmd::Mode,int(Mode::Teams),d.mode==Mode::Teams);
+ chip({mx+step,y+157,step-3,29},"FFA",UiCmd::Mode,int(Mode::FFA),d.mode==Mode::FFA,"Free-for-all: every commander is independent");
+ labelRow(196,3,"YOUR COMMAND");step=(w+3)/4;
+ for(int i=0;i<4;++i)chip({left+i*step,y+216,step-3,29},label(Faction(i)),UiCmd::Faction,i,int(d.faction)==i);
+ labelRow(255,4,"WEATHER");climates(left,y+275,w,d.climate);
+ line(left,y+317,left+w,y+317,rule);
+ text({left,y+326,w*.5f,15},"SURVEY SEED",Code,secondary);
+ text({left,y+342,w*.5f,24},print("%010u",unsigned(d.seed)),Lead);
+ button({left+w-126,y+328,126,35},Glyph::Dice,"New seed",UiCmd::Seed,0,"Generate a new map seed");
+ options(left,y+374,w,v);
+ button({left,y+438,w,41},Glyph::Next,"Deploy to field",UiCmd::Start,0,"Start the skirmish with these settings",true);
+ Box enter{left+w-63,y+447,51,22};outline(enter,deep,1,.6f);text(enter,"ENTER",Code,deep,1);
+ Box help{left,y+482,145,26};text(help,"F1   Field manual",Code,help.has(cx,cy)?paper:teal);area(help,UiCmd::Help);
+ exitKey(left+w,y+482);
+
+ // Preparation finishes before the first frame, so thumbnail and field share
+ // a single terrain, start layout and survey. No new terrain work per frame.
+ const float a=rx+15,r=rw-30;
+ panel({rx,y,rw,358},amber);
+ text({a,y+11,142,17},"DEPLOYMENT PLATE",Code,amber);
+ text({a+142,y+11,r-142,17},print("%02d / 05",int(d.biome)+1),Code,secondary,2);
+ text({a,y+29,r,28},g.map.title,Lead);
+ Box plot{a,y+68,131,131};
+ if(g.world.size>0){
+  mapBackdrop(g,v,plot);
+  auto pos=[&](V2 p){return Pixel{plot.x+p.x*plot.w/g.world.size,plot.y+p.z*plot.h/g.world.size};};
+  for(auto node:g.map.nodes){auto p=pos(node);ellipse(p.x,p.y,2.6f,2.6f,paper,1.2f);}
+  spaceportMarks(pos(g.map.launchPad),pos(g.map.satelliteWorks));
+  for(size_t i=0;i<g.map.starts.size();++i){
+   const auto p=pos(g.map.starts[i]);
+   if(i==0){dotAt(p.x,p.y,6,deep);ellipse(p.x,p.y,5,5,teal,1.5f);dotAt(p.x,p.y,2.3f,teal);}
+   else if(d.mode==Mode::Teams&&int(i)<d.side)outline({p.x-3,p.y-3,6,6},teal,1.8f);
+   else diamond(p.x,p.y,4,amber,1.8f);
+  }
+ }
+ const float bx=a+145;
+ auto metric=[&](float dy,S name,S value){
+  text({bx,y+dy,r-145,15},name,Micro,secondary);
+  text({bx,y+dy+16,r-145,23},value,Bold);
+ };
+ metric(65,"ROSTER",d.mode==Mode::Teams?print("%d : %d",d.side,d.side):print("%d FFA",2*d.side));
+ metric(112,"CONTROL",print("%u sites",unsigned(g.map.nodes.size())));
+ text({bx,y+159,r-145,15},"FIELD",Micro,secondary);
+ text({bx,y+175,r-145,23},print("%d×%d",g.world.size,g.world.size),Code,paper);
  static constexpr const char* trait[][2]={
   {"M1A2 / M109A7","SINCGARS / F-16"},
   {"Type 99A / PLZ-05","HJ-12 / J-10"},
@@ -45,54 +84,97 @@ void setup(const Game&,const View& v){
   {"Karrar / Raad-2","Toophan / F-4"}
  };
  static_assert(sizeof(trait)/sizeof(*trait)==int(Faction::Count));
- line(ax,ry+184,rx+rw-14,ry+184,rule);
- text({ax,ry+189,124,16},"EQUIPMENT SET",Code,teal);text({ax+126,ry+189,rw-154,16},label(d.faction),Code,amber,2);
- text({ax,ry+210,rw-28,18},trait[int(d.faction)][0],Body);
- text({ax,ry+229,rw-28,18},trait[int(d.faction)][1],Body);
- line(ax,ry+252,rx+rw-14,ry+252,rule);text({ax,ry+256,rw-28,16},"DEPLOYMENT LIGHT",Micro,teal);
+ line(a,y+213,a+r,y+213,rule);
+ text({a,y+221,130,16},"EQUIPMENT SET",Code,secondary);text({a+130,y+221,r-130,16},label(d.faction),Code,teal,2);
+ text({a,y+240,r,19},trait[int(d.faction)][0],Body);text({a,y+259,r,19},trait[int(d.faction)][1],Body);
+ line(a,y+288,a+r,y+288,rule);
+ text({a,y+296,143,17},"DEPLOYMENT LIGHT",Code,secondary);
+ text({a+143,y+296,r-143,17},print("%02d:00",int(d.startHour)),Code,amber,2);
  static constexpr int hours[]={6,14,18,0};static constexpr const char* times[]={"Dawn","Day","Dusk","Night"};
- step=(rw-28+3)/4;for(int i=0;i<4;++i)chip({ax+i*step,ry+276,step-3,26},times[i],UiCmd::StartHour,hours[i],d.startHour==hours[i]);
- const float dy=ry+320;panel({rx,dy,rw,131});text({ax,dy+6,77,16},"DISPLAY",Micro,teal);
- text({ax+77,dy+6,rw-105,16},print("%d × %d",v.width,v.height),Micro,secondary,2);
- displayControls(ax,dy+26,rw-28,v);
+ step=(r+3)/4;for(int i=0;i<4;++i)chip({a+i*step,y+317,step-3,29},times[i],UiCmd::StartHour,hours[i],d.startHour==hours[i]);
+ const float dy=y+368;panel({rx,dy,rw,146});
+ text({a,dy+10,76,18},"DISPLAY",Code,teal);
+ text({a+76,dy+10,r-76,18},print("%d × %d",v.width,v.height),Code,secondary,2);
+ displayControls(a,dy+35,r,v);
 }
 void pause(const Game& g,const View& v){
- float pw=354,ph=516,x=m,y=(H-ph)*.5f,a=x+20,w=pw-40;panel({x,y,pw,ph},amber);brand(a,y+15,"OPERATIONS  /  HOLDING");line(a,y+63,a+w,y+63,rule);
- text({a,y+73,w,42},"Field on hold",Title);text({a,y+119,w-84,20},g.map.title,Body,secondary);text({a+w-80,y+119,80,20},clockText(g.time),Code,secondary,2);
- text({a,y+151,w,15},"SIMULATION RATE",Micro,teal);float step=(w+3)/BattlePaces.size();
- for(int i=0;i<int(BattlePaces.size());++i)chip({a+i*step,y+170,step-3,28},BattlePaces[i].label,UiCmd::Speed,i,v.pace==i);
- text({a,y+210,w,15},"WEATHER",Micro,teal);climates(a,y+229,w,g.config.climate);options(a,y+272,w,v);
- float bw=(w-6)/2;
- displayControls(a,y+329,w,v);
- button({a,y+399,w,37},Glyph::Play,"Resume field",UiCmd::Resume,0,"P or Esc to resume",true);
- button({a,y+445,bw,29},Glyph::Help,"Field manual",UiCmd::Help);button({a+bw+6,y+445,bw,29},Glyph::Atlas,"Skirmish setup",UiCmd::Setup,0,"Leave this operation and return to setup");
- Box q{a+w-94,y+480,94,27};text(q,"Quit game",Code,q.has(cx,cy)?paper:secondary,2);area(q,UiCmd::Quit);
+ const float pw=362,ph=464,x=m,y=(H-ph-76)*.5f+76,a=x+18,w=pw-36;
+ shadeEdge(620);mast(x+6,y-76,"FIELD OPERATIONS   /   PAUSED");panel({x,y,pw,ph},amber);
+ text({a,y+11,w-35,40},"Field on hold",Title);glyph(Glyph::Pause,a+w-26,y+18,24,amber);
+ text({a,y+52,w-84,20},g.map.title,Body,secondary);text({a+w-80,y+52,80,20},clockText(g.time),Bold,amber,2);
+ line(a,y+83,a+w,y+83,rule);
+ text({a,y+94,w,16},"SIMULATION RATE",Code,secondary);const float step=(w+3)/BattlePaces.size();
+ for(int i=0;i<int(BattlePaces.size());++i)chip({a+i*step,y+114,step-3,29},BattlePaces[i].label,UiCmd::Speed,i,v.pace==i);
+ text({a,y+153,w,16},"WEATHER",Code,secondary);climates(a,y+173,w,g.config.climate);
+ options(a,y+212,w,v);displayControls(a,y+268,w,v);
+ button({a,y+344,w,41},Glyph::Play,"Resume field",UiCmd::Resume,0,"P or Esc to resume",true);
+ text({a+w-110,y+344,96,41},"P  /  ESC",Code,deep,2);
+ const float bw=(w-6)/2;
+ button({a,y+393,bw,30},Glyph::Help,"Field manual",UiCmd::Help);
+ button({a+bw+6,y+393,bw,30},Glyph::Atlas,"Skirmish setup",UiCmd::Setup,0,"Leave this operation and return to setup");
+ exitKey(a+w,y+429);
 }
 void result(const Game& g,const View&){
- bool won=g.status==Status::Victory;Color c=won?teal:amber;float pw=374,ph=348,x=m,y=(H-ph)*.5f,a=x+20,w=pw-40;panel({x,y,pw,ph},c);brand(a,y+16,"ARCHIVE  /  AFTER-ACTION REPORT");line(a,y+63,a+w,y+63,rule);
- text({a,y+80,w,17},won?"01   /   OPERATION SUCCESSFUL":"02   /   OPERATION LOST",Code,c);text({a,y+100,w,55},won?"Victory":"Defeat",Display);text({a,y+158,w,21},g.map.title,Bold,secondary);
- int team=g.players.empty()?-2:g.players.front().team,sites=0,units=0;for(auto& f:g.sectors)if(f.team==team)++sites;for(auto& u:g.units)if(u.owner==0&&u.hp>0)++units;
- float step=w/3;const char* cols[]={"ELAPSED","SITES HELD","FIELD UNITS"};std::string values[]={clockText(g.time),print("%d / %u",sites,unsigned(g.sectors.size())),print("%d",units)};
- for(int i=0;i<3;i++){float bx=a+i*step;text({bx,y+198,step-5,17},cols[i],Micro,secondary);text({bx,y+216,step-5,27},values[i],Lead);}
- line(a,y+260,a+w,y+260,rule);button({a,y+276,w,36},Glyph::Atlas,"Return to skirmish atlas",UiCmd::Setup,0,{},true);Box q{a+w-100,y+317,100,25};text(q,"Quit game",Code,secondary,2);area(q,UiCmd::Quit);
+ const bool won=g.status==Status::Victory;const Color c=won?teal:amber;
+ const float pw=374,ph=302,x=m,y=(H-ph-76)*.5f+76,a=x+20,w=pw-40;
+ shadeEdge(620);mast(x+6,y-76,"FIELD OPERATIONS   /   AFTER-ACTION");panel({x,y,pw,ph},c);
+ text({a,y+15,w,18},won?"OPERATION SUCCESSFUL":"OPERATION LOST",Code,c);
+ text({a,y+35,w,53},won?"Victory":"Defeat",Display);text({a,y+90,w,21},g.map.title,Bold,secondary);
+ const int team=myTeam(g);int sites=0,units=0;
+ for(auto& sector:g.sectors)if(sector.team==team)++sites;
+ for(auto& u:g.units)if(u.owner==0&&u.hp>0)++units;
+ line(a,y+126,a+w,y+126,rule);
+ const float step=w/3;const char* cols[]={"ELAPSED","SITES HELD","FIELD UNITS"};
+ std::string values[]={clockText(g.time),print("%d / %u",sites,unsigned(g.sectors.size())),print("%d",units)};
+ for(int i=0;i<3;i++){
+  const float bx=a+i*step;
+  text({bx,y+140,step-5,17},cols[i],Micro,secondary);text({bx,y+158,step-5,27},values[i],Lead);
+ }
+ line(a,y+200,a+w,y+200,rule);
+ button({a,y+216,w,41},Glyph::Atlas,"Return to skirmish atlas",UiCmd::Setup,0,{},true);exitKey(a+w,y+264);
 }
 void manual(const View& v){
- used=0;fill({0,0,W,H},shadow,.52f);area({0,0,W,H});constexpr float pw=744,ph=590;float x=(W-pw)*.5f,y=(H-ph)*.5f,a=x+22,w=pw-44;
- panel({x,y,pw,ph},teal);brand(a,y+16,"REFERENCE  /  POCKET EDITION");button({x+pw-117,y+19,95,28},Glyph::Exit,"Close F1",UiCmd::Help);line(a,y+64,a+w,y+64,rule);
- if(v.screen==Screen::Battle||v.screen==Screen::Pause)text({x+pw-282,y+19,151,28},"MATCH PAUSED",Code,amber,2);
- text({a,y+71,w,44},"Field manual",Title);text({a,y+115,w,20},"Hold survey sites to stream credits. Eliminate opposing headquarters to win.",Body,secondary);
- auto entry=[&](float bx,float by,S key,S desc){text({bx,by,110,22},key,Code,amber);text({bx+111,by,227,22},desc,Body,paper);};
- float b=a+w*.5f+9;line(b-13,y+153,b-13,y+365,rule);text({a,y+152,330,18},"01   UNITS & ORDERS",Code,teal);text({b,y+152,330,18},"02   CAMERA & FIELD",Code,teal);
- entry(a,y+178,"LMB / DRAG","Select one / box-select");entry(a,y+201,"SHIFT + LMB","Add to the current selection");entry(a,y+224,"RMB","Move, engage or set a rally");entry(a,y+247,"A / F","Aim attack-move / ground fire");entry(a,y+270,"LMB / ESC","Confirm / cancel a point order");entry(a,y+293,"X / R","Stop units / rotate a blueprint");entry(a,y+316,"CTRL + 1..9","Store a command group");entry(a,y+339,"1..9","Recall a command group");
- entry(b,y+178,"ARROWS","Pan in all directions");entry(b,y+201,"MMB + DRAG","Pan across the field");entry(b,y+224,"W / A / S / D","Pan; A needs no units selected");entry(b,y+247,"Q / E","Turn the camera");entry(b,y+270,"WHEEL","Zoom to detail or back to map");entry(b,y+293,"SPACE / H","Focus (hold to track) / HQ");entry(b,y+316,"FIELD CHART","Click to jump or drag to pan");entry(b,y+339,"P / ESC / F1","Pause / cancel or pause / help");
- entry(a,y+362,"DOUBLE LMB","Select this class in view");entry(a,y+385,"SHIFT + BUILD","Place another of the same plan");entry(b,y+362,"F2","Switch sound bank");entry(b,y+385,"ENTER","Deploy from the skirmish atlas");
- line(a,y+415,a+w,y+415,rule);
- text({a,y+418,w,19},"CAMERA   /   Ctrl + middle drag: orbit and tilt     PgUp / PgDn: tilt     F3: hide HUD",Code,secondary);
- text({a,y+438,w,19},"DISPLAY  /   F4: world sampling   F6: VSync   F11: fullscreen   L: spaceport",Code,secondary);
- line(a,y+461,a+w,y+461,rule);text({a,y+467,w,17},"03   FIELDCRAFT",Code,teal);
- text({a,y+488,w,20},"Keep ground units, bunkers or trenches inside a site's perimeter to hold it and earn credits.",Body);
- text({a,y+510,w,20},"T: dig a trench. B: build a bunker. Place near a base, outpost or linked squad.",Body);
- text({a,y+532,w,20},"Hold the central launch pad. Order a satellite at the works, dispatch it and protect the convoy.",Body);
- text({a,y+552,w,16},"CHART KEY     DOT  YOUR FORCE     SQUARE  ALLY     DIAMOND  OPPONENT     GOLD LINE  SPACEPORT",Micro,secondary);
- text({a,y+569,w,16},"MODEL CREDITS & VISUAL STAND-INS     assets/models/roster.CREDITS.txt",Micro,secondary);
+ fill({0,0,W,H},shadow,.59f);area({0,0,W,H});
+ constexpr float pw=784,ph=590;const float x=(W-pw)*.5f,y=(H-ph)*.5f,a=x+22,w=pw-44;
+ panel({x,y,pw,ph});insignia(a+24,y+41,24);
+ text({a+63,y+12,265,20},"FIELDGLASS  /  POCKET EDITION",Code,teal);
+ text({a+62,y+30,260,38},"Field manual",Title);
+ button({a+w-103,y+21,103,31},Glyph::Exit,"Close F1",UiCmd::Help);
+ if(v.screen==Screen::Battle||v.screen==Screen::Pause)text({a+w-279,y+21,156,31},"MATCH PAUSED",Code,amber,2);
+ text({a,y+76,w,20},"Hold survey sites to stream credits. Eliminate opposing headquarters to win.",Body,paper);
+ line(a,y+109,a+w,y+109,rule);
+ const float b=a+w*.5f+12;
+ auto section=[&](float bx,float by,Glyph symbol,S name){
+  glyph(symbol,bx,by+1,16,teal);text({bx+24,by,275,19},name,Code,teal);
+ };
+ section(a,y+121,Glyph::Pointer,"UNITS & ORDERS");section(b,y+121,Glyph::Frame,"CAMERA & FIELD");
+ auto entry=[&](float bx,int row,S binding,S desc){
+  const float by=y+146+row*24;
+  fill({bx,by+1,105,21},card,.8f);
+  text({bx+5,by,99,23},binding,Code,amber);text({bx+115,by,243,23},desc,Body);
+ };
+ entry(a,0,"LMB / DRAG","Select one / box-select");entry(a,1,"SHIFT + LMB","Toggle a unit in the selection");
+ entry(a,2,"DOUBLE LMB","Select this class in view");entry(a,3,"RMB","Move, engage or set a rally");
+ entry(a,4,"A / F","Aim attack-move / ground fire");entry(a,5,"LMB / ESC","Confirm / cancel a point order");
+ entry(a,6,"X / R","Stop units / rotate a blueprint");entry(a,7,"SHIFT + BUILD","Place another of the same plan");
+ entry(a,8,"CTRL + 1..9","Store a command group");entry(a,9,"1..9","Recall a command group");
+ entry(b,0,"ARROWS","Pan in all directions");entry(b,1,"MMB + DRAG","Pan across the field");
+ entry(b,2,"W / A / S / D","Pan; A needs no units selected");entry(b,3,"Q / E","Turn the camera");
+ entry(b,4,"WHEEL","Zoom to detail or back to map");entry(b,5,"SPACE / H","Focus (hold to track) / HQ");
+ entry(b,6,"FIELD CHART","Click to jump or drag to pan");entry(b,7,"P / ESC / F1","Pause / cancel or pause / help");
+ entry(b,8,"F2","Switch sound bank");entry(b,9,"ENTER","Deploy from the skirmish atlas");
+ line(a,y+396,a+w,y+396,rule);
+ text({a,y+402,w,19},"CAMERA   /   Ctrl + middle drag: orbit and tilt     PgUp / PgDn: tilt     F3: hide HUD",Code,secondary);
+ text({a,y+423,w,19},"DISPLAY  /   F4: world sampling   F6: VSync   F11: fullscreen   L: spaceport",Code,secondary);
+ line(a,y+449,a+w,y+449,rule);section(a,y+457,Glyph::Atlas,"FIELDCRAFT");
+ text({a,y+478,w,20},"Keep ground units, bunkers or trenches inside a site's perimeter to hold it and earn credits.",Body);
+ text({a,y+499,w,20},"T: dig a trench. B: build a bunker. Place near a base, outpost or linked squad.",Body);
+ text({a,y+520,w,20},"Hold the central launch pad. Order a satellite at the works, dispatch it and protect the convoy.",Body);
+ const float keyY=y+554;
+ text({a,keyY-9,90,18},"CHART KEY",Code,teal);
+ dotAt(a+100,keyY,3,teal);text({a+113,keyY-9,107,18},"YOUR FORCE",Code,secondary);
+ outline({a+232,keyY-3,6,6},paper,1.5f);text({a+249,keyY-9,80,18},"ALLY",Code,secondary);
+ diamond(a+334,keyY,4,amber,1.5f);text({a+348,keyY-9,107,18},"OPPONENT",Code,secondary);
+ line(a+458,keyY,a+477,keyY,amber,2);text({a+488,keyY-9,176,18},"SPACEPORT",Code,secondary);
+ text({a,y+566,w,17},"MODEL CREDITS & VISUAL STAND-INS     assets/models/roster.CREDITS.txt",Micro,secondary);
 }

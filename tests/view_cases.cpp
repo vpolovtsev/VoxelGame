@@ -183,6 +183,39 @@ bool voxelImage(const std::filesystem::path& output, std::ostream& out) {
         out<<"  Road paint GPU bytes: surviving original cap="<<pigment<<", newly exposed asphalt="<<bleed<<'\n';
         if(pigment<256||bleed)throw std::runtime_error("Road marking missing on original cap or painted onto fresh excavation");
     }
+    // A fine surveyed edge away from a map-tile boundary. At this scale a
+    // column is ten pixels. Outside the nearest half-column a straight
+    // bilinear join is indistinguishable from two unbroken beds. Real wear
+    // should reach beyond it in both directions, but not tint the interiors.
+    {
+        const auto sampling=v.sampling;
+        v.sampling=0;v.camera.center.x=7.75f;
+        auto bed=[&](int firstStone,const char* name){
+            auto& w=g.world;
+            w.reset(16);w.fillTerrain(std::vector<Tile>(256,{2,Mat::Soil}));
+            for(int z=0;z<128;++z)for(int x=firstStone;x<128;++x)w.set(x,15,z,Mat::Aggregate);
+            w.freezeSurvey();
+            return snapshot(name);
+        };
+        const auto soil=bed(128,"verge-soil.bmp"),stone=bed(0,"verge-aggregate.bmp"),joint=bed(62,"verge-join.bmp");
+        auto affected=[&](int sign,int first,int last){
+            const auto& intact=sign<0?soil:stone;
+            int pixels=0;
+            for(int row=40;row<v.height-40;++row)for(int offset=first;offset<last;++offset){
+                const int col=v.width/2+(sign<0?-offset-1:offset);
+                const size_t i=sizeof(BITMAPFILEHEADER)+sizeof(BITMAPINFOHEADER)+4*(col+row*v.width);
+                for(int k=0;k<3;++k)
+                    if(std::abs(int(uint8_t(intact[i+k]))-int(uint8_t(joint[i+k])))>5){++pixels;break;}
+            }
+            return pixels;
+        };
+        const int left=affected(-1,9,17),right=affected(1,9,17),interior=affected(-1,100,108)+affected(1,100,108);
+        out<<"  Worn edge pixels beyond the nearest half-column: soil="<<left<<", aggregate="<<right
+           <<", changed interior="<<interior<<'\n';
+        if(std::min(left,right)<100 || interior>16)
+            throw std::runtime_error("Surveyed verge became a rigid stripe or spread into the unbroken bed");
+        v.sampling=sampling;
+    }
     // A replacement may own exactly the same cell centers while its continuous
     // face is somewhere else. Compare the rebuilt facade to one with no history.
     v.camera.center={8.12f,2.80f,8};v.camera.span=3.2f;v.camera.elevation=.48f;v.camera.yaw=-1.13f;

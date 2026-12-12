@@ -160,9 +160,8 @@ void Game::Impl::findRoute(Game& g,Kind kind,V2 from,V2& goal,std::vector<V2>& p
 }
 void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const auto& s=spec(u.kind);bool air=s.airborne;u.moving=travel;u.goal=travel?dest:u.pos;u.motion=0;c.replan=std::max(0.f,c.replan-tick);
  // Decay on every stride, including a stop, blocked route or bog. Add only motion actually made.
- constexpr float follow=tick/(.17f+tick);
- u.driveBlend=u.driveBlend<.001f?0.f:u.driveBlend*(1.f-follow);
- u.turnBlend=std::abs(u.turnBlend)<.001f?0.f:u.turnBlend*(1.f-follow);
+ u.driveBlend=u.driveBlend<.001f?0.f:u.driveBlend*(1.f-driveFollow);
+ u.turnBlend=std::abs(u.turnBlend)<.001f?0.f:u.turnBlend*(1.f-driveFollow);
  // The head responds ahead of the slower cabin. A rejected stride adds no
  // velocity; unlike an order vector this also settles on arrival or Stop.
  constexpr float headFollow=tick/(.066f+tick);
@@ -183,7 +182,7 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
   // from above cruise when the supporting skyline disappears.
   if(!travel&&u.y<=level&&u.y>roof&&roof<=g.world.ground(p))return true;
   const float clearance=roof+1.45f,cruise=std::max(level,clearance);
-  bool clear=u.y>=clearance;u.y+=std::clamp(cruise-u.y,-tick*4.f,tick*7.f);return clear;
+  bool clear=u.y>=clearance;u.y+=std::clamp(cruise-u.y,-tick*sinkRate,tick*riseRate);return clear;
  };
  V2 delta=dest-u.pos;float distance=len(delta);
  if(!travel||(distance<.33f&&(!squad(u.kind)||footSegment(g,u.pos,dest,true)))){
@@ -228,12 +227,16 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
   flash(g,FxKind::Sparks,Mat::Steel,{p.x,u.y+.25f,p.z},.38f);
  float turnBudget=tick*(squad(u.kind)?6.3f:air?4.9f:3.1f),oldYaw=u.yaw;
  u.pos=p;u.yaw=turn(oldYaw,bearing(heading),turnBudget);u.motion=sat(moved/(tick*s.speed));
- u.driveBlend+=follow*u.motion;u.turnBlend+=follow*std::clamp((u.yaw-oldYaw)/turnBudget,-1.f,1.f);
+ u.driveBlend+=driveFollow*u.motion;u.turnBlend+=driveFollow*std::clamp((u.yaw-oldYaw)/turnBudget,-1.f,1.f);
  if(u.kind==Kind::Heli)u.discDrive=u.discDrive+step*(headFollow/(tick*s.speed));
- if(s.tracked&&(moved>0||u.yaw!=oldYaw))
+ if((s.tracked||u.kind==Kind::Jammer)&&(moved>0||u.yaw!=oldYaw))
   u.treadBias=u.treadBias+treadBiasStep(u.kind,g.players[u.owner].faction,step,moved,oldYaw,u.yaw-oldYaw);
  if(!air){
-  if(heavy&&moved>0)g.surfaceMarks.vehicleStep(g.world,u.kind,g.players[u.owner].faction,c.wheelpaths,u.previous.pos,p,oldYaw,u.yaw,g.time-tick,tick);
+  if(heavy&&(moved>0||u.yaw!=oldYaw)){
+   const auto faction=g.players[u.owner].faction;
+   if(moved>0)g.surfaceMarks.vehicleStep(g.world,u.kind,faction,c.wheelpaths,u.previous.pos,p,oldYaw,u.yaw,g.time-tick,tick);
+   u.groundStride=sampleGroundStride(g.world,u,faction,moved);
+  }
   u.y=figureSupportHeight(g.world,p);
  }
 }

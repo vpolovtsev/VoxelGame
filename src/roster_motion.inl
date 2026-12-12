@@ -33,7 +33,7 @@ struct RigidPose {
 // of its selection ring. Sample ground (not roofs/foliage). Six points fit a
 // load-bearing plane, with the highest residual holding the rigid track clear
 // on convex crests. The body and every attached socket share its rotation.
-template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset){
+template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset,float compression=0){
     const float left=low.x,right=high.x,rear=low.z,front=high.z;
     if(left==right||rear==front)return {};
     const float mid=(rear+front)*.5f;
@@ -44,7 +44,7 @@ template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset){
     }
     const float a=((support[1][0]-support[0][0])+(support[1][1]-support[0][1])+(support[1][2]-support[0][2]))/(3*(right-left));
     const float b=((support[0][2]-support[0][0])+(support[1][2]-support[1][0]))/(2*(front-rear));
-    if(a==0 && b==0){
+    if(a==0 && b==0 && compression==0){
         RigidPose level;level.t.y=std::max({support[0][0],support[0][1],support[0][2],support[1][0],support[1][1],support[1][2]});return level;
     }
     const float pitch=-std::atan(b),roll=std::atan(a*std::cos(pitch));
@@ -54,13 +54,20 @@ template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset){
         const float x=i?right:left,z=j==0?rear:j==1?mid:front;
         h=std::max(h,support[i][j]-a*x-b*z);
     }
+    if(compression>0){
+        // A tire can rise into its arch. Carry the cab on the average of
+        // the springs until one reaches its stop, not on the highest pebble.
+        const float mean=(support[0][0]+support[0][1]+support[0][2]+support[1][0]+support[1][1]+support[1][2])/6;
+        h=std::max(h-compression,mean-a*(left+right)*.5f-b*mid);
+    }
     grade.t.y=h;return grade;
 }
-RigidPose roadPlane(const World& w,V3 root,float c,float s,V2 low,V2 high){
+RigidPose roadPlane(const World& w,V3 root,float c,float s,V2 low,V2 high,float compression=0){
     return contactPlane(low,high,[&](float x,float z){
         return figureSupportHeight(w,{root.x+c*x+s*z,root.z-s*x+c*z})-root.y;
-    });
+    },compression);
 }
+constexpr float tireCompression(float speed){return .042f*speed;}
 
 using RJ=RosterJoint;
 constexpr bool carrier(Kind k){return k==Kind::Tank||k==Kind::Jammer||k==Kind::Artillery;}
@@ -99,32 +106,45 @@ struct RigSample {
     float time=0,speed=0,turn=0,turret=0,kick=0,mud=0;
     Ride springs{};
     bool wreck=false;
-    float secondary=0,secondaryPitch=0,secondarySlide=0,load=0;
-    V2 tread{},discDrive{};
+    float secondary=0,secondaryPitch=0,secondarySlide=0;
+    V3 load{};
+    V2 tread{},steerTravel{},discDrive{};
 };
 RigSample driveSample(const Vehicle& u,float time,float clock){
     const float age=time-u.firedAt,recoil=kick(age,.30f);
     RigSample s{clock,u.motion,u.turnBlend,u.turret-u.yaw,recoil,sat(u.mud),
-        carrier(u.kind)?ride(u,time,u.travelPhase*8.5f,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
+        carrier(u.kind)?ride(u,time,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
     s.secondary=u.secondaryYaw-u.yaw;s.secondaryPitch=u.secondaryPitch;
     s.secondarySlide=u.kind==Kind::Tank?.032f*kick(time-u.secondaryFiredAt,.125f):0;
-    s.load=u.load;s.tread=u.tread;s.discDrive=u.discDrive;return s;
+    s.load=u.flex.load;s.tread=u.tread;s.steerTravel=u.steerTravel;s.discDrive=u.discDrive;return s;
 }
 bool beltFrame(float distance,const RosterMount& m){
     if(m.frames<=1)return true;
     float loops=distance/m.cycle;
     return m.frame==std::min<int>(m.frames-1,int((loops-std::floor(loops))*m.frames));
 }
-RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,float load=0){
-    float pitch=0,bank=0;
+struct AirAngles {float pitch,bank;};
+AirAngles airAngles(Kind kind,float speed,float turn,V3 load){
+    // The fast turn envelope starts the roll. The lagging load carries it
+    // through roll-out. Only actual changes of altitude contribute to climb.
+    const float bend=turn*speed,climb=load.y*speed;
     switch(kind){
-    case Kind::Plane:bank=-.48f*turn*speed;pitch=-.045f*std::abs(turn)*speed;break;
-    case Kind::Heli:pitch=.125f*speed+.39f*load;bank=-.16f*turn;break;
-    case Kind::FPV:pitch=.23f*speed+.54f*load;bank=-.28f*turn;break;
-    case Kind::Recon:case Kind::Loiter:bank=-.42f*turn;break;
-    default:break;
+    case Kind::Plane:return {-.045f*std::abs(bend)-.17f*climb-.055f*load.z,-.36f*bend-.235f*load.x};
+    case Kind::Heli:return {.125f*speed+.19f*load.z-.038f*climb,-.10f*bend-.125f*load.x};
+    case Kind::FPV:return {.23f*speed+.31f*load.z-.065f*climb,-.21f*bend-.16f*load.x};
+    case Kind::Recon:case Kind::Loiter:return {-.14f*climb,-.32f*bend-.18f*load.x};
+    default:return {};
     }
-    return RigidPose::hinge(centre,{1,0,0},pitch).then(RigidPose::hinge(centre,{0,0,1},bank));
+}
+RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,V3 load){
+    const auto a=airAngles(kind,speed,turn,load);
+    return RigidPose::hinge(centre,{1,0,0},a.pitch).then(RigidPose::hinge(centre,{0,0,1},a.bank));
+}
+V2 discLead(const Frame& f,V2 drive,float turn,V3 load){
+    // The disc checks the cabin as it brakes and unloads as the bank catches up.
+    V2 lead{f.c*drive.x-f.s*drive.z+.25f*(turn-load.x),f.s*drive.x+f.c*drive.z+.74f*load.z};
+    const float mag2=dot(lead,lead);
+    return mag2>1?lead*(1/std::sqrt(mag2)):lead;
 }
 void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigSample& s,const World* world=nullptr){
     constexpr Ink neutral=0x8c8c8c,scorch=0x898682;
@@ -132,7 +152,7 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
     RigidPose grade,body;
     const bool independentTires=world&&carrier(f.role)&&!rig.tracked;
     const V3 span=rig.hi-rig.lo,centre=(rig.lo+rig.hi)*.5f;
-    if(world&&carrier(f.role))grade=roadPlane(*world,f.p,f.c,f.s,rig.supportMin,rig.supportMax);
+    if(world&&carrier(f.role))grade=roadPlane(*world,f.p,f.c,f.s,rig.supportMin,rig.supportMax,independentTires?tireCompression(s.speed):0.f);
     if(carrier(f.role)){
         const bool tank=f.role==Kind::Tank;
         const V3 springCentre=tank?roofSeat(roofs[p.index],s.turret):V3{centre.x,rig.lo.y+span.y*.27f,0};
@@ -145,9 +165,7 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
         // The moving mast neck and all blade materials use one bearing, not
         // their individual mesh centres. Tip toward accepted translation, even
         // while the nose is still slewing across it. Tail fan and gear stay on body.
-        V2 lead{f.c*s.discDrive.x-f.s*s.discDrive.z+.25f*s.turn,f.s*s.discDrive.x+f.c*s.discDrive.z};
-        const float mag2=dot(lead,lead);
-        if(mag2>1)lead=lead*(1/std::sqrt(mag2));
+        const V2 lead=discLead(f,s.discDrive,s.turn,s.load);
         // The second donor's radial head runs under a fixed cap. Take up a
         // little shaft insertion and use its narrower free cone above the cowl.
         constexpr float swing[]={.065f,.025f,.053f,.065f};
@@ -179,8 +197,10 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
                     V3 hub=f.world(grade.point(m.pivot));
                     socket.t.y+=std::max(-.09f,figureSupportHeight(*world,xz(hub))+m.pivot.y-hub.y);
                 }
-                if(m.joint==RJ::Steer)socket=socket.then(RigidPose::hinge(m.pivot,{0,1,0},.46f*s.turn));
-                angle=(m.axis.x<0?-1.f:1.f)*(m.side<0?s.tread.x:s.tread.z)/m.radius;
+                if(m.joint==RJ::Steer)socket=socket.then(RigidPose::hinge(m.pivot,{0,1,0},
+                    steering(s.turn,m.pivot.x,rig.supportMax.z-rig.supportMin.z)));
+                const auto travel=m.joint==RJ::Steer?s.steerTravel:s.tread;
+                angle=(m.axis.x<0?-1.f:1.f)*(m.side<0?travel.x:travel.z)/m.radius;
                 ink=train;finish=F::Rubber;
             }
             break;
@@ -212,7 +232,12 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
         case RJ::TailRotor:angle=s.time*31.4f;if(!s.wreck)finish=F::Blade;break;
         case RJ::Prop:angle=s.time*24.1f;if(!s.wreck)finish=F::Blade;break;
         case RJ::Dish:angle=s.wreck?.69f:s.time*.53f;break;
-        case RJ::Control:angle=s.wreck?.25f*m.side:(m.side?.18f*m.side*s.turn:.08f*std::abs(s.turn))*s.speed;break;
+        case RJ::Control:{
+            // Steer into roll-in, then ease back and counter on roll-out.
+            const float demand=s.turn*s.speed;
+            angle=s.wreck?.25f*m.side:(m.side?m.side*(.18f*demand-.12f*s.load.x):.08f*std::abs(demand))+.055f*s.load.y;
+            break;
+        }
         default:break;
         }
         if(angle!=0)socket=socket.then(RigidPose::hinge(m.pivot,m.axis,angle));

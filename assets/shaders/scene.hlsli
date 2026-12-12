@@ -126,7 +126,7 @@ float3 solarEnvironment(float3 dir,float roughness){
 float3 solarParticleTint(){return sqrt(.70*solarSky.rgb+.30*keyIrradiance());}
 float3 surveyMist(float3 color,float haze){
     float l=dot(color,float3(.2126,.7152,.0722));
-    return lerp(lerp(l.xxx,color,.24)*float3(.90,.97,1.02),float3(.54,.605,.642)*sqrt(solarSky.rgb),haze);
+    return lerp(lerp(l.xxx,color,.36)*float3(.84,.94,1.02),float3(.46,.541,.60)*sqrt(solarSky.rgb),haze);
 }
 float3 pigmentLinear(float3 c){return c<=.04045?c/12.92:pow((c+.055)/1.055,2.4);}
 // Only for scene radiance written to the UNORM world target (read later as
@@ -136,7 +136,13 @@ float3 pigmentLinear(float3 c){return c<=.04045?c/12.92:pow((c+.055)/1.055,2.4);
 float3 displayColor(float3 c){
     c=max(0,c);
     float y=dot(c,float3(.2126,.7152,.0722));
-    c*=1+daylight()*(.48-.14/(.21+y));
+    // Hold detail in shaded walls while giving the middle of the daylight
+    // exposure more contrast. Bleach the brightest reflections toward the
+    // illuminant, not toward an artificially clipped primary.
+    float day=daylight();
+    float highlight=smoothstep(.48,1.8,y);
+    c=lerp(c,y.xxx,.24*day*highlight);
+    c*=1+day*(.58-.157/(.176+y));
     float excess=max(0,max(c.r,max(c.g,c.b))-.5);
     c*=(.25+excess)/(.25+excess+excess*excess);
     return c<=.0031308?12.92*c:1.055*pow(c,1/2.4)-.055;
@@ -149,7 +155,7 @@ float3 fieldRadiance(float3 c,float3 p){
     float tau=path*airLight.w;
     // Clear daytime air scatters less skylight than the rain-filled dome.
     // Preserve the path gradient and the separate survey/visibility mask.
-    float veil=(1-.34*daylight()*(1-windWeather.z))*tau/(1+4*tau);
+    float veil=(1-.46*daylight()*(1-windWeather.z))*tau/(1+3.8*tau);
     return lerp(c,airLight.rgb,veil);
 }
 float2 quadCorner(uint id) {

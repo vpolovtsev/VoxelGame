@@ -204,7 +204,9 @@ bool testWorld(std::ostream& out){
   auto oak=w.castView(cursor,2,false,air,Biome::Forest,0);
   auto pine=w.castView(cursor,2,true,air,Biome::Tundra,0);
   auto moved=w.castView(cursor,2,false,air,Biome::Forest,2);
-  check(oak.material==Mat::Leaf&&close(oak.point.y,1.58860f)&&oak.normal.y>0&&close(len(oak.normal),1),"broadleaf picks use the rendered ellipsoid surface and gradient rather than the box face");
+  // For this ray, h = world Y - 1.57460291 on the positive wing gives
+  // 5818.24374 h² - 68.88012 h + .03522848 = 0. The higher root is visible.
+  check(oak.material==Mat::Leaf&&close(oak.point.y,1.585906f)&&close(oak.normal.y,.720507f)&&close(len(oak.normal),1),"broadleaf picks use the pointed leaf surface and midrib gradient rather than the box face");
   check(pine.material==Mat::Leaf&&close(pine.point.y,1.57724f)&&moved.material==Mat::Steel,"presentation biome and wind phase change which surface is under the cursor");
   panel(w,9,12,9,1,1,Mat::Succulent);
   auto stem=w.castView(cursor,2,false,air,Biome::Forest,2);
