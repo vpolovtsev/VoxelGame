@@ -7,7 +7,7 @@
     ],
     "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
     "credit": "twinboom",
-    "depiction": "Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.",
+    "depiction": "Shivansh Singh's twin-boom artwork with its black wing bands, a sculpted cover and weathered double cuffs (NATO) or clay chevrons (Iran). Fictional survey editions, not national airframes.",
     "parts": [
       {
         "node": "Scout shell",
@@ -37,7 +37,7 @@
     ],
     "asset": "references/asset-library/roster/drones/scout-vtail.glb",
     "credit": "wildfire",
-    "depiction": "Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.",
+    "depiction": "Amadaraju's civilian wildfire survey glider with a jade wedge and narrow crest (China) or frost panels and a raised saddle (Russia). Fictional V-tail editions; the source depicts no exposed propeller.",
     "parts": [
       {
         "node": "V-tail survey glider",
@@ -55,7 +55,7 @@
     ],
     "asset": "references/asset-library/roster/drones/loiter-delta.glb",
     "credit": "zephyr",
-    "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
+    "depiction": "Open Robotics' civilian Zephyr flying wing with a molded cover and worn double cuffs (NATO), jade wedges (China), frost panels (Russia) or clay chevrons (Iran). Fictional paint editions, not replicas.",
     "parts": [
       {
         "node": "Delta shell",
@@ -115,7 +115,7 @@
     ],
     "asset": "references/asset-library/roster/drones/fpv-violet.glb",
     "credit": "racing-duo",
-    "depiction": "Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model.",
+    "depiction": "Pedro B. Goulart's civilian quad with worn webbing, inset enamel and a stepped blue-grey cover (NATO) or high shale-blue saddle (Russia). Fictional racing editions.",
     "parts": [
       {
         "node": "Racer frame",
@@ -191,7 +191,7 @@
     ],
     "asset": "references/asset-library/roster/drones/fpv-ember.glb",
     "credit": "racing-duo",
-    "depiction": "Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model.",
+    "depiction": "Pedro B. Goulart's civilian quad with worn webbing, inset enamel and a narrow jade crest (China) or arched sandstone cover (Iran). Fictional racing editions.",
     "parts": [
       {
         "node": "Racer frame",

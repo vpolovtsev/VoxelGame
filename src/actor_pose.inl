@@ -77,11 +77,12 @@ Foot footfall(double elapsed,double seed,float strength,float stride,float stanc
 // it must not create another simulated Unit or infer cues from surviving members.
 struct SoldierCues {
     Kind kind;
+    Id actor;
     int weapon,radio;
     float mud,firedAt,reloadAt,throwAt;
-    explicit SoldierCues(Kind k,int equipment,int receiver,float dirt,float fire,float reload,float toss)
-        :kind(k),weapon(equipment),radio(receiver),mud(dirt),firedAt(fire),reloadAt(reload),throwAt(toss){}
-    SoldierCues(const Unit& u,int slot):SoldierCues(u.kind,u.weapon,u.radio,u.mud,u.firedAt,u.reloadAt,slot==0?u.throwAt:-100.f){}
+    explicit SoldierCues(Kind k,Id id,int equipment,int receiver,float dirt,float fire,float reload,float toss)
+        :kind(k),actor(id),weapon(equipment),radio(receiver),mud(dirt),firedAt(fire),reloadAt(reload),throwAt(toss){}
+    SoldierCues(const Unit& u,int slot):SoldierCues(u.kind,u.id,u.weapon,u.radio,u.mud,u.firedAt,u.reloadAt,slot==0?u.throwAt:-100.f){}
 };
 struct Gesture {
     float kick,reload,toss,draw,release,gather;

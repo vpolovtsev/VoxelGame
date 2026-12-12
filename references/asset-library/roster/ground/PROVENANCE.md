@@ -18,6 +18,8 @@ These are game-art adaptations, not scale reconstructions or verified representa
 
 All four carrier roof installations are fictional game adaptations of **Old Scifi satellite dish** by CGKnuenz. They are not claimed to be real signal-system installations.
 
+The source plates below show the underlying donors. The playable editions also carry original Fieldglass coachwork over the credited art: weathered paint, luggage and trim, with wheel paint or glazing where appropriate. The two Lys adaptations use blue-grey hard panniers and ochre canvas bundles respectively; the two LM3D adaptations pair earth mottling with rolled canvas and jade green with ivory-striped cases. These are fictional styling choices, not claims about the real vehicles. See [`rigs.json`](rigs.json) for each playable depiction and [`sources.json`](sources.json) for the changes credited to each work.
+
 ## Rights and original files
 
 [`sources.json`](sources.json) is the credit ledger. Each entry gives the individual creator, profile, work, public source URL, license, indication of changes, pinned download, and SHA-256 hashes of both the unmodified source GLB and the original platform record in [`originals/`](originals/). The model-specific Sketchfab API record for each included work declares **CC Attribution** (`by`); each source GLB's own `asset.extras` independently identifies its creator, source and **CC BY 4.0**. All used maps were embedded in those original GLBs. No outside texture library, animation pack, game rip or generated replacement was added. The animated poses are local adaptations of the credited rigid geometry, not imported animation clips.

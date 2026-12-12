@@ -14,7 +14,7 @@ struct RosterFile:ModelFile {
     RosterHeader header{};size_t rgbaBytes=0;
     RosterFile():ModelFile("roster.fga") {
         const auto bytes=std::streamoff(file.tellg());file.seekg(0);read(&header,sizeof(header));const auto& h=header;
-        if(std::memcmp(h.magic,"FGR2",4)||h.edge!=512||!h.layers||h.layers>24||!h.pieces||h.pieces>1024||
+        if(std::memcmp(h.magic,"FGR2",4)||h.edge!=512||!h.layers||h.layers>26||!h.pieces||h.pieces>1024||
            !h.rigs||h.rigs>=rosterSlots||h.mounts<h.rigs||h.mounts>2048||h.vertices<3||h.vertices>550000||
            h.indices<3||h.indices>1200000||h.indices%3)bad("invalid roster sizes");
         const size_t tex=sizeof(h)+rosterSlots*sizeof(uint16_t)+h.rigs*sizeof(RosterRecord)+h.mounts*sizeof(RosterPartRecord)+
@@ -25,12 +25,53 @@ struct RosterFile:ModelFile {
 };
 struct RosterLibrary {
     std::vector<RosterRig> rigs;std::array<uint16_t,rosterSlots> slots;
+    struct Boot {uint32_t first;float height,length;std::unique_ptr<RosterSole> sole;};
+    std::vector<Boot> boots;
 };
 std::atomic<const RosterLibrary*> publishedRoster{};
 void publishRoster(std::unique_ptr<const RosterLibrary> next){
     static const auto immutable=std::move(next);publishedRoster.store(immutable.get(),std::memory_order_release);
 }
-void cacheRosterSupport(RosterRig& rig,const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices,
+const RosterSole* cacheRosterSole(RosterLibrary& lib,const RosterMount& m,const MeshRange& r,
+                                  const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices){
+    // Paint aliases reuse an index range. A different fitted scale changes
+    // edge lengths, but the ankle socket and the livery don't.
+    for(const auto& b:lib.boots)
+        if(b.first==r.first&&b.height==m.size.y&&b.length==m.size.z)return b.sole.get();
+    struct Sample {float y,z;};
+    std::vector<Sample> points;points.reserve(r.count);
+    const V3 half=m.size*.5f;
+    for(size_t k=r.first;k<size_t(r.first)+r.count;++k){
+        const V3 p=vertices[indices[k]].pos;
+        points.push_back({p.y*half.y,p.z*half.z});
+    }
+    // Heel to toe, lowest first at each Z. Only increasing slopes can
+    // support the pitched boot; seams and repeated triangle corners drop out.
+    std::sort(points.begin(),points.end(),[](Sample a,Sample b){return a.z==b.z?a.y<b.y:a.z<b.z;});
+    auto sole=std::make_unique<RosterSole>();auto& hull=sole->hull;
+    for(auto p:points){
+        if(!hull.empty()&&hull.back().z==p.z)continue;
+        while(hull.size()>1){
+            const auto& a=hull[hull.size()-2];const auto& b=hull.back();
+            if((b.z-a.z)*(p.y-b.y)>(b.y-a.y)*(p.z-b.z))break;
+            hull.pop_back();
+        }
+        hull.push_back({p.y,p.z,0});
+    }
+    // Unroll the leather onto the ground without moving its flat print.
+    size_t flat=0;
+    for(size_t j=1;j<hull.size();++j){
+        const auto& a=hull[j-1];auto& b=hull[j];
+        b.run=a.run+len(V2{b.y-a.y,b.z-a.z});
+        if(b.y<hull[flat].y)flat=j;
+    }
+    sole->bottom=hull[flat].y;
+    const float shift=hull[flat].z-hull[flat].run;
+    for(auto& p:hull)p.run+=shift;
+    lib.boots.push_back({r.first,m.size.y,m.size.z,std::move(sole)});
+    return lib.boots.back().sole.get();
+}
+void cacheRosterSupport(RosterLibrary& lib,RosterRig& rig,const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices,
                         const std::vector<MeshRange>& ranges){
     bool found=false;
     auto contact=[&](float x,float z){
@@ -40,7 +81,8 @@ void cacheRosterSupport(RosterRig& rig,const std::vector<MeshVertex>& vertices,c
     };
     auto wheel=[](RosterJoint j){return j==RosterJoint::Wheel||j==RosterJoint::Steer;};
     float floor=std::numeric_limits<float>::max();
-    for(const auto& m:rig.mounts){
+    for(auto& m:rig.mounts){
+        if(m.joint==RosterJoint::Foot)m.sole=cacheRosterSole(lib,m,ranges[m.mesh],vertices,indices);
         rig.tracked|=m.joint==RosterJoint::Track;
         if(wheel(m.joint))floor=std::min(floor,m.center.y-.5f*m.size.y);
     }
@@ -115,6 +157,6 @@ std::unique_ptr<RosterLibrary> readRoster(std::vector<MeshVertex>& v,std::vector
         ranges[base+k].rosterPaint=true;
     }
     if(v.size()!=nv||i.size()!=ni||std::streamoff(file.file.tellg())!=h.texOffset)file.bad("incomplete roster geometry");
-    for(auto& rig:lib->rigs)cacheRosterSupport(rig,v,i,ranges);
+    for(auto& rig:lib->rigs)cacheRosterSupport(*lib,rig,v,i,ranges);
     return lib;
 }

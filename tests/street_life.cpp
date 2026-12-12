@@ -72,6 +72,28 @@ void inspectCase(Checks& c,World& w,V2 stop,float yaw,float floor,StreetPrint ed
               "a puncture must open through the thin insert without removing the end rail, adjacent stock or survey");
 }
 
+void gradedParking(Checks& c) {
+    // A delivery van straddles the full allowed descent: each axle is
+    // one control away from the grade at the parking spot's centre.
+    World w;constexpr int n=8;
+    constexpr V2 at{4,4};constexpr float low=2,high=low+2*Pitch;
+    w.reset(n);w.fillTerrain(std::vector<Tile>(n*n,{low+Pitch,Mat::Aggregate}));
+    for(int z=16;z<48;++z)for(int x=16;x<48;++x){
+        if(z<28||z>=36)w.terrainColumn(x,z,z<28?high:low,Mat::Aggregate);
+    }
+    w.prop(Prop::ParkedCar,at,0,2);
+    for(float axle:{-.88f,.85f}){
+        const float grade=axle<0?high:low,z=at.z+axle;
+        // Look up through the ground clearance, then check the actual
+        // cross-section at hub height, not just the visible floor pan.
+        auto pan=w.castView({{at.x,grade+.04f,z},{0,1,0}},.30f,false,{},Biome::City,0);
+        bool joined=true;
+        for(int x=28;x<36;++x)
+            joined&=w.get(x,int((grade+.175f)*BrickEdge),int(z*BrickEdge))!=Mat::Air;
+        c.require(pan.hit&&joined,"a parked van floats clear of its wheels on a two-control grade change");
+    }
+}
+
 void yard(Checks& c) {
     World w;constexpr int n=27;constexpr float grade=2.f;
     w.reset(n);w.fillTerrain(std::vector<Tile>(n*n,{grade,Mat::Aggregate}));
@@ -328,5 +350,5 @@ void street(Checks& c,Biome biome) {
          <<close.at.x<<", "<<close.at.z<<"), yaw "<<face<<", suggested camera yaw "<<face+.41f<<", elevation .57, span 8.5; "<<len(close.at-start)<<" units from HQ.\n";
 }
 } // namespace
-bool streetLife(std::ostream& out) {Checks c{out};yard(c);street(c,Biome::City);street(c,Biome::Village);return c.ok;}
+bool streetLife(std::ostream& out) {Checks c{out};gradedParking(c);yard(c);street(c,Biome::City);street(c,Biome::Village);return c.ok;}
 } // namespace fgcheck

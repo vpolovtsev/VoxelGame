@@ -93,6 +93,12 @@ struct Study{
 }
 bool siteworks(const fs::path& output,std::ostream& os){
     masonry();Study r(output,os);auto& g=r.g;
+    const Camera wide=r.v.camera;
+    for(const auto& b:g.buildings)if(b.owner==0 && (b.kind==Build::HQ || b.kind==Build::Barracks)){
+        r.frame(b.pos);r.v.camera.yaw=b.yaw+.61f;r.v.camera.elevation=.50f;r.v.camera.span=5.35f;
+        r.shoot(b.kind==Build::HQ?"command-house":"barracks");
+    }
+    r.v.camera=wide;
     V2 enemy=r.plot(1);r.frame(enemy);auto quiet=r.shoot("00-hidden-before");Id hostile=r.order(1,enemy);
     // Same camera, same clock: not even new foundation or machinery pixels in fog.
     auto concealed=r.shoot("01-hidden-enemy-site");require(quiet.parts.empty()&&concealed.parts.empty()&&r.changed(quiet,concealed,r.v.camera.center,2.6f)==0,"Hidden enemy construction is visible");

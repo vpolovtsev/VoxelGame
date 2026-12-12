@@ -299,7 +299,17 @@ void World::ignite(V2 p,float amount){
 void World::Impl::weather(World&w,float dt,const Atmos& air){
  float rain=air.weather==Weather::Rain?sat(air.intensity):0,snow=air.weather==Weather::Snow?sat(air.intensity):0;unsigned phase=weatherPhase++&7;float cooling=1-std::exp(-dt*(.072f+.13f*rain+.006f*len(air.wind)));
  const uint32_t first=uint32_t(w.surface.size()*phase/8),last=uint32_t(w.surface.size()*(phase+1)/8);
- std::array<uint32_t,96> isolated;size_t changed=0;uint32_t lo=last,hi=first;
+ struct alignas(64) Changes {
+  std::array<uint32_t,96> isolated;
+  uint32_t count=0,lo,hi;
+  void record(uint32_t begin,uint32_t end){
+   if(!count)lo=begin;
+   hi=end;
+   if(count+end-begin<=isolated.size())
+    for(uint32_t i=begin;i<end;++i)isolated[count+(i-begin)]=i;
+   count+=end-begin;
+  }
+ };
  auto weatherOne=[&](Surface& s){auto old=s;s.heat+=(air.temperature-s.heat)*cooling;
   float melt=std::min(s.snow,dt*(.0038f*std::max(0.f,s.heat)+.08f*rain+.4f*s.fire));s.snow=sat(s.snow-melt+dt*.047f*snow*sat((1.8f-s.heat)/3.2f));
   s.wet=sat(s.wet+melt*.64f+dt*(rain*.103f*(1.10f-s.wet)-(.0021f+.00024f*std::max(0.f,s.heat)+.006f*s.fire)*s.wet));s.track=std::max(0.f,s.track-dt*(.00015f+rain*.0015f+snow*.0038f));s.scuff=std::max(0.f,s.scuff-dt*(.00022f+.001f*rain));
@@ -308,29 +318,28 @@ void World::Impl::weather(World&w,float dt,const Atmos& air){
  // Runs of identical tile states have identical physics, even at a climate
  // transition. Compare every byte (including fire and track axes); varied
  // snow, heat and wheel ruts still take the individual path.
- constexpr uint32_t block=16;
- for(uint32_t i=first;i<last;){
-  const uint32_t end=std::min(i+block,last);
-  Surface* row=w.surface.data()+i;
-  if(end-i>1 && !std::memcmp(row,row+1,(end-i-1)*sizeof(Surface))){
-   Surface next=*row;bool modified=weatherOne(next);
-   if(modified || std::memcmp(row,&next,sizeof(Surface)))std::fill(row,row+(end-i),next);
-   if(modified){
-    uint32_t count=end-i;
-    if(!changed)lo=i;
-    if(changed+count<=isolated.size())
-     for(uint32_t k=0;k<count;++k)isolated[changed+k]=i+k;
-    changed+=count;hi=end;
-   }
-  }else for(uint32_t j=i;j<end;++j)if(weatherOne(w.surface[j])){
-   if(changed<isolated.size()){if(!changed)lo=j;isolated[changed]=j;}
-   ++changed;hi=j+1;
+ std::array<Changes,weather::maxStrips> changes;
+ const auto lanes=weather::distribute(first,last,changes,[&](uint32_t begin,uint32_t stop,Changes& out){
+  for(uint32_t i=begin;i<stop;){
+   const uint32_t end=std::min(i+weather::block,stop);
+   Surface* row=w.surface.data()+i;
+   if(end-i>1 && !std::memcmp(row,row+1,(end-i-1)*sizeof(Surface))){
+    Surface next=*row;bool modified=weatherOne(next);
+    if(modified || std::memcmp(row,&next,sizeof(Surface)))std::fill(row,row+(end-i),next);
+    if(modified)out.record(i,end);
+   }else for(uint32_t j=i;j<end;++j)if(weatherOne(w.surface[j]))out.record(j,j+1);
+   i=end;
   }
-  i=end;
+ });
+ uint32_t changed=0,lo=last,hi=first;
+ for(uint32_t i=0;i<lanes;++i)if(changes[i].count){
+  if(!changed)lo=changes[i].lo;
+  changed+=changes[i].count;hi=changes[i].hi;
  }
  if(!changed)return;
- if(changed<=isolated.size())for(size_t k=0;k<changed;++k)surfaceChanged(w,isolated[k]);
- else{auto& b=w.weatherBands[phase];b={b.end?std::min(lo,b.begin):lo,std::max(hi,b.end)};}
+ if(changed<=changes[0].isolated.size()){
+  for(uint32_t i=0;i<lanes;++i)for(uint32_t k=0;k<changes[i].count;++k)surfaceChanged(w,changes[i].isolated[k]);
+ }else{auto& b=w.weatherBands[phase];b={b.end?std::min(lo,b.begin):lo,std::max(hi,b.end)};}
  publishSurface(w);
 }
 void World::Impl::burn(World&w,float dt,const Atmos& air){

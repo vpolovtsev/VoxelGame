@@ -322,6 +322,12 @@ void movingLoss(Field& r){
         afx::bodyParts({prone,c.pos,c.yaw,c.bank},c,false);
     need(!prone.empty()&&fallen.size()==prone.size(),"missing or double figure after contact");
     for(size_t i=0;i<prone.size();++i)need(prone[i].mesh==fallen[i].mesh&&len(prone[i].center-fallen[i].center)<.002f,"contact failed to replace the walking pose");
+    // The cached repose must not silently replace this wearer's dyed uniform
+    // with the default member's clean clothes between animation samples.
+    for(const auto& part:prone){
+        auto it=std::find_if(walking.begin(),walking.end(),[&](const Part& a){return a.mesh==part.mesh;});
+        if(it!=walking.end())need(it->color==part.color,"garment changed color at handover");
+    }
     // Restore that birth interval with one endpoint outside actual live sight.
     V2 fog=g.map.starts[1]-V2{3,3};
     need(!g.visibleTo(0,fog)&&g.visibleTo(0,contact),"moving handoff fog fixture did not straddle sight");

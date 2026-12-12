@@ -236,24 +236,25 @@ bool voxelImage(const std::filesystem::path& output, std::ostream& out) {
     // Same authoritative frame, first through two pending weather phases,
     // then through a forced bulk upload. The camera straddles the boundary:
     // one band has an isolated worn patch, the next has heterogeneous snow.
-    {
-        auto& w=g.world;constexpr int edge=64,bandRows=edge*edge/8;
+    // One short band and one large enough for striped simulation and upload.
+    for(int edge:{64,520}){
+        auto& w=g.world;const int split=edge/8,bandRows=edge*split;
         w.reset(edge);w.fillTerrain(std::vector<Tile>(edge*edge,{2,Mat::Asphalt}));w.freezeSurvey();
         for(int z=0;z<edge;++z)for(int x=0;x<edge;++x){
             auto& s=w.surface[x+edge*z];s.heat=-7;
-            s.snow=z>=8&&z<16?.22f+.10f*((x+z)%5):.46f;
+            s.snow=z>=split&&z<2*split?.22f+.10f*((x+z)%5):.46f;
         }
         for(int x=31;x<=33;++x){
-            auto& s=w.surface[x+7*edge];s.snow=.02f;s.wet=.80f;s.track=.95f;s.trackX=.6f;s.trackZ=.8f;s.scuff=.9f;
+            auto& s=w.surface[x+(split-1)*edge];s.snow=.02f;s.wet=.80f;s.track=.95f;s.trackX=.6f;s.trackZ=.8f;s.scuff=.9f;
         }
         ++w.surfaceVersion;
-        v.sampling=0;v.shadows=false;v.camera.center={32,2,8};v.camera.span=7;v.camera.elevation=Pi*.5f;v.camera.yaw=0;
-        auto before=snapshot("snow-bands-before.bmp");
+        v.sampling=0;v.shadows=false;v.camera.center={32,2,float(split)};v.camera.span=7;v.camera.elevation=Pi*.5f;v.camera.yaw=0;
+        auto before=snapshot(edge==64?"snow-bands-before.bmp":"snow-wide-before.bmp");
         Atmos snow;snow.weather=Weather::Snow;snow.intensity=1;snow.temperature=-7;
         w.step(.20f,snow); // phases 0 and 1, no renderer acknowledgement between them
-        auto banded=snapshot("snow-bands-updated.bmp");auto cpuBytes=renderer.sceneUploadBytes();
+        auto banded=snapshot(edge==64?"snow-bands-updated.bmp":"snow-wide-updated.bmp");auto cpuBytes=renderer.sceneUploadBytes();
         ++w.surfaceVersion;
-        auto bulk=snapshot("snow-bands-bulk.bmp");
+        auto bulk=snapshot(edge==64?"snow-bands-bulk.bmp":"snow-wide-bulk.bmp");
         auto shift=changed(before,banded),difference=changed(banded,bulk);
         out<<"  Mixed climate strips: visible changed bytes="<<shift<<", difference from full Surface upload="<<difference
            <<", incremental scene upload="<<cpuBytes<<" bytes\n";

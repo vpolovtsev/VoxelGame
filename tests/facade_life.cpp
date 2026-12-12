@@ -143,6 +143,10 @@ bool facadeLife(std::ostream& out) {
     check(!p.w.cast(p.in(0,1.77f,2.4f),2.6f).hit && !p.w.cast(p.in(0,.73f,2.4f),2.6f).hit &&
           p.view(p.in(.54f,1.77f,2.4f),1.5f).material==Mat::Wood,
           "upper loading hatch and cart door must open into separate storeys beside the parked shutter");
+    Hit jack=p.view({p.at(.046f,1.77f,-.73f),{0,1,0}},1.5f);
+    check(jack.material==Mat::RoofSheet && jack.point.y>p.floor+2.76f &&
+          !p.w.cast(p.in(0,2.646f,2),3.6f).hit,
+          "the hayloft ridge vent needs a clear throat to the high cover and daylight through its ends");
 
     p.clear();p.w.prop(Prop::House,p.center,p.yaw,13);
     Ray side{p.at(3,1.96f,.24f),{-std::cos(p.yaw),0,std::sin(p.yaw)}};
@@ -151,6 +155,24 @@ bool facadeLife(std::ostream& out) {
     Hit dry=p.view(p.down(.70f,4,.24f),4);
     check(attic.material==Mat::Glass && pitched.hit && dry.material==Mat::Concrete && pitched.point.y>dry.point.y+.44f,
           "the inhabited cottage has a recessed dormer; the same sandy plot instead has a low rendered roof");
+
+    // The sloped light in the clipped hip is not glass laid over intact tin.
+    // Remove its middle on a skew parcel and look out from the room below.
+    p.clear();p.w.prop(Prop::House,p.center,p.yaw,721);p.w.freezeSurvey();
+    Ray sky{p.at(.76f,2.69f,.03f),{0,1,0}},beside{p.at(.20f,2.69f,.03f),{0,1,0}};
+    Hit skylight=p.view(sky,1.8f),surround=p.view(beside,1.8f);
+    check(skylight.material==Mat::Glass && skylight.normal.y<-.75f && surround.material==Mat::RoofSheet,
+          "the pitched cottage light must face the attic, framed by a separate opaque slope");
+    if(skylight.material==Mat::Glass) {
+        int cx=int(skylight.cellCenter.x*BrickEdge),cy=int(skylight.cellCenter.y*BrickEdge),cz=int(skylight.cellCenter.z*BrickEdge);
+        for(int z=cz-2;z<=cz+2;++z)for(int x=cx-2;x<=cx+2;++x)for(int y=cy-3;y<=cy+3;++y)
+            if(p.w.get(x,y,z)==Mat::Glass)p.w.set(x,y,z,Mat::Air);
+        Hit old=p.view(sky,1.8f,true);
+        check(!p.view(sky,1.8f).hit && !p.w.cast(sky,1.8f).hit &&
+              old.material==Mat::Glass && std::abs(old.distance-skylight.distance)<.006f &&
+              p.view(beside,1.8f).material==Mat::RoofSheet,
+              "removing a roof light must open the actual slope and spare the roof alongside and in survey");
+    }
 
     p.clear();p.w.freezeSurvey();Stamp s=p.w.stamp(Build::Barracks,p.center,p.yaw,0,false);
     Ray bench=p.down(-1.02f,.84f,1.09f);

@@ -15,7 +15,7 @@ import os
 import struct
 
 import numpy as np
-from common import ROOT,OUT,DOMAINS,KINDS,FACTIONS,JOINTS,STUDIO,catalog
+from common import ROOT,OUT,DOMAINS,KINDS,FACTIONS,JOINTS,STUDIO,catalog,digest_file
 from formats import EDGE,ENTRY,HEADER,RIG,MOUNT,Pages,source_nodes,pack_node,exterior_cue,vec
 from formats_badge import mark_socket
 
@@ -52,7 +52,8 @@ def assembly(row,glb,nodes,layer,geometry,mesh_cache):
     parts=row['parts'];name=row['asset'];names=[m['node'] for m in parts]
     if not 1<=len(parts)<=160 or len(set(names))!=len(parts) or set(names)!=nodes.keys():
         raise ValueError(f'{name}: every active mesh must have exactly one mount; unbound={nodes.keys()-set(names)}, unknown={set(names)-nodes.keys()}')
-    kind=row['kind'];budget=4000 if kind in ('FPV','Recon','Loiter','Rifle','AntiTank') else 18000
+    kind=row['kind']
+    budget=8000 if kind in ('Rifle','AntiTank') else 4000 if kind in ('FPV','Recon','Loiter') else 18000
     frames={};counts=[];joints=[];radii=defaultdict(float);mounts=[];triangles=[];fixed=[];total=0
     for m in parts:
         node=m['node'];joint=m['joint'];group=nodes[node]
@@ -131,11 +132,23 @@ def assembly(row,glb,nodes,layer,geometry,mesh_cache):
 def cook(domains,publish,preview=False):
     rows,credits,inputs=catalog(domains);pages=Pages();geom=Geometry();rigs=[];unique={};mount_count=0
     slots=[65535]*len(KINDS)*len(FACTIONS);assignments=[];groups=defaultdict(list)
-    for row in rows:groups[row['path']].append(row)
-    for path,group in groups.items():
+    # Soldier roles share a uniform and skeleton. A shared drone airframe
+    # instead receives a separate fitted paint chart per operator.
+    for row in rows:
+        if row['domain']=='drones':
+            for faction in row['factions']:
+                groups[row['path'],faction].append({**row,'factions':[faction]})
+        else:groups[row['path'],None].append(row)
+    for (path,_),group in groups.items():
         try:
-            large=any(row['domain']!='drones' for row in group)
-            glb,nodes,layer=source_nodes(path,pages,512 if large else 256);cache={}
+            domain=group[0]['domain']
+            glb,nodes,layer=source_nodes(path,pages,256 if domain=='drones' else 512);cache={}
+            if domain=='ground':
+                from ground_finish import finish
+                finish(group[0],glb,nodes,pages,layer)
+            elif domain in ('aviation','drones'):
+                from air_finish import finish
+                finish(group[0],glb,nodes,pages,layer)
             for row in group:
                 fitted=nodes
                 if row['kind']=='Tank':
@@ -174,8 +187,11 @@ def cook(domains,publish,preview=False):
             for chunk in chunks:file.write(chunk);h.update(chunk)
         return h.hexdigest()
     sha=write_temp('roster.fga',binary())
+    for recipe in ('ground_finish.py','air_finish.py'):
+        path=ROOT/'tools/roster'/recipe
+        inputs[path.relative_to(ROOT).as_posix()]=digest_file(path)
     receipt={'format':'FGR2','sha256':sha,'resources':stats,'recipe':'python -B tools/roster/cook.py',
-             'changes':'Preserved prepared exterior scenes and material charts; packed, quantized and budgeted each articulated node. Kept the painted sides of creases facing out after fitting each rigid part to game proportions. Separated the painted tank roof stations from their turret skins. Fitted faction marking sockets to the exposed cooked vehicle skin. The Russian tank and NATO helicopter use editable Blender workshop exteriors.',
+             'changes':'Fitted and quantized each articulated part; preserved outward-facing creases and separated turret and roof artwork. Fitted faction markings to the exposed skin. New portrait and equipment finishes, weathered vehicle exteriors, and separate operator liveries on shared airframes. These are fictional game depictions, not exact replicas. The Russian tank and NATO helicopter use editable Blender workshop exteriors.',
              'base_atlas':'NATO Tank remains the Goyko studio assembly. See atlas.CREDITS.txt.',
              'assignments':assignments,'credits':credits,'inputs_sha256':inputs}
     lines=['Fieldglass | exterior unit artwork','',receipt['base_atlas'],receipt['changes'],'', 'Playable depictions']

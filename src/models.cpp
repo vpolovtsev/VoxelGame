@@ -747,7 +747,7 @@ void skinLod(RestLibrary& lib,RestKit& kit,const std::vector<MeshVertex>& vertic
         }
       }
       const uint16_t mesh=uint16_t(ranges.size()+lib.ranges.size());lib.ranges.push_back(result);
-      kit.far.push_back({centre,{half,half,half},0,0,0,0x8c8c8c,mesh,F::Cloth});
+      kit.far.push_back({centre,{half,half,half},0,0,0,figure::Whole,mesh,F::Cloth});
     }
 }
 
@@ -819,7 +819,7 @@ void departingMember(const Game& g,const Casualty& c,const MemberPose& member,fl
     const auto& loss=c.loss;
     Frame f(out,{member.pos.x,member.y,member.pos.z},member.yaw,int(c.faction),c.kind);
     const auto mark=teamColor(loss.owner,g.players[loss.owner].team,g.players[0].team);
-    soldier(f,Paint(c.faction,mark,sat(loss.mud)),SoldierCues{c.kind,loss.weapon,loss.radio,loss.mud,loss.firedAt,loss.reloadAt,loss.throwAt},
+    soldier(f,Paint(c.faction,mark,sat(loss.mud)),SoldierCues{c.kind,loss.actor,loss.weapon,loss.radio,loss.mud,loss.firedAt,loss.reloadAt,loss.throwAt},
             loss.member,time,gait::memberOffset(gait::actorOffset(loss.actor),loss.member),c.kind==Kind::AntiTank,member.travelPhase,member.speed,member.cover,&g.world,
             loadAccent(loss.previous.speed,loss.current.speed,member.speed),member.soles.data());
 }
@@ -838,6 +838,15 @@ bool sourceRemnant(const Casualty& c,V3 at,float pitch,float bank,float time,boo
         }
         const auto& parts=unitsPerPixel>.031f&&!kit.far.empty()?kit.far:kit.near;
         for(const auto& p:parts){Part& b=out.emplace_back(p);b.center=f.world(p.center);b.yaw+=f.yaw;}
+        if(afx::infantry(c.kind)){
+            const auto dye=figure::colors(liveries[int(c.faction)],c.seed,c.loss.mud);
+            // Cloth rolls and shoulder wraps are separate fixed-color props.
+            for(size_t i=first;i<out.size();++i)if(out[i].mesh>=uint16_t(S::Count)){
+                const auto channel=out[i].color;
+                out[i].color=dye[channel];
+                if(channel==figure::Portrait)figure::fitHead(out[i]);
+            }
+        }
     }
     incline(f,first,{},pitch,bank);return true;
 }

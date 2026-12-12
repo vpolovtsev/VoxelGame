@@ -79,7 +79,8 @@ struct Intent {
     int value = 0;
     V2 point{};
 };
-// Colors use 0xRRGGBB. Unit geometry is instanced and depth-tested against traced voxels. Local yaw about Y
+// Colors use 0xRRGGBB; fitted portraits carry a wardrobe key in the high byte.
+// Unit geometry is instanced and depth-tested against traced voxels. Local yaw about Y
 // then pitch/roll in model space; yaw=0 faces +Z.
 struct Part {
     V3 center{}, half{};

@@ -32,7 +32,11 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFIELD_HEADLESS_
 cmake --build build --parallel --target FieldglassCheck || exit /b 1
 set "filter=%~2"
 if not defined filter set "filter=."
-ctest --test-dir build --parallel 4 --output-on-failure --no-tests=error -R "%filter%" || exit /b 1
+set /a "workers=NUMBER_OF_PROCESSORS"
+if defined CTEST_PARALLEL_LEVEL set /a "workers=CTEST_PARALLEL_LEVEL"
+if %workers% LSS 1 set "workers=1"
+if %workers% GTR 8 set "workers=8"
+ctest --test-dir build --parallel %workers% --output-on-failure --no-tests=error -R "%filter%" || exit /b 1
 popd
 exit /b 0
 :notools

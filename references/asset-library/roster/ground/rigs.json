@@ -5,7 +5,7 @@
       "China"
     ],
     "asset": "references/asset-library/roster/ground/rigs/type98.glb",
-    "depiction": "T98 Main Battle Tank by Risama; Chinese family stand-in for Type 99A, not the A variant.",
+    "depiction": "Risama’s T98 exterior with faded olive paint, a rear travel trunk and a strapped bedroll. Chinese family stand-in, not a Type 99A reconstruction.",
     "credit": "type98",
     "additionalCredits": [],
     "parts": [
@@ -439,7 +439,7 @@
       "Russia"
     ],
     "asset": "references/asset-library/roster/ground/rigs/t90.glb",
-    "depiction": "Authored T-90 family exterior, not a verified T-90A subvariant.",
+    "depiction": "T-90 family workshop exterior with aged enamel and paired rear luggage. Not a verified T-90A subvariant.",
     "credit": "t90",
     "additionalCredits": [],
     "parts": [
@@ -758,7 +758,7 @@
       "Iran"
     ],
     "asset": "references/asset-library/roster/ground/rigs/t72.glb",
-    "depiction": "T-72 family exterior with a muted olive-sand finish over its original shaded maps. Family proxy for Karrar, not a Karrar model.",
+    "depiction": "T-72 family exterior with weathered sandstone paint, ribbed travel cases and linen. Family proxy for Karrar, not a Karrar model.",
     "credit": "t72",
     "additionalCredits": [],
     "parts": [
@@ -1077,7 +1077,7 @@
       "NATO"
     ],
     "asset": "references/asset-library/roster/ground/rigs/lys.glb",
-    "depiction": "Belgian Lys memorial tracked howitzer scan; tracked box-turret class proxy for M109, variant unverified. Restored rolling gear from the T-90 art.",
+    "depiction": "Belgian Lys memorial scan with blue-grey paint, hard panniers and a single tan roll. M109 class proxy, variant unverified. Repainted rolling gear from the T-90 art.",
     "credit": "lys",
     "additionalCredits": [
       "t90"
@@ -1403,7 +1403,7 @@
       "Iran"
     ],
     "asset": "references/asset-library/roster/ground/rigs/lys-ochre.glb",
-    "depiction": "Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art.",
+    "depiction": "Belgian Lys memorial scan with sun-faded ochre paint, long canvas side bundles and mixed front luggage. Raad-2 class proxy, not an Iranian scan. Repainted rolling gear from the T-90 art.",
     "credit": "lys",
     "additionalCredits": [
       "t90"
@@ -1729,7 +1729,7 @@
       "Russia"
     ],
     "asset": "references/asset-library/roster/ground/rigs/msta.glb",
-    "depiction": "2S19 Msta-S exterior.",
+    "depiction": "2S19 Msta-S exterior with muted earth mottling, twin russet bedrolls and brass-edged trim. Fictional Fieldglass finish.",
     "credit": "msta",
     "additionalCredits": [],
     "parts": [
@@ -2048,7 +2048,7 @@
       "China"
     ],
     "asset": "references/asset-library/roster/ground/rigs/msta-olive.glb",
-    "depiction": "2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model.",
+    "depiction": "2S19 Msta-S exterior with jade-green paint, paired ivory-striped travel trunks and a crosswise rear roll. Class proxy for PLZ-05, not a Chinese vehicle model.",
     "credit": "msta",
     "additionalCredits": [],
     "parts": [
@@ -2367,7 +2367,7 @@
       "NATO"
     ],
     "asset": "references/asset-library/roster/ground/rigs/humvee-signal.glb",
-    "depiction": "Humvee-family light truck carrying a separate licensed dish; fictional NATO signal-carrier fit.",
+    "depiction": "Humvee-family light truck in dusty sand with smoked glazing, door steps and a sloping luggage rack. Fictional NATO signal carrier with a separately licensed dish.",
     "credit": "humvee",
     "additionalCredits": [
       "dish"
@@ -2439,7 +2439,7 @@
       "China"
     ],
     "asset": "references/asset-library/roster/ground/rigs/komodo-signal.glb",
-    "depiction": "Pindad Komodo 4×4 command vehicle and separate licensed dish; Indonesian wheeled-carrier class proxy, not a PLA variant.",
+    "depiction": "Pindad Komodo 4×4 in muted green with a two-piece bonnet finish, roof luggage and smoked glass. Indonesian class proxy with a separately licensed dish, not a PLA variant.",
     "credit": "komodo",
     "additionalCredits": [
       "dish"
@@ -2511,7 +2511,7 @@
       "Russia"
     ],
     "asset": "references/asset-library/roster/ground/rigs/ural-signal.glb",
-    "depiction": "Ural-4320-31 6×6 truck and separate licensed dish; fictional Russian signal-carrier fit.",
+    "depiction": "Ural-4320-31 6×6 with sage enamel, strapped canvas and a bedroll above the cab. Fictional Russian signal carrier with a separately licensed dish.",
     "credit": "ural",
     "additionalCredits": [
       "dish"
@@ -2603,7 +2603,7 @@
       "Iran"
     ],
     "asset": "references/asset-library/roster/ground/rigs/gaz-signal.glb",
-    "depiction": "GAZ-66 4×4 cab-over truck and separate licensed dish; vehicle-class proxy, not an Iranian equipment variant.",
+    "depiction": "GAZ-66 4×4 cab-over with warm canvas, cool glazing and a chestnut roof trunk. Class proxy with a separately licensed dish, not an Iranian equipment variant.",
     "credit": "gaz",
     "additionalCredits": [
       "dish"

@@ -44,8 +44,33 @@ V3 chain(Bones& b,int a,int middle,int end,V3 start,V3 goal,V3 pole){
     return goal;
 }
 constexpr Ink neutral=0x8c8c8c;
-void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,const RigidPose& pack,float mud,bool carried,bool fallen){
-    const Ink dust=blend(neutral,0xcb975e,sat(mud)),webbing=blend(neutral,p.l.shadow,.31f);
+enum Dye : Ink { Jacket, Trousers, Boots, Portrait, Pack, Whole, Plain, DyeCount };
+using Uniform=std::array<Ink,DyeCount>;
+Uniform colors(const Livery& l,uint32_t wearer,float mud){
+    // Dye lots, sun-faded jackets, and different levels of wear on the
+    // lower half. The imported chart supplies the pattern and seams.
+    constexpr Ink cloth[]={0x71756c,0x9d9584,0x908e85,0xaba58f,0x82857c,0x686d64,0x878e87,neutral};
+    // The helmet, straps and face share one chart and one rigid head.
+    constexpr Ink portrait[]={0x91877d,0x95918d,0x807b73,0x928881,0x908579,0x8f8581,0x817c76,neutral};
+    // Keep a stable cover, stubble and lens coating through a handover.
+    // Low two bits cycle through four covers before a fifth member repeats.
+    const Ink style=0x80u|(wearer&3u)|((wearer>>17)&0x3cu)|((wearer<<4)&0x40u);
+    const Ink face=portrait[(wearer>>8)&7]|(style<<24);
+    const Ink coat=cloth[(wearer>>12)&7],trouser=cloth[(wearer>>15)&7];
+    const Ink dust=blend(trouser,0xcb975e,sat(mud)),webbing=blend(cloth[(wearer>>4)&7],l.shadow,.31f);
+    // The distant resting skin batches all the garments into one draw.
+    const Ink whole=blend(blend(coat,webbing,.26f),blend(trouser,dust,.55f),.41f);
+    return {coat,trouser,dust,face,webbing,whole,neutral};
+}
+void fitHead(Part& head){
+    // Different cap fits; retain the neck pivot, vertical clearance and
+    // chart proportions. The shadow caster uses these same dimensions.
+    constexpr V2 fit[]={{.97f,1.01f},{1.05f,1.03f},{.99f,.98f},{1.02f,1.01f}};
+    const auto size=fit[(head.color>>24)&3];
+    head.half.x*=size.x;head.half.z*=size.z;
+}
+void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,const RigidPose& pack,
+            const Uniform& dye,bool carried,bool fallen){
     for(const auto& m:rig.mounts){
         if(m.joint==J::Gear&&!carried)continue;
         F finish=m.joint==J::Foot?F::Rubber:m.joint==J::Gear?F::Metal:F::Cloth;
@@ -56,13 +81,15 @@ void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,co
             // Keep its top and inner face seated on the two shoulder tapes.
             const V3 fill{.008f,.018f,.022f};
             const V3 centre=m.center-V3{0,.5f*fill.y,.5f*fill.z};
-            pack.put(f,m.mesh,centre,m.size+fill,webbing,finish);
+            pack.put(f,m.mesh,centre,m.size+fill,dye[Pack],finish);
             const V3 flap=m.center+V3{0,.5f*m.size.y-.014f,-.42f*m.size.z};
             if(p.index==2)pack.put(f,uint16_t(S::Bedroll),flap,{.159f,.042f,.051f},p.l.shadow,F::Cloth);
             if(p.index==3)pack.put(f,uint16_t(S::Jerkin),flap,{.137f,.041f,.063f},p.l.cloth,F::Cloth);
         }else{
-            const Ink tint=m.joint==J::Foot||m.joint==J::Shin?dust:neutral;
+            const Ink tint=dye[m.joint==J::Foot||m.joint==J::Shin?Boots:m.joint==J::Gear?Plain:
+                               m.joint==J::Head?Portrait:m.joint==J::Thigh||m.joint==J::Pelvis?Trousers:Jacket];
             b.pose[index(m)].put(f,m.mesh,m.center,m.size,tint,finish);
+            if(!fallen&&m.joint==J::Head)fitHead(f.out.back());
         }
     }
     if(!fallen){
@@ -75,25 +102,11 @@ void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,co
     }
 }
 struct Contact {V3 ankle; RigidPose orientation; float level;};
-// Sagittal lower hulls of the indexed foot_neg / foot_pos in roster.fga,
-// shared by all four outfits. Use the cooked triangles, not the denser
-// GLB: the cooker removes points on both the heel and the turned-up toe.
-// Y,Z in rest space; run accumulates edge lengths from the flat print.
-struct Tread {float y,z,run;};
-constexpr Tread leftSole[]={
-    {.0038646f,-.0477080f,-.0479531f},{.0010873f,-.0318328f,-.0318368f},
-    {.0004633f, .0177383f, .0177383f},{.0004633f, .0199602f, .0199602f},
-    {.0016664f, .0296165f, .0296911f},{.0039932f, .0445841f, .0448386f},
-    {.0101615f, .0571334f, .0588218f}
-};
-constexpr Tread rightSole[]={
-    {.0038648f,-.0476653f,-.0479864f},{.0000276f,-.0248940f,-.0248940f},
-    {.0004633f, .0198730f, .0198751f},{.0016670f, .0298010f, .0298758f},
-    {.0039926f, .0445112f, .0447687f},{.0101615f, .0570923f, .0587809f}
-};
-template<size_t N>const Tread& contactEdge(const Tread (&sole)[N],const RigidPose& r){
+// Increasing heel-to-toe slopes make the first non-descending edge
+// the support transition for this pitch.
+const RosterSole::Point& contactEdge(const std::vector<RosterSole::Point>& sole,const RigidPose& r){
     size_t i=0;
-    while(i+1<N&&(sole[i+1].y-sole[i].y)*r.y.y+(sole[i+1].z-sole[i].z)*r.z.y<0)++i;
+    while(i+1<sole.size()&&(sole[i+1].y-sole[i].y)*r.y.y+(sole[i+1].z-sole[i].z)*r.z.y<0)++i;
     return sole[i];
 }
 Contact footSupport(const Frame& f,const World* w,const RosterMount& m,Foot step){
@@ -122,15 +135,15 @@ Contact footSupport(const Frame& f,const World* w,const RosterMount& m,Foot step
             ground=std::max({lh-a*left-d*heel,rh-a*right-d*heel,lt-a*left-d*toe,rt-a*right-d*toe});
         }
     }
-    const float flat=m.pivot.y-(m.center.y-.5f*m.size.y);
+    const V3 centre=m.center-m.pivot;
+    const float flat=-centre.y-m.sole->bottom;
     p.y=ground+step.lift+flat*(grade.y.y-a*grade.y.x-d*grade.y.z);
     if(!step.pitch)return {p,grade,ground};
-    // The box is useful for walls, not for rolling: its bottom corners
-    // are air under the curved toe and heel of the actual leather.
+    // Roll around the indexed leather, not the empty corners of its box.
     const auto r=tilt(step.pitch);
-    const auto& edge=m.side<0?contactEdge(leftSole,r):contactEdge(rightSole,r);
-    const V3 rolled=r.dir({0,edge.y-m.pivot.y,edge.z-m.pivot.z});
-    p=p+grade.dir({0,-rolled.y-flat,edge.run-m.pivot.z-rolled.z});
+    const auto& edge=contactEdge(m.sole->hull,r);
+    const V3 rolled=r.dir({0,centre.y+edge.y,centre.z+edge.z});
+    p=p+grade.dir({0,-rolled.y-flat,centre.z+edge.run-rolled.z});
     return {p,grade.then(r),ground};
 }
 // Check the projected *posed* leather, not only the support at its corners.
@@ -390,7 +403,7 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
         if(k&&now>=u.throwAt&&now<u.throwAt+.50f)
             f.put(S::Pod,wrist+palm,{.028f,.039f,.030f},p.l.panel,F::Paint);
     }
-    outfit(f,p,rig,b,pack,u.mud,!loaded,false);
+    outfit(f,p,rig,b,pack,colors(p.l,cueSeed(u.actor,i+1),u.mud),!loaded,false);
     auto attachment=[&](S sh,V3 delta,V3 size,Ink ink,F finish){carry.put(f,uint16_t(sh),b.at(Carry)+delta,size,ink,finish);};
     if(loaded){
         attachment(S::Tube,{.006f,.028f,.022f},{.069f,.069f,.283f},p.l.shadow,F::Paint);
@@ -436,7 +449,10 @@ void fallen(const Frame& f,const Paint& p,const RosterRig& rig,const Casualty& c
     for(const auto& m:rig.mounts)if(m.joint!=J::Gear){const auto& r=b.pose[index(m)];float y=r.point(m.center).y;
         floor=std::min(floor,y-.5f*(std::abs(r.x.y)*m.size.x+std::abs(r.y.y)*m.size.y+std::abs(r.z.y)*m.size.z));}
     for(auto& pose:b.pose)pose.t.y-=floor;
-    outfit(f,p,rig,b,b.pose[Chest],0,false,true);
+    // This pose is baked once for each side and outfit. On imported pieces
+    // store garment channels instead of one particular person's pigments.
+    constexpr Uniform channels={Jacket,Trousers,Boots,Portrait,Pack,Whole,Plain};
+    outfit(f,p,rig,b,b.pose[Chest],channels,false,true);
 }
 } // namespace figure
 

@@ -1,11 +1,14 @@
 """Review the played skirmish and matched street, terrain and weather studies. No network dependencies."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import html
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from threading import Lock
 from urllib.parse import quote
 
 from PIL import Image, ImageDraw, ImageFont
@@ -25,24 +28,41 @@ def encoder():
     return shutil.which('ffmpeg') or next((ROOT / '.cache/audio-tools/imageio_ffmpeg/binaries').glob('ffmpeg*.exe'))
 
 
-def films(out, selected):
+def films(out, selected, jobs):
     # Lossless captures are temporary; only the actual backbuffer is encoded,
     # with the native test clock and no cross-fades, interpolation or retiming.
     enc = encoder()
-    for check, setting, filename, _, _ in MOVIES:
-        if selected and check not in selected:
-            continue
+    clips = [clip for clip in MOVIES if not selected or clip[0] in selected]
+    # Each process owns its D3D window, clock, environment and output folder.
+    # Keep the GPU fed while other workers load their maps or encode on CPU.
+    workers = min(jobs, len(clips))
+    threads = max(1, min(12, (os.cpu_count() or 1) // workers))
+    # Both player recordings hold keys across frames. Activating another
+    # window clears those keys; offscreen cameras and encoders don't.
+    foreground = Lock()
+    clips.sort(key=lambda clip: clip[0] == 'field-contact')
+
+    def record(clip):
+        check, setting, filename, _, _ = clip
+        window = foreground if check in ('fieldwalk', 'field-contact') else nullcontext()
         with tempfile.TemporaryDirectory(dir=out, prefix=check + '-frames-') as working:
             env = dict(os.environ, TEMP=working, TMP=working, **{setting: working})
-            result = subprocess.run([str(ROOT/'build/bin/FieldglassCheck.exe'), check, str(out)], env=env,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            with window:
+                print('Recording', check, flush=True)
+                result = subprocess.run([str(ROOT/'build/bin/FieldglassCheck.exe'), check, str(out)], env=env,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             (out / (check + '.txt')).write_bytes(result.stdout)
             print(result.stdout.decode('utf-8', errors='replace'), end='', flush=True)
             result.check_returncode()
             subprocess.run([str(enc), '-v', 'error', '-y', '-framerate', '24', '-start_number', '0',
-                            '-i', str(Path(working)/'%04d.bmp'), '-c:v', 'libx264', '-crf', '17',
+                            '-i', str(Path(working)/'%04d.bmp'), '-c:v', 'libx264', '-threads', str(threads), '-crf', '17',
                             '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
                             str(out/(filename+'.mp4'))], env=env, check=True)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        # Propagate failures after the per-clip diagnostic log is closed.
+        for capture in [pool.submit(record, clip) for clip in clips]:
+            capture.result()
 
 
 def gallery(out):
@@ -139,7 +159,10 @@ if __name__ == '__main__':
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('action', choices=('films','gallery'))
     ap.add_argument('output',nargs='?',type=Path,default=ROOT/'captures/habitat')
     ap.add_argument('--clip',choices=[m[0] for m in MOVIES],action='append',help='Render only this native film; repeatable.')
+    ap.add_argument('--jobs', type=int, choices=range(1, len(MOVIES)+1),
+                    default=min(3, max(1, (os.cpu_count() or 1)//4)),
+                    help='Concurrent recording and encoding jobs. Use 1 for isolated captures.')
     args=ap.parse_args()
     out=args.output.resolve();out.relative_to(ROOT/'captures');out.mkdir(parents=True,exist_ok=True)
-    if args.action=='films': films(out,args.clip)
+    if args.action=='films': films(out,args.clip,args.jobs)
     else: gallery(out)

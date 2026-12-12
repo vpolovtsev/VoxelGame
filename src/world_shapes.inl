@@ -28,6 +28,14 @@ struct Painter {
     Frame f;
     float floor;
     uint8_t yawCode;
+    // An address-stable palette: physical finishes don't change with the
+    // building's owner, the camera, or the order in which lifts were poured.
+    uint8_t palette=0;
+    bool storefront=false;
+    void dress(bool shop=false){
+        palette=uint8_t(16+(mix(uint32_t(cell(f.c.x))*1597334677u^uint32_t(cell(f.c.z))*3812015801u)&15u));
+        storefront=shop;
+    }
     // Each installed course owns a disjoint half-open local-space region.
     // Rectangular masonry and timber can be cut exactly on their assembly
     // joints. Compound roof skins and hardware are lifted as complete pieces.
@@ -66,6 +74,7 @@ struct Painter {
         });
     }
     void box(float x0,float y0,float z0,float x1,float y1,float z1,Mat m,Ink ink=Ink::None) {
+        const float l=x0,r=x1,b=y0,t=y1;
         if(section){
             x0=std::max(x0,left);x1=std::min(x1,right);
             if(x0>=x1||y0>=top||y1<=bottom)return;
@@ -80,7 +89,22 @@ struct Painter {
             if(m!=Mat::Air)recordColumn(x,z);
             for(int y=lo;y<hi;++y)w.set(x,y,z,m);
         });
-        boxHull(x0,y0,z0,x1,y1,z1,m,ink);
+        if(m==Mat::Glass && palette && ink==Ink::None && std::max(r-l,z1-z0)>.24f && t-b>.2f) {
+            // A lift splits at the centre of the plot and on horizontal
+            // courses. Keep the *original* window frame across those seams.
+            // Kind 0 (box) has 24 free fractional bits: X trim + side, then
+            // omitted lower and upper margins, all in 1/128 map units.
+            bool side=z1-z0>r-l;
+            auto margin=[](float a){return unsigned(std::lround(a*128));};
+            unsigned end=side?0u:(x0>l?std::min(127u,margin(x0-l)):r>x1?128u+std::min(127u,margin(r-x1)):0u);
+            unsigned trim=end|(std::min(255u,margin(y0-b))<<8)|(std::min(255u,margin(t-y1))<<16);
+            // Hash the unsliced bay. Reconstructing an address on the GPU
+            // from rounded trim can select two rooms inside the same pane.
+            const unsigned room=mix(uint32_t(cell(l+r))*1597334677u ^ uint32_t(cell(b+t))*3812015801u ^
+                                    uint32_t(cell(z0+z1))*2798796415u ^ palette)&15u;
+            const uint8_t stock=uint8_t(128u|((palette&6u)<<4)|(side?16u:0u)|room);
+            boxHull(x0,y0,z0,x1,y1,z1,m,ink,stock,trim/16777216.f);
+        }else boxHull(x0,y0,z0,x1,y1,z1,m,ink);
     }
     void ellipse(V3 p,V3 r,Mat m,Ink ink=Ink::None) {
         volume(p-r,p+r,[=](float x,float y,float z){
@@ -111,6 +135,8 @@ void World::prop(Prop k,V2 center,float yaw,uint32_t seed){
     bool orient=k!=Prop::Pine && k!=Prop::Broadleaf && k!=Prop::Cactus && k!=Prop::Scrub && k!=Prop::Stump &&
                 k!=Prop::Boulder && k!=Prop::Hedge && k!=Prop::Heath && k!=Prop::Saltbush;
     Painter p(*this,center,yaw,orient);Dice rng{seed};float s=.87f+.13f*rng.next();
+    if(k==Prop::House || k==Prop::Shop || k==Prop::Apartment || k==Prop::Shed || k==Prop::PayloadHall)
+        p.dress(k==Prop::Shop);
     switch(k){
     case Prop::Pine:       pine(p,rng,s);break;
     case Prop::Broadleaf:  broadleaf(p,rng,s);break;
@@ -142,6 +168,7 @@ namespace {
 constexpr int lastLift=9;
 bool kit(Build k){return k==Build::Mine||k==Build::Wire||k==Build::TankTrap;}
 void paintFacility(Painter& p,Build k,V2 h,int owner){
+ if(k==Build::HQ||k==Build::Barracks||k==Build::MotorPool||k==Build::Airfield||k==Build::Bunker)p.dress();
  float x=h.x,z=h.z;constexpr Mat marks[]={Mat::MarkBlue,Mat::MarkRed,Mat::MarkGold,Mat::MarkGreen};Mat mark=marks[uint32_t(owner)%4],steel=Mat::Steel,wall=Mat::Concrete;
  if(k==Build::HQ)commandHouse(p,x,z,mark);
  else if(k==Build::Barracks)barracks(p,x,z,mark);

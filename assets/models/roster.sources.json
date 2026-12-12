@@ -1,163 +1,163 @@
 {
   "format": "FGR2",
-  "sha256": "831e6bb03ee3e66fa39b130d8e311e442842083a51bef4007a9d4665ffc4d9cc",
+  "sha256": "bd98d7877687b0fa5e09baf6b2f14fa708cc14cf5841add1e471ad537213c4c2",
   "resources": {
-    "rigs": 28,
-    "mounts": 352,
-    "ranges": 323,
-    "vertices": 313497,
-    "indices": 693462,
-    "material_pages": 24,
-    "bytes": 56769240
+    "rigs": 35,
+    "mounts": 377,
+    "ranges": 348,
+    "vertices": 355848,
+    "indices": 782388,
+    "material_pages": 26,
+    "bytes": 61822040
   },
   "recipe": "python -B tools/roster/cook.py",
-  "changes": "Preserved prepared exterior scenes and material charts; packed, quantized and budgeted each articulated node. Kept the painted sides of creases facing out after fitting each rigid part to game proportions. Separated the painted tank roof stations from their turret skins. Fitted faction marking sockets to the exposed cooked vehicle skin. The Russian tank and NATO helicopter use editable Blender workshop exteriors.",
+  "changes": "Fitted and quantized each articulated part; preserved outward-facing creases and separated turret and roof artwork. Fitted faction markings to the exposed skin. New portrait and equipment finishes, weathered vehicle exteriors, and separate operator liveries on shared airframes. These are fictional game depictions, not exact replicas. The Russian tank and NATO helicopter use editable Blender workshop exteriors.",
   "base_atlas": "NATO Tank remains the Goyko studio assembly. See atlas.CREDITS.txt.",
   "assignments": [
     {
       "kind": "Rifle",
       "faction": "NATO",
-      "depiction": "NATO rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "NATO rifle team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/nato-field.glb",
-      "rig": 24,
+      "rig": 31,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "Rifle",
       "faction": "China",
-      "depiction": "China rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "China rifle team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/china-field.glb",
-      "rig": 25,
+      "rig": 32,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "Rifle",
       "faction": "Russia",
-      "depiction": "Russia rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "Russia rifle team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/russia-field.glb",
-      "rig": 26,
+      "rig": 33,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "Rifle",
       "faction": "Iran",
-      "depiction": "Iran rifle team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "Iran rifle team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/iran-field.glb",
-      "rig": 27,
+      "rig": 34,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "AntiTank",
       "faction": "NATO",
-      "depiction": "NATO support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "NATO support team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/nato-field.glb",
-      "rig": 24,
+      "rig": 31,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "AntiTank",
       "faction": "China",
-      "depiction": "China support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "China support team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/china-field.glb",
-      "rig": 25,
+      "rig": 32,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "AntiTank",
       "faction": "Russia",
-      "depiction": "Russia support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "Russia support team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/russia-field.glb",
-      "rig": 26,
+      "rig": 33,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "AntiTank",
       "faction": "Iran",
-      "depiction": "Iran support team: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.",
+      "depiction": "Iran support team: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.",
       "credits": [
         "infantry/britdawgmasterfunk-rts-mercenaries-1",
         "infantry/liam3d-rucksack"
       ],
       "asset": "references/asset-library/roster/infantry/iran-field.glb",
-      "rig": 27,
+      "rig": 34,
       "parts": 17,
-      "rest_triangles": 3992
+      "rest_triangles": 7991
     },
     {
       "kind": "Tank",
       "faction": "China",
-      "depiction": "T98 Main Battle Tank by Risama; Chinese family stand-in for Type 99A, not the A variant.",
+      "depiction": "Risama’s T98 exterior with faded olive paint, a rear travel trunk and a strapped bedroll. Chinese family stand-in, not a Type 99A reconstruction.",
       "credits": [
         "ground/type98"
       ],
       "asset": "references/asset-library/roster/ground/rigs/type98.glb",
       "rig": 0,
       "parts": 41,
-      "rest_triangles": 16786
+      "rest_triangles": 17306
     },
     {
       "kind": "Tank",
       "faction": "Russia",
-      "depiction": "Authored T-90 family exterior, not a verified T-90A subvariant.",
+      "depiction": "T-90 family workshop exterior with aged enamel and paired rear luggage. Not a verified T-90A subvariant.",
       "credits": [
         "ground/t90"
       ],
       "asset": "references/asset-library/roster/ground/rigs/workshop/t90.glb",
       "rig": 1,
       "parts": 30,
-      "rest_triangles": 16393
+      "rest_triangles": 16817
     },
     {
       "kind": "Tank",
       "faction": "Iran",
-      "depiction": "T-72 family exterior with a muted olive-sand finish over its original shaded maps. Family proxy for Karrar, not a Karrar model.",
+      "depiction": "T-72 family exterior with weathered sandstone paint, ribbed travel cases and linen. Family proxy for Karrar, not a Karrar model.",
       "credits": [
         "ground/t72"
       ],
       "asset": "references/asset-library/roster/ground/rigs/t72.glb",
       "rig": 2,
       "parts": 30,
-      "rest_triangles": 14993
+      "rest_triangles": 16049
     },
     {
       "kind": "Artillery",
       "faction": "NATO",
-      "depiction": "Belgian Lys memorial tracked howitzer scan; tracked box-turret class proxy for M109, variant unverified. Restored rolling gear from the T-90 art.",
+      "depiction": "Belgian Lys memorial scan with blue-grey paint, hard panniers and a single tan roll. M109 class proxy, variant unverified. Repainted rolling gear from the T-90 art.",
       "credits": [
         "ground/lys",
         "ground/t90"
@@ -165,36 +165,36 @@
       "asset": "references/asset-library/roster/ground/rigs/lys.glb",
       "rig": 3,
       "parts": 29,
-      "rest_triangles": 14993
+      "rest_triangles": 15981
     },
     {
       "kind": "Artillery",
       "faction": "China",
-      "depiction": "2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model.",
+      "depiction": "2S19 Msta-S exterior with jade-green paint, paired ivory-striped travel trunks and a crosswise rear roll. Class proxy for PLZ-05, not a Chinese vehicle model.",
       "credits": [
         "ground/msta"
       ],
       "asset": "references/asset-library/roster/ground/rigs/msta-olive.glb",
       "rig": 6,
       "parts": 28,
-      "rest_triangles": 6409
+      "rest_triangles": 7173
     },
     {
       "kind": "Artillery",
       "faction": "Russia",
-      "depiction": "2S19 Msta-S exterior.",
+      "depiction": "2S19 Msta-S exterior with muted earth mottling, twin russet bedrolls and brass-edged trim. Fictional Fieldglass finish.",
       "credits": [
         "ground/msta"
       ],
       "asset": "references/asset-library/roster/ground/rigs/msta.glb",
       "rig": 5,
       "parts": 28,
-      "rest_triangles": 6409
+      "rest_triangles": 7009
     },
     {
       "kind": "Artillery",
       "faction": "Iran",
-      "depiction": "Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art.",
+      "depiction": "Belgian Lys memorial scan with sun-faded ochre paint, long canvas side bundles and mixed front luggage. Raad-2 class proxy, not an Iranian scan. Repainted rolling gear from the T-90 art.",
       "credits": [
         "ground/lys",
         "ground/t90"
@@ -202,12 +202,12 @@
       "asset": "references/asset-library/roster/ground/rigs/lys-ochre.glb",
       "rig": 4,
       "parts": 29,
-      "rest_triangles": 14993
+      "rest_triangles": 16017
     },
     {
       "kind": "Recon",
       "faction": "NATO",
-      "depiction": "Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.",
+      "depiction": "Shivansh Singh's twin-boom artwork with its black wing bands, a sculpted cover and weathered double cuffs (NATO) or clay chevrons (Iran). Fictional survey editions, not national airframes.",
       "credits": [
         "drones/twinboom"
       ],
@@ -219,132 +219,132 @@
     {
       "kind": "Recon",
       "faction": "China",
-      "depiction": "Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.",
+      "depiction": "Amadaraju's civilian wildfire survey glider with a jade wedge and narrow crest (China) or frost panels and a raised saddle (Russia). Fictional V-tail editions; the source depicts no exposed propeller.",
       "credits": [
         "drones/wildfire"
       ],
       "asset": "references/asset-library/roster/drones/scout-vtail.glb",
-      "rig": 20,
+      "rig": 21,
       "parts": 1,
       "rest_triangles": 2280
     },
     {
       "kind": "Recon",
       "faction": "Russia",
-      "depiction": "Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.",
+      "depiction": "Amadaraju's civilian wildfire survey glider with a jade wedge and narrow crest (China) or frost panels and a raised saddle (Russia). Fictional V-tail editions; the source depicts no exposed propeller.",
       "credits": [
         "drones/wildfire"
       ],
       "asset": "references/asset-library/roster/drones/scout-vtail.glb",
-      "rig": 20,
+      "rig": 22,
       "parts": 1,
       "rest_triangles": 2280
     },
     {
       "kind": "Recon",
       "faction": "Iran",
-      "depiction": "Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.",
+      "depiction": "Shivansh Singh's twin-boom artwork with its black wing bands, a sculpted cover and weathered double cuffs (NATO) or clay chevrons (Iran). Fictional survey editions, not national airframes.",
       "credits": [
         "drones/twinboom"
       ],
       "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
-      "rig": 19,
+      "rig": 20,
       "parts": 2,
       "rest_triangles": 1092
     },
     {
       "kind": "Loiter",
       "faction": "NATO",
-      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded cover and worn double cuffs (NATO), jade wedges (China), frost panels (Russia) or clay chevrons (Iran). Fictional paint editions, not replicas.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
-      "rig": 21,
+      "rig": 23,
       "parts": 4,
       "rest_triangles": 640
     },
     {
       "kind": "Loiter",
       "faction": "China",
-      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded cover and worn double cuffs (NATO), jade wedges (China), frost panels (Russia) or clay chevrons (Iran). Fictional paint editions, not replicas.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
-      "rig": 21,
+      "rig": 24,
       "parts": 4,
       "rest_triangles": 640
     },
     {
       "kind": "Loiter",
       "faction": "Russia",
-      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded cover and worn double cuffs (NATO), jade wedges (China), frost panels (Russia) or clay chevrons (Iran). Fictional paint editions, not replicas.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
-      "rig": 21,
+      "rig": 25,
       "parts": 4,
       "rest_triangles": 640
     },
     {
       "kind": "Loiter",
       "faction": "Iran",
-      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded cover and worn double cuffs (NATO), jade wedges (China), frost panels (Russia) or clay chevrons (Iran). Fictional paint editions, not replicas.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
-      "rig": 21,
+      "rig": 26,
       "parts": 4,
       "rest_triangles": 640
     },
     {
       "kind": "FPV",
       "faction": "NATO",
-      "depiction": "Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model.",
+      "depiction": "Pedro B. Goulart's civilian quad with worn webbing, inset enamel and a stepped blue-grey cover (NATO) or high shale-blue saddle (Russia). Fictional racing editions.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-violet.glb",
-      "rig": 22,
+      "rig": 27,
       "parts": 5,
       "rest_triangles": 3636
     },
     {
       "kind": "FPV",
       "faction": "China",
-      "depiction": "Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model.",
+      "depiction": "Pedro B. Goulart's civilian quad with worn webbing, inset enamel and a narrow jade crest (China) or arched sandstone cover (Iran). Fictional racing editions.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-ember.glb",
-      "rig": 23,
+      "rig": 29,
       "parts": 5,
       "rest_triangles": 3636
     },
     {
       "kind": "FPV",
       "faction": "Russia",
-      "depiction": "Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model.",
+      "depiction": "Pedro B. Goulart's civilian quad with worn webbing, inset enamel and a stepped blue-grey cover (NATO) or high shale-blue saddle (Russia). Fictional racing editions.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-violet.glb",
-      "rig": 22,
+      "rig": 28,
       "parts": 5,
       "rest_triangles": 3636
     },
     {
       "kind": "FPV",
       "faction": "Iran",
-      "depiction": "Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model.",
+      "depiction": "Pedro B. Goulart's civilian quad with worn webbing, inset enamel and a narrow jade crest (China) or arched sandstone cover (Iran). Fictional racing editions.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-ember.glb",
-      "rig": 23,
+      "rig": 30,
       "parts": 5,
       "rest_triangles": 3636
     },
@@ -387,14 +387,14 @@
     {
       "kind": "Plane",
       "faction": "Iran",
-      "depiction": "F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained.",
+      "depiction": "F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth and rust finish, raised canopy frames and a 56 stencil; downturned tailplanes retained.",
       "credits": [
         "aviation/aviation-phantom"
       ],
       "asset": "references/asset-library/roster/aviation/phantom.glb",
       "rig": 14,
       "parts": 3,
-      "rest_triangles": 6408
+      "rest_triangles": 7416
     },
     {
       "kind": "Heli",
@@ -411,14 +411,14 @@
     {
       "kind": "Heli",
       "faction": "China",
-      "depiction": "Z-10 slot: EC665 Tiger tandem-attack-helicopter class proxy, not a Chinese Z-10. Artist’s hand-painted camouflage and four-blade rotor.",
+      "depiction": "Z-10 slot: EC665 Tiger class proxy, not a Chinese Z-10. Fictional jade and mist repaint of the artist’s pattern with raised cabin trim, smoked glass and a 38 stencil. Original four-blade rotor.",
       "credits": [
         "aviation/aviation-tiger"
       ],
       "asset": "references/asset-library/roster/aviation/tiger.glb",
       "rig": 16,
       "parts": 3,
-      "rest_triangles": 8502
+      "rest_triangles": 9366
     },
     {
       "kind": "Heli",
@@ -435,7 +435,7 @@
     {
       "kind": "Heli",
       "faction": "Iran",
-      "depiction": "AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Skids and olive camouflage from the artist.",
+      "depiction": "AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Fictional sun-faded ochre finish with bronze glass over the artist’s olive scheme; original lettering and insignia retained.",
       "credits": [
         "aviation/aviation-cobra"
       ],
@@ -447,7 +447,7 @@
     {
       "kind": "Jammer",
       "faction": "NATO",
-      "depiction": "Humvee-family light truck carrying a separate licensed dish; fictional NATO signal-carrier fit.",
+      "depiction": "Humvee-family light truck in dusty sand with smoked glazing, door steps and a sloping luggage rack. Fictional NATO signal carrier with a separately licensed dish.",
       "credits": [
         "ground/humvee",
         "ground/dish"
@@ -455,12 +455,12 @@
       "asset": "references/asset-library/roster/ground/rigs/humvee-signal.glb",
       "rig": 7,
       "parts": 6,
-      "rest_triangles": 6851
+      "rest_triangles": 7647
     },
     {
       "kind": "Jammer",
       "faction": "China",
-      "depiction": "Pindad Komodo 4×4 command vehicle and separate licensed dish; Indonesian wheeled-carrier class proxy, not a PLA variant.",
+      "depiction": "Pindad Komodo 4×4 in muted green with a two-piece bonnet finish, roof luggage and smoked glass. Indonesian class proxy with a separately licensed dish, not a PLA variant.",
       "credits": [
         "ground/komodo",
         "ground/dish"
@@ -468,12 +468,12 @@
       "asset": "references/asset-library/roster/ground/rigs/komodo-signal.glb",
       "rig": 8,
       "parts": 6,
-      "rest_triangles": 7629
+      "rest_triangles": 8581
     },
     {
       "kind": "Jammer",
       "faction": "Russia",
-      "depiction": "Ural-4320-31 6×6 truck and separate licensed dish; fictional Russian signal-carrier fit.",
+      "depiction": "Ural-4320-31 6×6 with sage enamel, strapped canvas and a bedroll above the cab. Fictional Russian signal carrier with a separately licensed dish.",
       "credits": [
         "ground/ural",
         "ground/dish"
@@ -481,12 +481,12 @@
       "asset": "references/asset-library/roster/ground/rigs/ural-signal.glb",
       "rig": 9,
       "parts": 8,
-      "rest_triangles": 8441
+      "rest_triangles": 9393
     },
     {
       "kind": "Jammer",
       "faction": "Iran",
-      "depiction": "GAZ-66 4×4 cab-over truck and separate licensed dish; vehicle-class proxy, not an Iranian equipment variant.",
+      "depiction": "GAZ-66 4×4 cab-over with warm canvas, cool glazing and a chestnut roof trunk. Class proxy with a separately licensed dish, not an Iranian equipment variant.",
       "credits": [
         "ground/gaz",
         "ground/dish"
@@ -494,7 +494,7 @@
       "asset": "references/asset-library/roster/ground/rigs/gaz-signal.glb",
       "rig": 10,
       "parts": 6,
-      "rest_triangles": 7135
+      "rest_triangles": 7703
     }
   ],
   "credits": {
@@ -784,7 +784,7 @@
       "source": "https://sketchfab.com/3d-models/gaz-66-offroad-truck-1cc3374ed6874124991c8058ec79c3d3",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Detached the four road wheels (not the stowed spare); fitted a separately credited dish to the rear body. Resampled PBR, baked the authored light map and made cab glazing opaque.",
+      "changes": "Detached the four road wheels (not the stowed spare); fitted a separately credited dish to the rear body. Resampled PBR, baked the authored light map and made cab glazing opaque. Recoloured the glazing, cab and sewn canvas; added straps, buckles, a roof rack and luggage.",
       "original": "references/asset-library/roster/ground/originals/gaz.glb",
       "originalAuthor": "Yo.Ri (https://sketchfab.com/grox777)",
       "creditLine": "GAZ-66 Offroad Truck by Yo.Ri (https://sketchfab.com/grox777)",
@@ -811,7 +811,7 @@
       "source": "https://sketchfab.com/3d-models/low-poly-humvee-free-c0e2ddcc4ccf4d49a9303303a6307bcf",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Separated the author's wheels from the body, reduced geometry, resampled the paint and fitted a separately credited roof dish.",
+      "changes": "Separated the author's wheels from the body, reduced geometry, resampled the paint and fitted a separately credited roof dish. Added weathered enamel, wheel paint, smoked panes, handles, steps, rear trim and a luggage rack with a roll and trunk.",
       "original": "references/asset-library/roster/ground/originals/humvee.glb",
       "originalAuthor": "MadTrollStudio (https://sketchfab.com/madtrollstudio)",
       "creditLine": "Low Poly Humvee FREE by MadTrollStudio (https://sketchfab.com/madtrollstudio)",
@@ -838,7 +838,7 @@
       "source": "https://sketchfab.com/3d-models/pindad-komodo-4x4-command-varian-1b33904a4ff64a43ab528d2ec844680f",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Grouped tires, rims and cleats by actual axle, bounded tiled UVs without replacing painted panels, reduced geometry and fitted a separately credited dish.",
+      "changes": "Grouped tires, rims and cleats by actual axle, bounded tiled UVs, reduced geometry and fitted a separately credited dish. Regraded the body, repainted bonnet, wheels and glazing, and added door trim, steps and a loaded roof rack.",
       "original": "references/asset-library/roster/ground/originals/komodo.glb",
       "originalAuthor": "haykal12321 (https://sketchfab.com/haykal12321)",
       "creditLine": "Pindad Komodo 4x4 Command Varian by haykal12321 (https://sketchfab.com/haykal12321)",
@@ -865,7 +865,7 @@
       "source": "https://sketchfab.com/3d-models/howitzer-artillery-tank-3a3fe13e103a490f989e2192b1998d06",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Removed the ground and overgrown/fused lower running gear; separated painted shell, turret and barrel. Closed the hidden deck using sampled paint. Restored wheels and treads from Yantung77's separately credited T 90 tank; ochre tint on the Raad-2 proxy. Resampled color and reduced geometry.",
+      "changes": "Removed the ground and overgrown/fused lower running gear; separated painted shell, turret and barrel. Closed the hidden deck using sampled paint. Restored wheels and treads from Yantung77's separately credited T 90 tank. Resampled color and reduced geometry. Created two fictional editions: blue-grey with travel trunks and worn ochre with tied canvas bundles.",
       "original": "references/asset-library/roster/ground/originals/lys.glb",
       "originalAuthor": "Mathias (https://sketchfab.com/lauwersmathias)",
       "creditLine": "Howitzer Artillery Tank by Mathias (https://sketchfab.com/lauwersmathias)",
@@ -892,7 +892,7 @@
       "source": "https://sketchfab.com/3d-models/2s19-msta-s-low-poly-64f3ecce8fb747b08dc99d24b569f02d",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Removed display plinth and obscuring belt-side decals; separated wheels, tracks, rotating cluster, barrel and aerial. Bounded tiled UVs, resampled painted maps, baked four belt positions per side. Muted olive tint for the PLZ-05 proxy.",
+      "changes": "Removed display plinth and obscuring belt-side decals; separated wheels, tracks, rotating cluster, barrel and aerial. Bounded tiled UVs, resampled painted maps, baked four belt positions per side. Adapted the paint into earth and jade editions with different luggage, canvas and side trim.",
       "original": "references/asset-library/roster/ground/originals/msta.glb",
       "originalAuthor": "lm9241221 (https://sketchfab.com/lm9241221)",
       "creditLine": "2S19 MSTA-S (LOW POLY) by lm9241221 (https://sketchfab.com/lm9241221)",
@@ -919,7 +919,7 @@
       "source": "https://sketchfab.com/3d-models/t-72-44642db0628240a89c205e9a4c1e334b",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Separated shell, turret, gun, wheels, aerial and individual track art; reduced geometry, kept original shading maps and used an olive-sand tint. Baked four same-side belt positions.",
+      "changes": "Separated shell, turret, gun, wheels, aerial and individual track art; reduced geometry and baked four same-side belt positions. Regraded original shaded maps in weathered sandstone, repainted wheel faces, added side trim, travel trunks and a roll.",
       "original": "references/asset-library/roster/ground/originals/t72.glb",
       "originalAuthor": "jorasketch (https://sketchfab.com/jorasketch)",
       "creditLine": "T-72 by jorasketch (https://sketchfab.com/jorasketch)",
@@ -946,7 +946,7 @@
       "source": "https://sketchfab.com/3d-models/t-90-tank-d44b337c669145a0b9df9067fbc6349e",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Reoriented and simplified original rigid exterior pieces, lifted black wheel material to dark rubber, baked four belt phases. Wheels/tracks also fitted to the separately credited Lys memorial adaptation. On the Russian tank edition only: regraded the original camouflage in its authored UVs. Added rotating axle caps and radial stamped-metal paint/normal charts, recessed deck louvers, pressed fender lids and a cinched canvas roll on the moving rear turret shelf.",
+      "changes": "Reoriented and simplified original rigid exterior pieces, lifted black wheel material to dark rubber, baked four belt phases. Wheels/tracks also fitted to the separately credited Lys memorial adaptation; gave those wheels radial hub paint in two colours. Added aged paint and paired rear luggage to the Russian workshop body. On the Russian tank edition only: regraded the original camouflage in its authored UVs. Added rotating axle caps and radial stamped-metal paint/normal charts, recessed deck louvers, pressed fender lids and a cinched canvas roll on the moving rear turret shelf.",
       "original": "references/asset-library/roster/ground/originals/t90.glb",
       "originalAuthor": "Yantung77 (https://sketchfab.com/Yantung77)",
       "creditLine": "T 90 tank by Yantung77 (https://sketchfab.com/Yantung77)",
@@ -973,7 +973,7 @@
       "source": "https://sketchfab.com/3d-models/t98-main-battle-tank-d75cdec1a34b417fadbb72656664b54a",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Removed diorama base and vegetation; straightened the authored turret pose; separated wheels, tracks, two aerials and gun. Reduced geometry, resampled the camouflage/PBR maps and baked four belt phases.",
+      "changes": "Removed diorama base and vegetation; straightened the authored turret pose; separated wheels, tracks, two aerials and gun. Reduced geometry, resampled the camouflage/PBR maps and baked four belt phases. Glazed the existing paint and added side moulding, a strapped bedroll and a travel trunk.",
       "original": "references/asset-library/roster/ground/originals/type98.glb",
       "originalAuthor": "Risama (https://sketchfab.com/Risama)",
       "creditLine": "T98 Main Battle Tank by Risama (https://sketchfab.com/Risama)",
@@ -1000,7 +1000,7 @@
       "source": "https://sketchfab.com/3d-models/ural-4320-31-military-truck-870869cec0a94d7788d4db3861184b1d",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Grouped road wheels and hubs while keeping the spare fixed, retained body colors and fitted a separately credited dish on the rear body. Reduced geometry/resampled the maps.",
+      "changes": "Grouped road wheels and hubs while keeping the spare fixed, fitted a separately credited dish on the rear body and reduced geometry/resampled maps. Added smoked glazing, weathered cab and wheel paint, sewn canvas, tie-downs, steps and a roof rack with bedroll.",
       "original": "references/asset-library/roster/ground/originals/ural.glb",
       "originalAuthor": "kuwalol93 (https://sketchfab.com/kuwalol93)",
       "creditLine": "Ural-4320-31 Military truck by kuwalol93 (https://sketchfab.com/kuwalol93)",
@@ -1028,7 +1028,7 @@
       "source": "https://sketchfab.com/3d-models/rts-mercenaries-1-cc0-280b03056863466798bcd92dd012432f",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Fieldglass: isolated and simplified the artist's helmeted figures and one exterior hand prop; preserved UVs and the four painted diffuse variants; fitted rounded moving garment seams, scaled and attached game-authored articulation, packs and role markers. No source animations used. Not a replica of any national uniform; no endorsement implied.",
+      "changes": "Fieldglass: isolated and simplified the artist's helmeted figures and one exterior hand prop, preserving the original garment UVs. Reworked the four painted outfits with fictional textile prints, stitched relief, cloth folds, skin tones and material maps. Reshaped the helmet, fitted edge binding, smoked eyewear, collar, shoulder tapes, layered pockets and rounded moving garment seams; scaled and attached game-authored articulation, packs and role markers. No source animations used. Not a replica of any national uniform; no endorsement implied.",
       "original": "references/asset-library/roster/infantry/original/rts-mercenaries-1.glb",
       "original_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-132/280b03056863466798bcd92dd012432f.glb",
       "original_sha256": "27c42335d4f9288ea4a3bc676d4082230015d7b8760d32977eb426a50db6821b",
@@ -1050,7 +1050,7 @@
       "source": "https://sketchfab.com/3d-models/military-tactical-backpack-9fa2da2c42234b58896e8d23393cac24",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Simplified and fitted the exterior rucksack to each figure, dyed its scanned cloth to match the worn load, and mapped parts of the same fabric onto original shoulder tapes and soft belt pockets. Preserved authored scan texture, normals, roughness and occlusion. No endorsement implied.",
+      "changes": "Simplified and fitted the exterior rucksack to each figure, dyed its scanned cloth to complement each outfit and painted stitched pocket seams, tapes and keepers over the original scan's texture, normals, roughness and occlusion. No endorsement implied.",
       "original": "references/asset-library/roster/infantry/original/rucksack.glb",
       "original_url": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-018/9fa2da2c42234b58896e8d23393cac24.glb",
       "original_sha256": "0d0932c9bb48092f1659bdaa88d505650976990ab52226da133febcfb5d37080",
@@ -1068,8 +1068,8 @@
     }
   },
   "inputs_sha256": {
-    "references/asset-library/roster/ground/rigs.json": "cf6ecc2c774698fa4a6ddaf2cb1db472306b90cfb34d459fa07ec56844c71c4f",
-    "references/asset-library/roster/ground/sources.json": "f4e47768ed17f320768060cffbcb664c5b023c9d141dcf30121a7ebba505d6ed",
+    "references/asset-library/roster/ground/rigs.json": "a85dae7f7c1e007e768abff399cefc82d147faded4ae8342e28c23fc91adce15",
+    "references/asset-library/roster/ground/sources.json": "24a7b6b340ab3fa249c97ee21baf76276bcaf7788b19373c74f0236c56c2e630",
     "references/asset-library/roster/ground/rigs/type98.glb": "53bfd848089d9d9bad4c08749f06087c5e9b6e7f85d88127d65c4ccc10ccbb96",
     "references/asset-library/roster/ground/rigs/t90.glb": "34c5c62437f58d2239cb13ce471d901c01071aebb98b90ad6b9ce84f59fa6c78",
     "references/asset-library/roster/ground/rigs/workshop/t90.glb": "dc722e2eafb45d7a6db7fa0ceacec5d7059a4dfe4c6ad239fed531fdaefef624",
@@ -1083,7 +1083,7 @@
     "references/asset-library/roster/ground/rigs/komodo-signal.glb": "37a251bd0a5775df756702f7298ccd28ba0310b0cd4e73904a3d71e9a68fd525",
     "references/asset-library/roster/ground/rigs/ural-signal.glb": "4a52b472474c5477e7341b69f7e12be1250f3b397fdc6fd5cf01719adceb6e8c",
     "references/asset-library/roster/ground/rigs/gaz-signal.glb": "a7f45c70a690f3dbc67d539e318f271d618254cd9877d6ff18428045f2e38903",
-    "references/asset-library/roster/aviation/rigs.json": "2cf3f413391b16fec9c0e2a43e1b99a1f8cc65d74997b940c6f4e592f3c128b5",
+    "references/asset-library/roster/aviation/rigs.json": "4f7038bf0fef01f6d189beb2f385dd733905e1f726fd88ac7ad1a688b9388fbd",
     "references/asset-library/roster/aviation/sources.json": "9c36d6d5adc1dcd6130ab46cbedbbae5e04bdf4dd54dbad70570323604a69403",
     "references/asset-library/roster/aviation/falcon.glb": "59d4e287019534a460532d0cff0650a6ba9e2353c0ae752ff98f52e0c4c7661f",
     "references/asset-library/roster/aviation/chengdu.glb": "6546c10afe66480ac14533c730a04ca0687a53eaf7924a2b11b067f640262263",
@@ -1095,18 +1095,20 @@
     "references/asset-library/roster/aviation/tiger.glb": "57929bed9f5e38456daa91a345b6176c6e4e8614bb5d1e98515b524073fc42ff",
     "references/asset-library/roster/aviation/hind.glb": "18120cd21b81d11087568b44428f2f4ac7ce8e5ba6bb438d461688f67eb3d3f7",
     "references/asset-library/roster/aviation/cobra.glb": "662d058cb929617a88c14828d52da677f1ec9c5b137e719773f9e529f69ce15a",
-    "references/asset-library/roster/drones/rigs.json": "43b86b8128761bf8aae5081cd64519dd4e0492d2bd9a1e4a8e4cdcd0373ad696",
+    "references/asset-library/roster/drones/rigs.json": "60aa40ec463349a0ec3a09acf068784bafaaf5429e9b24ec908bcaa1fbb5a4b9",
     "references/asset-library/roster/drones/sources.json": "7d8d737747e2888eb742d1fbe0d06b0fc315c8d4cfdd8ea8c8e4ea222d487fff",
     "references/asset-library/roster/drones/scout-twinboom.glb": "503374877a08481851d2469e70a20c4eba1db874a4ae656bfef63210f7574789",
     "references/asset-library/roster/drones/scout-vtail.glb": "52a4b486bf5d6a7bbd18b97256cc61764ab80bebc1e4da99d8da316e73548c47",
     "references/asset-library/roster/drones/loiter-delta.glb": "a1c74dddc5a3d4d894c9b33e2a2b10cfcba37eb6decd4b26ee20a03b5988de91",
     "references/asset-library/roster/drones/fpv-violet.glb": "93c0936c76998ce87a6866b21453addf4ca4f2ec12fe9dd9a9a8a372294624b7",
     "references/asset-library/roster/drones/fpv-ember.glb": "807f1aba84d0c2ee3e41d97ba443481ce01a5092bca3ee9b2e533a57ca543117",
-    "references/asset-library/roster/infantry/rigs.json": "0979cd3c7bdd50627fda8b237e071dcc3ada1b38f8c3f9703d121255f64d3a35",
-    "references/asset-library/roster/infantry/sources.json": "93d5dae8517bba3ce5a62106a5899d2eadf8f8fe471d956a620fa95d0af2e2ae",
-    "references/asset-library/roster/infantry/nato-field.glb": "e60e6211d57a989d6390029bf86af05ba0c2ba5b7ed5e0a4df161d66a83f2fba",
-    "references/asset-library/roster/infantry/china-field.glb": "eeabdf4e4e8c4d177c0f47d804d2cbaa83fbe16172cdd8996bce21a0f43b0499",
-    "references/asset-library/roster/infantry/russia-field.glb": "b3da15a89766a8202bd741aeefa146472bbe4b5c499874b6873759f31aecc3fc",
-    "references/asset-library/roster/infantry/iran-field.glb": "5b63175eebe602eafc69c7e1fafd3fea7a825fd139b218e6313955dfe9f7b60c"
+    "references/asset-library/roster/infantry/rigs.json": "0c4523a044358b1d7f23d309ebaec05a4f1116b40285c1a517d1d772544e66d7",
+    "references/asset-library/roster/infantry/sources.json": "ec473c7daf1b1de9fc3e485455e6f3ab2261d79a773e1b0a391b573d1e20f6f8",
+    "references/asset-library/roster/infantry/nato-field.glb": "c706cc0b36513fc8f3a81ef5684924def002c55f262772cb3ad08c4d45c2a106",
+    "references/asset-library/roster/infantry/china-field.glb": "4307d280b2fe1d441b2dfb645df8343959916b187df8a9df5eb2bdcb5423af42",
+    "references/asset-library/roster/infantry/russia-field.glb": "e256a2932851aa7bc72e097604af7789ddad00afcb8f6cfcf738a580841fb2a5",
+    "references/asset-library/roster/infantry/iran-field.glb": "92fad4d0680bda83ee4f869706b84cb600400b09ce3e5797c6085e4ec8911b62",
+    "tools/roster/ground_finish.py": "79e7ed911e1852dcea59552543ebcca535e33a6f6f9b5b974b3bcd88aa9163d8",
+    "tools/roster/air_finish.py": "0d5bf89d0a1e291fc02aedabc310a882ca43dad5d7c7627dd166c62e5448d9ad"
   }
 }

@@ -14,6 +14,8 @@ void formedBar(Painter& p,V3 center,V3 half,V3 gauge,Mat m) {
     p.hull(ShellShape::backedBox(gauge),center,{half.x,0,0},{0,half.y,0},{0,0,half.z},m);
 }
 
+#include "scenery_roofwork.inl"
+
 // A replaceable printed sheet in folded edge retainers, not two solid boxes
 // laminated together. The front is ink, the reverse is bare substrate. The
 // retainers clasp the ends and stand slightly proud on both sides. Their
@@ -34,6 +36,52 @@ void streetSill(Painter& p,float l,float r,float y,float z,Mat m) {
            {(r-l)*.5f,0,0},{0,.076f,0},{0,-.025f,.158f},m);
 }
 
+void entryFlags(Painter& p,float x,float z,float half) {
+    p.box(x-half,-.21f,z,x+half,.13f,z+.26f,Mat::Concrete);
+    p.box(x-half-.07f,-.18f,z+.26f,x+half+.07f,.062f,z+.48f,Mat::Concrete);
+}
+
+// Hinges on the reveals; the two leaves stand off the masonry at different
+// angles. Hold even the editable backing clear of the opening.
+void openShutters(Painter& p,float x,float z,float low,float high,float width,float leaf,Mat m) {
+    for(float side:{-1.f,1.f}) {
+        float rise=side<0?.041f:.081f;
+        p.hull(ShellShape::backedBox({1,1,.3125f}),{x+side*(width+leaf)*.5f,(low+high)*.5f,z+rise+.018f},
+               {leaf*.5f,0,side*rise},{0,(high-low)*.5f,0},{0,0,.086f},m);
+    }
+}
+
+void herbBox(Painter& p,float x,float y,float z) {
+    p.box(x-.33f,y,z-.117f,x+.33f,y+.18f,z+.117f,Mat::Wood);
+    formedBar(p,{x,y+.16f,z},{.363f,.073f,.142f},{1,.4375f,1},Mat::Wood);
+    p.ellipse({x-.15f,y+.255f,z+.034f},{.191f,.145f,.16f},Mat::Leaf);
+    p.ellipse({x+.105f,y+.30f,z-.036f},{.168f,.202f,.143f},Mat::Leaf);
+    p.ellipse({x+.245f,y+.237f,z+.067f},{.129f,.116f,.135f},Mat::Leaf);
+}
+
+void balconyGuard(Painter& p,float l,float r,float y,float wall,float edge,bool laundry) {
+    const int spans=int(std::ceil((r-l)/.68f));
+    const float rail=edge-.093f;
+    for(int i=0;i<=spans;++i) {
+        float u=l+.083f+(r-l-.166f)*i/spans;
+        formedBar(p,{u,y+.368f,rail},{.09f,.228f,.09f},{.3125f,1,.375f},Mat::Steel);
+    }
+    for(float h:{.32f,.58f})
+        formedBar(p,{(l+r)*.5f,y+h,rail},{(r-l)*.5f,.076f,.09f},{1,h<.5f?.25f:.4375f,.5f},Mat::Steel);
+    for(float u:{l+.083f,r-.083f})
+        formedBar(p,{u,y+.58f,(wall+rail)*.5f},{.09f,.076f,(rail-wall)*.5f+.03f},{.5f,.4375f,1},Mat::Steel);
+    if(laundry) {
+        // A runner folded over the rail, with a short return and one longer,
+        // slightly flared fall on the street side.
+        for(float side:{-1.f,1.f}) {
+            float drop=side<0?.14f:.205f;
+            p.hull(ShellShape::backedBox({1,1,.1875f}),{l+.52f,y+.64f-drop,rail+side*.084f},
+                   {.296f,0,0},{0,drop,-side*.026f},{0,0,.08f},Mat::Fabric);
+        }
+        formedBar(p,{l+.52f,y+.638f,rail},{.296f,.08f,.084f},{1,.3125f,1},Mat::Fabric);
+    }
+}
+
 // Pressed-metal hopper, square leader and the turned-out shoe below it.
 // The leader stays on the pier; no pipe runs through a window or across a door.
 void rainHead(const Facade& f,float u,float top) {
@@ -45,10 +93,34 @@ void rainHead(const Facade& f,float u,float top) {
 }
 
 void shopBlind(Painter& p,float l,float r,float z,float head,float reach) {
-    float back=z-.06f,edge=z+reach,tip=head-.40f*(edge-back);
-    pitchedPanel(p,l,back,r,edge,head,0,-.40f,.14f,Mat::Fabric);
-    p.box(l,tip-.14f,edge-.14f,r,tip+.06f,edge,Mat::Fabric);
-    for(float x:{l+.10f,r-.10f})p.pole({x,head-.51f,z-.06f},{x,tip,edge-.10f},.085f,Mat::Steel);
+    const float back=z-.06f,edge=z+reach,run=edge-back,fold=back+.55f*run;
+    const float crown=head+.065f,knuckle=crown-.105f*run,tip=crown-.40f*run;
+    // A taut upper run and a steeper drop over the bow. Only the end tapes
+    // and the two side arms are reinforced; the whole centre cuts as canvas.
+    auto roll=[&](float a,float b,Mat m) {
+        auto panel=[&](float v0,float v1,float y0,float y1) {
+            p.hull(ShellShape::backedBox({1,.375f,1}),{(a+b)*.5f,(y0+y1)*.5f,(v0+v1)*.5f},
+                   {(b-a)*.5f,0,0},{0,.079f,0},{0,(y1-y0)*.5f,(v1-v0)*.5f},m);
+        };
+        panel(back,fold,crown,knuckle);
+        panel(fold,edge,knuckle,tip);
+    };
+    constexpr float tape=.19f;
+    roll(l,l+tape,Mat::MarkGreen);
+    roll(l+tape,r-tape,Mat::Fabric);
+    roll(r-tape,r,Mat::MarkGreen);
+    const int count=int(std::ceil((r-l)/.58f));
+    const float width=(r-l)/count;
+    for(int i=0;i<count;++i) {
+        float drop=(i&1)?.098f:.114f;
+        p.hull(ShellShape::backedBox({.9375f,1,.25f}),{l+(i+.5f)*width,tip+.026f-drop,edge-.009f},
+               {width*.5f,0,0},{0,drop,-.021f},{0,0,.083f},Mat::Fabric);
+    }
+    for(float x:{l+.095f,r-.095f}) {
+        V3 start{x,head-.51f,back},end{x,tip-.036f,edge-.058f};
+        p.hull(ShellShape::backedBox({.4375f,.5f,1}),(start+end)*.5f,
+               {.09f,0,0},{0,.078f,0},(end-start)*.5f,Mat::Steel);
+    }
 }
 
 // A single street-facing roof light over the public room. Four pieces of deck
@@ -61,14 +133,25 @@ void shopLantern(Painter& p,float x,float z,float h,Mat wall,Mat deck) {
     p.box(-x,h,back,l,h+.17f,front,deck);
     p.box(r,h,back,x,h+.17f,front,deck);
     parapet(p,-x,-z,x,z,h,wall,.20f);
-    float low=h+.16f,high=low+rise,slope=rise/(front-back);
-    for(float u:{l,r-.20f}) {
-        p.columns(u,back,u+.20f,front,[&](int ix,int iz,float,float v){p.span(ix,iz,h,low+(v-back)*slope,wall);});
-        p.ramp(u,back,u+.20f,front,h,low,high,false,wall);
-    }
+    coping(p,-x,-z,x,z-.062f,h+.37f,Mat::Concrete);
+    const float low=h+.16f,high=low+rise,peak=high+.092f,breakAt=.25f;
+    auto slope=[&](float a,float b,float lo,float hi,float lip) {
+        float fall=(hi-lo)/(b-a);
+        for(float u:{l,r-.20f}) {
+            p.columns(u,a,u+.20f,b,[&](int ix,int iz,float,float v){p.span(ix,iz,h,lo+(v-a)*fall,wall);});
+            p.ramp(u,a,u+.20f,b,h,lo,hi,false,wall);
+        }
+        pitchedPanel(p,l-.063f,a,r+.063f,b+lip,lo,0,fall,.16f,Mat::RoofSheet);
+    };
+    slope(back,breakAt,low,peak,0);
+    slope(breakAt,front,peak,high,.13f);
+    formedBar(p,{0,peak+.173f,breakAt},{r+.063f,.076f,.103f},{1,.75f,1},Mat::Steel);
     p.box(l,h,back,r,low+.06f,back+.17f,wall);
-    Facade{p,Face::Front,front,Mat::Steel,.22f}.bay(l+.20f,r-.20f,h,high+.015f,r-l-.67f,h+.18f,high-.13f,Light::Paired);
-    pitchedPanel(p,l,back,r,front+.09f,low,0,slope,.16f,Mat::RoofSheet);
+    const float width=r-l-.67f;
+    Facade{p,Face::Front,front,Mat::Steel,.22f}.bay(l+.20f,r-.20f,h,high+.015f,width,h+.18f,high-.13f,Light::Paired);
+    for(float u:{-.25f*width,.25f*width})
+        formedBar(p,{u,(h+high+.05f)*.5f,front+.008f},{.082f,(high-h-.31f)*.5f,.092f},{.4375f,1,.75f},Mat::Steel);
+    streetSill(p,l+.24f,r-.24f,h+.18f,front,Mat::Steel);
 }
 
 // A two-sided enamel blade at the corner of the shopfront. Two short cleats
@@ -85,15 +168,31 @@ void shopBlade(Painter& p,float x,float y,float z) {
 // The short broad barn is a hayloft, not a tall gable painted on a box.
 // Four slopes change pitch at the knees. Stop the front infill over the
 // upper hatch; a lifted shutter, a sill and the dark attic read from the lane.
-void loftRoof(Painter& p,float x,float z,float h) {
+void loftRoof(Painter& p,float x,float z,float h,bool vent) {
     float knee=x*.56f;
     auto height=[&](float u){
         float a=std::abs(u);return h+(x-std::max(a,knee))*1.4f+std::max(0.f,knee-a)*.35f;
     };
     const float cuts[]={-x-.14f,-knee,0.f,knee,x+.14f};
+    constexpr float rear=-1.06f,front=-.41f,throat=.193f;
+    auto roof=[&](float a,float b,float v0,float v1) {
+        pitchedPanel(p,a,v0,b,v1,height(a),(height(b)-height(a))/(b-a),0,.17f,Mat::RoofSheet);
+    };
     for(int i=0;i<4;++i) {
         float a=cuts[i],b=cuts[i+1];
-        pitchedPanel(p,a,-z-.14f,b,z+.14f,height(a),(height(b)-height(a))/(b-a),0,.17f,Mat::RoofSheet);
+        if(!vent || i==0 || i==3)roof(a,b,-z-.14f,z+.14f);
+        else {
+            roof(a,b,-z-.14f,rear);
+            roof(i==1?a:throat,i==1?-throat:b,rear,front);
+            roof(a,b,front,z+.14f);
+        }
+    }
+    if(vent) {
+        // Continuous air path up from the hay and out both ends of the jack.
+        float head=height(0)+.45f;
+        for(float u:{-throat-.15f,throat})p.box(u,height(u)-.06f,rear,u+.15f,head+.067f,front,Mat::Wood);
+        pitchedPanel(p,-.43f,rear-.11f,0,front+.11f,head-.03f,.37f,0,.15f,Mat::RoofSheet);
+        pitchedPanel(p,0,rear-.11f,.43f,front+.11f,head-.03f+.43f*.37f,-.37f,0,.15f,Mat::RoofSheet);
     }
     auto infill=[&](float a,float b,float v,float bottom){
         p.columns(a,v,b,v+.22f,[&](int ix,int iz,float u,float){p.span(ix,iz,bottom,height(u),Mat::Wood);});
@@ -107,4 +206,8 @@ void loftRoof(Painter& p,float x,float z,float h) {
     p.box(-x+.18f,h-.03f,-z+.22f,x-.18f,h+.15f,z,Mat::Wood);
     p.box(.31f,h+.12f,z-.04f,.69f,h+.75f,z+.12f,Mat::Wood);
     p.box(-.54f,h+.72f,z-.06f,.72f,h+.88f,z+.14f,Mat::Steel);
+    pitchedPanel(p,-.55f,z+.06f,.55f,z+.38f,h+.87f,0,-.29f,.14f,Mat::RoofSheet);
+    for(float u:{-.54f,.53f})
+        p.hull(ShellShape::backedBox({.625f,.75f,1}),{u,h+.648f,z+.148f},
+               {.082f,0,0},{0,.082f,0},{0,.153f,.172f},Mat::Wood);
 }

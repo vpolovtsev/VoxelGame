@@ -39,6 +39,13 @@ struct StudioTankRig {
 const StudioTankRig* studioTankRig() noexcept;
 enum class RosterJoint : uint16_t { Body,Turret,Gun,Wheel,Steer,Track,Aerial,Rotor,TailRotor,Prop,Dish,Control,
                                     Pelvis,Spine,Head,UpperArm,Forearm,Hand,Thigh,Shin,Foot,Gear,Bearing,Secondary,Count };
+struct RosterSole {
+    // Lower profile relative to the mesh centre, in fitted units. Run is
+    // distance along the profile, registered to Z at the flat contact.
+    struct Point {float y,z,run;};
+    std::vector<Point> hull;
+    float bottom=0;
+};
 struct RosterMount {
     uint16_t mesh=0;RosterJoint joint=RosterJoint::Body;
     V3 center,size,pivot,axis; // rest space; full Part dimensions and unit rotation axis
@@ -46,6 +53,7 @@ struct RosterMount {
     uint16_t frame=0,frames=1;
     float cycle=0,radius=0;   // track travel per cycle; shared rolling radius for one axle end
     bool turretChild=false;   // auxiliary piece riding the turret, in addition to its own joint
+    const RosterSole* sole=nullptr; // foot mounts share immutable profiles in the roster library
 };
 struct RosterRig {
     V3 lo,hi,markPoint,turretPivot,barrelTip;

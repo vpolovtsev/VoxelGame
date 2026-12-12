@@ -9,13 +9,20 @@ using Ink=CivicInk;
 // finish and the integer still recovers the editable material exactly.
 void hull(float kind,V3 c,V3 x,V3 y,V3 z,Mat material,Ink ink=Ink::None,uint8_t stock=0) {
     if(material==Mat::Air || material==Mat::Leaf || earth(material) || material==Mat::Water || material==Mat::Ice)return;
+    // Stock 1..4 is the original print run, 12..13 coach glass and lenses,
+    // 16..31 building finishes, 128..255 frame paint, orientation and room.
+    // Keep plain print retainers neutral, but dress the backed shop valance.
+    if(palette && !stock && ink==Ink::None &&
+       ((storefront && material==Mat::Fabric) ||
+        (kind<5 && (material==Mat::Brick || material==Mat::Concrete || material==Mat::Plaster ||
+                    material==Mat::Wood || material==Mat::TileRoof || material==Mat::RoofSheet))))stock=palette;
     V3 origin={f.c.x,floor,f.c.z};
     ShellShape s{packed(origin+turn(c),kind),packed(turn(x),float(material)+float(ink)*.125f+float(stock)/4096.f),packed(turn(y)),packed(turn(z))};
     if(int(kind)==5)w.stampBackedPanel(s,yawCode);else w.addShellShape(s);
 }
-void boxHull(float x0,float y0,float z0,float x1,float y1,float z1,Mat m,Ink ink=Ink::None) {
+void boxHull(float x0,float y0,float z0,float x1,float y1,float z1,Mat m,Ink ink=Ink::None,uint8_t stock=0,float boxCode=0) {
     if(x1<=x0 || y1<=y0 || z1<=z0)return;
-    hull(0,{(x0+x1)*.5f,(y0+y1)*.5f,(z0+z1)*.5f},{(x1-x0)*.5f,0,0},{0,(y1-y0)*.5f,0},{0,0,(z1-z0)*.5f},m,ink);
+    hull(boxCode,{(x0+x1)*.5f,(y0+y1)*.5f,(z0+z1)*.5f},{(x1-x0)*.5f,0,0},{0,(y1-y0)*.5f,0},{0,0,(z1-z0)*.5f},m,ink,stock);
 }
 void capsuleHull(V3 a,V3 b,float radius,Mat m,Ink ink=Ink::None) {
     V3 axis=b-a;float length=len(axis);

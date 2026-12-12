@@ -6,6 +6,7 @@
 #include "relief_trace.hlsli"
 #include "road_paint.hlsli"
 #include "pbr.hlsli"
+#include "architectural_finish.hlsli"
 #include "civic_ink.hlsli"
 #include "surface_marks.hlsli"
 cbuffer SamplePattern:register(b2){float4 lattice;} // unbound (zero) for ordinary full raster
@@ -159,7 +160,14 @@ Traced terrainPS(float4 sv:SV_Position){
     // building steel. Skip its unrelated base/normal pair and projection.
     SurfaceResponse r=(SurfaceResponse)0;r.ao=1;
     [branch] if((uint)round(frac(stamp.axisXMat.w)*8)!=4u)r=coverResponse(cover,p,n,f,macro,var,pitched,bark,stemAxis);
-    [branch] if(marked)civicInk(r,stamp,p,n,f);
+    float roomLight=0;
+    [branch] if(marked){
+        uint stock=(uint)round(frac(stamp.axisXMat.w)*4096);
+        if(stock==12u || stock==13u)coachGlass(r,stamp,p,n,f,stock==13u);
+        else if(stock>=128u && stock<256u)roomLight=sash(r,stamp,p,n,f,stock);
+        else if(stock>=16u && stock<32u)masonry(r,stamp,p,n,f,stock,surveyed);
+        else civicInk(r,stamp,p,n,f);
+    }
     if(pitched && m==18){r.base=lerp(r.base,r.base*float3(.60,.63,.54),.79);r.rough=max(.80,r.rough);}
     Skin deposit=surfaceDeposit(p.xz,surveyed,staticSnow(m));
     [branch] if(ground && !surveyed && !outside && m!=14 && (mode==0 || mode==2) && imprintSize.x!=0)contactRelief(r,deposit,p,n,f,mode,src);
@@ -199,6 +207,7 @@ Traced terrainPS(float4 sv:SV_Position){
     bool evaluated;
     float3 lit=lightSurface(r.base,r.metal,f0,r.rough,r.ao,N,n,launch,shade,skyVis,local.bounced,lamps,
                             coverage,pixelWidth,surveyed,n.y>.96 && !outside && !surveyed,m,evaluated)+float3(1.25,.25,.022)*c.emissive;
+    lit+=float3(1.0,.61,.29)*roomLight;
     // Includes a miss: an actor or an off-camera facade can enter this
     // reflection without changing the receiver's primary depth.
     Traced result;result.depth=saturate(depthOf(p));result.color=float4(surveyAir(displayColor(fieldRadiance(lit,p)),fog,farHaze),evaluated?0:1);return result;

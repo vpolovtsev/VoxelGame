@@ -7,8 +7,55 @@ import shutil
 import subprocess
 from urllib.parse import quote
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from review_habitat import ROOT, encoder
+
+
+def plates(before, after, media):
+    """Compare locked native views. The detail gallery is a separate staged shoot."""
+    face = ROOT/'tools/materials/printshop/type/DejaVuSans-Bold.ttf'
+    title, small = (ImageFont.truetype(str(face), size) for size in (28, 19))
+    bg, text, label = '#1d221f', '#edece3', '#bdc8ba'
+
+    def put(canvas, file, xy, size, crop=None):
+        with Image.open(file) as image:
+            photo = image.crop(crop) if crop else image
+            canvas.paste(ImageOps.fit(photo, size, method=Image.Resampling.LANCZOS), xy)
+
+    cases = (
+        ('City block', 'street-study/block-face', (360, 0, 1512, 612)),
+        ('Village home', 'art/surface-intact', (246, 100, 1110, 559)),
+        ('At the curb', 'street-study/parked-car', (332, 221, 1132, 646)),
+        ('End of construction', 'siteworks/06-handover', None),
+        ('Squad in motion', 'field-photos/stride-69', (162, 128, 866, 502)),
+    )
+    w, h = 800, 425
+    canvas = Image.new('RGB', (2*w+44, 80+len(cases)*(h+42)), bg)
+    pen = ImageDraw.Draw(canvas)
+    for i, (folder, header) in enumerate(((before, 'Before'), (after, 'Current'))):
+        x = 16+i*(w+12)
+        pen.text((x, 14), header, font=title, fill=text)
+        for j, (name, case, crop) in enumerate(cases):
+            y = 54+j*(h+42)
+            if not i:
+                pen.text((x, y), name, font=small, fill=label)
+            put(canvas, folder/(case+'.bmp'), (x, y+30), (w, h), crop)
+    canvas.save(media/'atelier.jpg', quality=95, subsampling=0)
+
+    forces = ('nato', 'china', 'russia', 'iran')
+    lineup = ((0, 'Field team'), (9, 'Communications'), (4, 'Survey'), (7, 'Fixed wing'), (8, 'Rotary wing'))
+    w, h = 548, 365
+    canvas = Image.new('RGB', (4*(w+10)+22, 72+len(lineup)*(h+43)), bg)
+    pen = ImageDraw.Draw(canvas)
+    for i, force in enumerate(forces):
+        x = 16+i*(w+10)
+        pen.text((x, 12), force.upper() if not i else force.title(), font=title, fill=text)
+        for j, (kind, name) in enumerate(lineup):
+            y = 55+j*(h+43)
+            if not i:
+                pen.text((x, y), name, font=small, fill=label)
+            put(canvas, after/f'art/detail-{force}-{kind}.bmp', (x, y+30), (w, h))
+    canvas.save(media/'roster-detail.jpg', quality=95, subsampling=0)
 
 
 def assemble(out, previous, publish):
@@ -45,6 +92,24 @@ def assemble(out, previous, publish):
         street += '<h3>'+name+'</h3>'+pair(photo(before/'street-study'/(setting+'.bmp'), 'Published baseline'), photo(after/'street-study'/(setting+'.bmp'), 'Current pass · same camera'))
     street += pair(photo(after/'street-study/after-the-shower.bmp', 'Wet road under the shelter'), photo(after/'street-study/cafe-breached.bmp', 'Same café after a physical breach'))
     ref = ROOT/'references'
+    # The older street-only study does not include a staged lineup or siteworks.
+    atelier = (after/'art/detail-nato-0.bmp').is_file() and (before/'siteworks/06-handover.bmp').is_file()
+    if atelier:
+        plates(before, after, media)
+        street += '<h2>Field details</h2>'+pair(photo(media/'atelier.jpg', 'Before and current, matched cameras.'),
+                                               photo(media/'roster-detail.jpg', 'Inspection cameras · staged lineup in the city.'))
+        street += pair(photo(after/'street-study/upper-windows.bmp', 'Upper storey, daylight.'),
+                       photo(after/'street-study/upper-windows-evening.bmp', 'Same windows at 19:00.'))
+        street += pair(photo(after/'street-study/parked-car.bmp', 'Parked hatchback.'),
+                       photo(after/'street-study/curb-reverse.bmp', 'Van at the far end of the block.'))
+        street += pair(photo(after/'siteworks/command-house.bmp', 'Command house at deployment.'),
+                       photo(after/'siteworks/barracks.bmp', 'Barracks at deployment.'))
+        for force in ('nato', 'china', 'russia', 'iran'):
+            street += '<details><summary>'+force.upper()+' · Full resolution</summary>'
+            cards = [photo(after/f'art/detail-{force}-{i}.bmp', title) for i, title in enumerate(
+                ('Squad', '', 'Armor', 'Support', 'Survey', 'Loiter', 'FPV', 'Fixed wing', 'Rotary wing', 'Communications')) if title]
+            cards.extend(photo(after/f'art/reverse-{force}-{i}.bmp', name) for i, name in ((0, 'Packs'), (9, 'Cargo')))
+            street += pair(*cards)+'</details>'
     optics = f'<p><a href="{url(ref/"field-realism/optics/SOURCES.md")}">Real thaw-road photograph and rights</a> · <a href="{url(after/"specular-study.txt")}">Optical experiment and measured pixels</a>.</p>'
     study = after/'specular-study'
     optics += pair(photo(study/'02-water-intact.bmp', 'Water reflects a red wall outside the camera view.'), photo(study/'03-water-through-cut.bmp', 'Same water, same camera. The cut now reveals blue backing.'))
@@ -56,6 +121,9 @@ def assemble(out, previous, publish):
     css = 'html{color-scheme:dark}body{max-width:1140px;margin:2rem auto;padding:0 18px 3rem;font:16px/1.5 system-ui;color:#e9eee6;background:#191e1b}h2{margin-top:2.4rem;border-top:1px solid #627066;padding-top:.7rem}figure{margin:4px 0 1.2rem}img,video{display:block;width:100%;height:auto}figcaption{margin-top:.35rem;color:#c4cfc2}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}a{color:#b5e2cc}@media(max-width:720px){.pair{grid-template-columns:1fr}}'
     (out/'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fieldglass · Streets after rain</title><style>'+css+'</style><main><h1>Streets after rain</h1><p>Native game frames. No added grading, sharpening or simulated film grain.</p>'+links+'<h2>In the neighborhood</h2>'+street+'<h2>Light transport</h2>'+optics+'<h2>Movement</h2>'+footage+'</main></html>', encoding='utf-8')
     if publish:
+        if atelier:
+            for name in ('atelier.jpg', 'roster-detail.jpg'):
+                shutil.copyfile(media/name, ROOT/'preview'/name)
         for frame in ('section-at-play-distance','wreck-711'):
             jpeg(after/'field-photos'/(frame+'.bmp'), ROOT/'preview'/(frame+'-after.jpg'))
         jpeg(hero, ROOT/'preview/printworks-4k.jpg')

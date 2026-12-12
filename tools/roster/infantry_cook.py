@@ -10,6 +10,7 @@ import struct
 from pathlib import Path
 import numpy as np
 from PIL import Image
+import infantry_finish as finish
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN = ROOT / 'references/asset-library/roster/infantry'
@@ -27,8 +28,8 @@ SOCKET = {'pelvis': (0,4.70,.10), 'spine': (0,4.85,.10), 'head': (0,7.84,.1),
 # Keep the artist's four different hand-painted outfits; none is a national uniform claim.
 # Pack dimensions and scene-linear fabric dye; retain the scan's shading rather
 # than making its pale dry cloth a row of white flashes at player distance.
-VARIANTS = [('NATO',5,(.136,.166,.077),(.30,.245,.15)), ('China',6,(.120,.172,.072),(.23,.25,.165)),
-            ('Russia',7,(.150,.148,.084),(.23,.22,.145)), ('Iran',4,(.132,.160,.080),(.36,.265,.17))]
+VARIANTS = [('NATO',5,(.136,.166,.077),(.268,.230,.139)), ('China',6,(.120,.172,.072),(.146,.201,.131)),
+            ('Russia',7,(.150,.148,.084),(.174,.185,.196)), ('Iran',4,(.132,.160,.080),(.356,.254,.156))]
 
 def game(p):
     return (np.asarray(p) - [0,FLOOR,0]) * SCALE
@@ -120,67 +121,16 @@ def tailor(t):
     chunks['pelvis',0]=np.asarray(hips)
     return chunks
 
-def load_webbing(chest):
-    """Two shoulder tapes and belt pockets; one extra primitive in the shirt
-    node, not extra per-frame parts. Lift the straps off the actual garment,
-    not an ellipsoid that would bridge the hollow under the collar."""
-    xyz=chest[:,:,:3]; tris=[]
-    def strip(rings,closed=False):
-        for a,b in zip(rings,rings[1:]):
-            for k in range(len(a) if closed else len(a)-1):
-                j=(k+1)%len(a)
-                for face in ((a[k],a[j],b[k]),(a[j],b[j],b[k])):
-                    t=np.array(face)
-                    if np.cross(t[1,:3]-t[0,:3],t[2,:3]-t[0,:3])@t[:,3:6].sum(0)<0:
-                        t=t[[0,2,1]]
-                    tris.append(t)
-    def garment(x,q,axis,sign):
-        fixed=3-axis
-        a,b,c=xyz[:,:, [0,fixed]].transpose(1,0,2)
-        ab,ac,ap=b-a,c-a,[x,q]-a
-        cross=lambda u,v:u[:,0]*v[:,1]-u[:,1]*v[:,0]
-        det=cross(ab,ac);det=np.where(abs(det)>1e-9,det,np.nan)
-        u,v=cross(ap,ac)/det,cross(ab,ap)/det
-        inside=(u>=0)&(v>=0)&(u+v<=1)
-        if not inside.any(): raise ValueError(f'webbing misses shirt at {x}, {q}')
-        hit=xyz[:,0]+(xyz[:,1]-xyz[:,0])*u[:,None]+(xyz[:,2]-xyz[:,0])*v[:,None]
-        i=np.argmax(np.where(inside,sign*hit[:,axis],-np.inf))
-        normals=chest[i,:,3:6]; n=normals[0]*(1-u[i]-v[i])+u[i]*normals[1]+v[i]*normals[2]
-        return hit[i],n/np.linalg.norm(n)
-    # Front up the vest, over the ridge of each shoulder and down to the bag.
-    path=[(2,y,1) for y in (.422,.444,.467,.490,.510,.528,.545)]
-    path += [(1,z,1) for z in (.038,.025,.006,-.012,-.027,-.039)]
-    path += [(2,y,-1) for y in (.549,.531,.516)]
-    for side in (-1,1):
-        rings=[]
-        for j,(axis,q,sign) in enumerate(path):
-            row=[]
-            for k in (-1,0,1):
-                p,n=garment(side*(.046+.006*(1-j/(len(path)-1)))+.010*k,q,axis,sign)
-                row.append(np.r_[p+n*(.0038-.0016*abs(k)),n,.54+.035*k,.39+.014*j])
-            rings.append(row)
-        strip(rings)
-        # Soft gussets and a wider flap rim catch light at either side of the
-        # waist. Back faces sink into the belt; the upper vest stays legible.
-        yaw=side*.62;u=np.array([np.cos(yaw),0,-np.sin(yaw)])
-        v=np.array([np.sin(yaw),0,np.cos(yaw)]);up=np.array([0,1,0])
-        base=np.array([side*.049,.404 if side<0 else .397,.053])
-        outline=[(-.78,-1),(.78,-1),(1,-.5),(1,.58),(.70,1),(-.70,1),(-1,.58),(-1,-.5)]
-        rings=[]
-        for h,width,depth,lip in [(-.030,.78,.71,0),(-.023,1,1,0),(.008,.94,1,0),
-                                  (.010,1.06,1.14,.002),(.027,.94,.88,0),(.030,.77,.70,0)]:
-            row=[]
-            for j,(x,z) in enumerate(outline):
-                p=base+u*(x*width*(.031 if side<0 else .025))+up*h+v*(z*.018*depth+lip)
-                n=u*x*.65+v*z+up*(.5 if h>.025 else -.35 if h<-.025 else 0)
-                row.append(np.r_[p,n/np.linalg.norm(n),.28+.021*j,.43+h*2])
-            rings.append(row)
-        strip(rings,True)
-        for row,n in ((rings[0],-up),(rings[-1],up)):
-            cap=np.asarray(row).copy();cap[:,3:6]=n;mid=cap.mean(0)
-            for a,b in zip(cap,np.roll(cap,-1,axis=0)):
-                tris.append((mid,a,b) if np.cross(a[:3]-mid[:3],b[:3]-mid[:3])@n>0 else (mid,b,a))
-    return np.asarray(tris)
+def picture(g,b,field):
+    image=g['images'][g['textures'][field['index']]['source']]
+    v=g['bufferViews'][image['bufferView']]
+    start=v['byteOffset']
+    return Image.open(io.BytesIO(b[start:start+v['byteLength']])).convert('RGB')
+
+def paint_source(g,b,j):
+    mat=g['materials'][j];pbr=mat['pbrMetallicRoughness']
+    return (picture(g,b,pbr['baseColorTexture']),picture(g,b,pbr['metallicRoughnessTexture']),
+            picture(g,b,mat['normalTexture']))
 
 class Output:
     def __init__(self):
@@ -189,6 +139,16 @@ class Output:
         self.b.extend(b'\0'*(-len(self.b)%4)); self.g['bufferViews'].append({'buffer':0,'byteOffset':len(self.b),'byteLength':len(raw)});self.b.extend(raw);return len(self.g['bufferViews'])-1
     def acc(self,a,ty,kind):
         v=self.view(np.ascontiguousarray(a).tobytes());d={'bufferView':v,'componentType':ty,'type':kind,'count':len(a),'min':np.min(a,axis=0).reshape(-1).tolist(),'max':np.max(a,axis=0).reshape(-1).tolist()};self.g['accessors'].append(d);return len(self.g['accessors'])-1
+    def texture(self,img):
+        w=io.BytesIO();img.save(w,format='PNG',compress_level=9)
+        idx=len(self.g['textures'])
+        self.g['images'].append({'bufferView':self.view(w.getvalue()),'mimeType':'image/png'})
+        self.g['textures'].append({'source':idx})
+        return idx
+    def painted(self,name,maps):
+        color,orm,normal=({'index':self.texture(img)} for img in maps)
+        self.g['materials'].append({'name':name,'normalTexture':normal,'occlusionTexture':orm,
+            'pbrMetallicRoughness':{'baseColorTexture':color,'metallicRoughnessTexture':orm}})
     def material(self,name,g,b,j,edge):
         # Preserve authored cloth grain, roughness, occlusion, and subdued metal;
         # channels sampled through the same UV set stay registered after the cuts.
@@ -196,11 +156,9 @@ class Output:
         def channel(field):
             k=field['index']
             if k not in image_map:
-                v=g['bufferViews'][g['images'][g['textures'][k]['source']]['bufferView']]
-                start=v['byteOffset']; img=Image.open(io.BytesIO(b[start:start+v['byteLength']])).convert('RGB')
-                img.thumbnail((edge,edge),Image.Resampling.LANCZOS); w=io.BytesIO();img.save(w,format='PNG',compress_level=9)
-                idx=len(self.g['textures']);self.g['images'].append({'bufferView':self.view(w.getvalue()),'mimeType':'image/png'})
-                self.g['textures'].append({'source':idx});image_map[k]=idx
+                img=picture(g,b,field)
+                img.thumbnail((edge,edge),Image.Resampling.LANCZOS)
+                image_map[k]=self.texture(img)
             return {**field,'index':image_map[k]}
         mat['pbrMetallicRoughness']={k:(channel(v) if k.endswith('Texture') else v) for k,v in src['pbrMetallicRoughness'].items()}
         for key in ('normalTexture','occlusionTexture'):
@@ -218,6 +176,10 @@ class Output:
 def main():
     raw=ORIGINAL.read_bytes();assert hashlib.sha256(raw).hexdigest()==SHA
     g,b=parse(raw);p,tri=mesh(g,b,4);pieces=tailor(trim(p,tri,2450));rows=[]
+    layout=finish.project(p[tri])
+    layers=finish.fittings(pieces)
+    for t in (*pieces.values(),*layers.values()):
+        t[:,:,:3]=game(t[:,:,:3])
     raw_pack=(DOMAIN/'original/rucksack.glb').read_bytes();assert hashlib.sha256(raw_pack).hexdigest()==PACK_SHA
     pg,pb=parse(raw_pack);prow,pi=mesh(pg,pb,0);pack=trim(prow,pi,440)
     # Scan is Z-up with pockets facing -Y. Turn the pocketed side AWAY from the back.
@@ -228,15 +190,23 @@ def main():
     # Original exterior-only carried prop. Rotate gallery +X toward game +Z; the origin
     # on the prop is the dominant (positive-X) wrist's palm, not its bounding box center.
     prow,ptri=mesh(g,b,1);pt=prow[ptri]; rot=np.array([[0,0,1],[0,1,0],[-1,0,0]]);mount=np.array([.040,.483,.068]);pt[:,:,:3]=(pt[:,:,:3]-[-.49,-.47,0])@rot*.052+mount;pt[:,:,3:6]=pt[:,:,3:6]@rot
-    chest=pieces['spine',0].copy();chest[:,:,:3]=game(chest[:,:,:3]);webbing=load_webbing(chest)
+    pack_maps=finish.rucksack(paint_source(pg,pb,0),pack)
     for faction,j,pack_size,dye in VARIANTS:
-        out=Output();out.material(faction+' field cloth',g,b,j,512);out.material('Carried equipment',g,b,1,256);parts=[]
-        out.material('Scanned rucksack fabric',pg,pb,0,256)
+        out=Output();parts=[]
+        out.painted(faction+' field cloth',finish.outfit(faction,paint_source(g,b,j),layout))
+        out.material('Carried equipment',g,b,1,256)
+        out.painted('Scanned rucksack fabric',pack_maps)
+        out.g['materials'][2]['occlusionTexture']=dict(out.g['materials'][2]['occlusionTexture'],
+            strength=pg['materials'][0]['occlusionTexture']['strength'])
         fabric=out.g['materials'][2]['pbrMetallicRoughness']
         fabric.update(baseColorFactor=[*dye,1.0],metallicFactor=0.)
+        out.painted('Bound edges, sewn panels and smoke lenses',finish.accessories(faction))
         for (joint,s),t in pieces.items():
-            name=joint+({-1:'_neg',0:'',1:'_pos'}[s]); src=SOCKET[joint];pivot=game([src[0]*(s if s else 1),src[1],src[2]]);t=t.copy();t[:,:,:3]=game(t[:,:,:3]);out.node(name,t,0);part={'node':name,'joint':joint,'pivot':pivot.round(7).tolist()};
-            if joint=='spine': out.g['meshes'][-1]['primitives'].append(out.primitive(webbing,2))
+            name=joint+({-1:'_neg',0:'',1:'_pos'}[s]); src=SOCKET[joint];pivot=game([src[0]*(s if s else 1),src[1],src[2]])
+            out.node(name,t,0)
+            part={'node':name,'joint':joint,'pivot':pivot.round(7).tolist()}
+            if (joint,s) in layers:
+                out.g['meshes'][-1]['primitives'].append(out.primitive(layers[joint,s],3))
             if s: part['side']=s
             parts.append(part)
         t=pack.copy();fit=np.array(pack_size)/span;t[:,:,:3]=t[:,:,:3]*fit+[0,.552-pack_size[1]*.5,-.040-pack_size[2]*.5]
@@ -244,7 +214,7 @@ def main():
         parts.append({'node':'rucksack','joint':'spine','pivot':game(SOCKET['spine']).round(7).tolist()})
         out.node('carry',pt,1);parts.append({'node':'carry','joint':'gear','pivot':mount.tolist()});path=DOMAIN/(faction.lower()+'-field.glb');out.save(path)
         for kind,role in [('Rifle','rifle team'),('AntiTank','support team')]:
-            rows.append({'kind':kind,'factions':[faction],'asset':path.relative_to(ROOT).as_posix(),'credit':KEY,'additionalCredits':[PACK_KEY],'depiction':f'{faction} {role}: generic helmeted field infantry in the artist’s cloth variant with a fitted scanned pack and game equipment, not a national uniform replica.','parts':parts})
-        print(faction,sum(len(t) for t in pieces.values())+len(pt)+len(pack)+len(webbing),'triangles per figure',path.stat().st_size,'bytes')
+            rows.append({'kind':kind,'factions':[faction],'asset':path.relative_to(ROOT).as_posix(),'credit':KEY,'additionalCredits':[PACK_KEY],'depiction':f'{faction} {role}: fictional field clothing with a fitted helmet, smoke lenses, layered canvas, a scanned pack and game equipment, not a national uniform replica.','parts':parts})
+        print(faction,sum(map(len,pieces.values()))+len(pt)+len(pack)+sum(map(len,layers.values())),'triangles per figure',path.stat().st_size,'bytes')
     (DOMAIN/'rigs.json').write_text(json.dumps(rows,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 if __name__=='__main__': main()

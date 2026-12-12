@@ -275,6 +275,27 @@ void portraits(Game& g, CameraRig& rig) {
                 rig.out << ' ' << unitName(s.kind,Faction(f)) << ';';
             }
             rig.out << '\n'; rig.shoot(g,std::string(card.prefix)+'-'+Force[f]);
+            const Camera overview=c;
+            // Keep the actual yard and production unit, but don't let
+            // neighbors from the contact sheet intrude into a close-up.
+            std::vector<Unit> lineup;lineup.swap(g.units);
+            g.units.reserve(1);
+            for(auto& subject:lineup){
+                g.units.clear();
+                const auto& u=g.units.emplace_back(std::move(subject));
+                if(u.kind==Kind::AntiTank)continue; // same uniform as the squad
+                const bool person=u.kind==Kind::Rifle;
+                const bool small=u.kind==Kind::Recon||u.kind==Kind::Loiter||u.kind==Kind::FPV;
+                c.yaw=u.yaw+.57f;c.elevation=person?.37f:.52f;
+                c.center={u.pos.x,u.y+(small?.06f:person?.29f:.42f),u.pos.z};
+                c.span=person?1.55f:small?1.15f:3.3f;
+                rig.shoot(g,std::string("detail-")+Force[f]+'-'+std::to_string(int(u.kind)));
+                if(person || u.kind==Kind::Jammer){
+                    c.yaw+=Pi;
+                    rig.shoot(g,std::string("reverse-")+Force[f]+'-'+std::to_string(int(u.kind)));
+                }
+            }
+            c=overview;
         }
     }
 }

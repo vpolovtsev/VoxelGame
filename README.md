@@ -8,7 +8,9 @@ On **64-bit Windows 10 or 11**, install the Visual Studio **Desktop development 
 
 From the cloned folder, double-click **Play.cmd** to build and launch. Use **Build.cmd** to rebuild after editing. If the tools are not found, run `Build.cmd` from an x64 Visual Studio developer prompt in the project root. The build uses the included assets and downloads nothing. Intermediates and temporary build files stay under `build\`; to run the built game directly, keep `build\bin\Fieldglass.exe` beside its `assets` folder.
 
-For a quick simulation or asset check, run **`Build.cmd check`**. This reuses the same C++ objects, skips the world shader build and runs up to four non-window checks at once. A second argument filters names, for example `Build.cmd check gait-study`. Use the normal **`Build.cmd`** before playing, capturing or running graphics checks. It rebuilds changed shaders at full quality.
+For a quick simulation or asset check, run **`Build.cmd check`**. This reuses the same C++ objects and skips the world shader build. A second argument filters names, for example `Build.cmd check gait-study`. Use the normal **`Build.cmd`** before playing, capturing or running graphics checks. It rebuilds changed shaders at full quality.
+
+Native checks and shaders compile concurrently on a normal build. A full terrain shader rebuild can take several minutes even on a fast machine: the two optimized FXC jobs each use one CPU core. `Build.cmd check` runs up to eight cases at once; set `CTEST_PARALLEL_LEVEL` to a value from 1 to 8 to limit concurrency.
 
 **Version control:** Make a Git commit for each verified change and push it to the [project repository](https://github.com/vpolovtsev/VoxelGame). Keep the implementation, required offline assets, credits and relevant checks together; do not commit local builds, tool caches or raw capture folders.
 
@@ -16,6 +18,7 @@ For a quick simulation or asset check, run **`Build.cmd check`**. This reuses th
 
 ![Fieldglass game window: the command house is selected in Alderbrook Parish, with the field chart and construction orders visible.](preview/headquarters.png)
 
+- **Architecture and characters:** [Before and after](preview/atelier.jpg) compares the same streets, construction site and moving squad. [Inspect the roster](preview/roster-detail.jpg) for close views of the four uniforms and vehicle finishes. The vehicles are game interpretations; some share a donor body rather than matching a specific real-world variant.
 - **Terrain:** [Old and new field views](preview/terrain-pairs.jpg) use the same map seed and cameras. The [photographic palette](references/field-realism/terrain-plates.jpg) shows the seven wide-area scans behind the fine grass, gravel, asphalt and field surfaces. [Sources and licenses](assets/materials/CREDITS.txt).
 - **In play:** [Squad on the street (MP4)](preview/squad-on-the-street.mp4) follows a selected squad after a Move order in a fresh 1v1. The player camera orbits as the formation walks.
 - **Animation study:** [Six-second gait comparison (split-screen MP4)](preview/gait-side-by-side.mp4) shows the same order and tracking camera on a controlled street, previous build on the left and current build on the right. Both recordings use the default 0.5× match speed.
@@ -88,9 +91,13 @@ Contains data from Asiaq, Greenland Survey — Byortofotos, obtained 2026-12-10.
 
 Run the commands below from the project root after building. The raw `captures\` trees and local HTML galleries are not part of a clone. To get new stills at both street and command distance, run `build\bin\FieldglassCheck.exe field-photos captures\current`. To record the two current movement sequences, run `python -B tools\review_habitat.py films captures\current --clip fieldwalk --clip field-photos`. The optional Python review tools use Python 3.11+ and Pillow 10.1+; put FFmpeg on `PATH` for video. None are needed to build or play.
 
+The film recorder can capture independent scenes at the same time, with a separate renderer per scene. It runs up to three by default. Pass `--jobs 1` on a smaller GPU or `--jobs 5` to record all five together. Don’t run other captures alongside a performance measurement.
+
 New captures show **this build**. The split-screen and historical galleries also require archived frames or films from the earlier builds; running a check twice today does not reproduce those baselines. For example, `python -B tools\field_photos.py` assembles the field photography gallery from `captures\field-realism\before` and `after` plus the older matched views in `captures\relief`.
 
 The latest neighborhood comparison opens at `captures\streetlight\index.html` on the developer checkout. To assemble it, keep the previous build's `street-study` output under `captures\streetlight\before`. Under `captures\streetlight\after`, run `street-study`, `specular-study`, and `review_habitat.py films` with `--clip kinetic --clip fieldwalk --clip field-photos`. Then run `python -B tools\printworks.py --baseline-film <previous-gait-film-folder>`. The two halves of the walking comparison are recordings from different builds; neither is generated from the other.
+
+For the architecture and character comparison, record `art`, `siteworks`, `street-study` and `field-photos` on both builds under `captures\atelier\before` and `captures\atelier\after`. Include the previous gait film in `before` and the street study's films, `specular-study` and 4K readings in `after`. Run `python -B tools\printworks.py --output captures\atelier --baseline-film captures\atelier\before`. Open `captures\atelier\index.html` for full-resolution views. The close roster views are staged in the renderer, not pictures of a match.
 
 `build\bin\FieldglassDisplay.exe` reports each monitor’s active resolution and refresh rate, plus the adapter’s D3D12 ray-tracing capabilities. The game itself uses D3D11. Smooth water, pooled road film, glass and polished parts can reflect nearby, even offscreen, geometry in the editable field. Standing water can also reflect visible moving units; a nearer wall blocks the reflection. Rough or snowy surfaces scatter the light instead of becoming mirrors. These are bounded one-bounce shader rays plus a posed-mesh reflection view, not hardware DXR or full path tracing. The same world supplies the sun shadows and local diffuse bounce. Move the game to the desired monitor before pressing F11.
 

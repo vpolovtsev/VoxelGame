@@ -18,112 +18,204 @@ void civilPanel(Painter& p,V3 c,V3 a,V3 b,V3 d,Mat m,CivicInk ink=CivicInk::None
 }
 float localGrade(const Painter& p,float x,float z) {return p.w.ground(p.f.world(x,z))-p.floor;}
 
-// Stamped steel is crowned across its width and narrows towards the valances.
-// Each shoulder is one sheared, pressed strip. Full-width backing under the
-// centre seam keeps the crease continuous without a triangle-only support gap.
-void coachSkin(Painter& p,float z0,float z1,float w0,float w1,float y0,float y1,
-               float thick,float crown,Mat m,CivicInk finish) {
-    const float shoulder=.40f*std::min(w0,w1),flat=std::max(w0,w1)-shoulder+.015f;
-    auto strip=[&](float x0,float x1,float halfWidth,float incline,float lift){
-        civilPanel(p,{(x0+x1)*.5f,(y0+y1-thick)*.5f+lift,(z0+z1)*.5f},
-                   {halfWidth,incline,0},{0,thick*.5f,0},{(x1-x0)*.5f,(y1-y0)*.5f,(z1-z0)*.5f},m,finish);
-    };
+// Keep the panel seams and their editable controls in the same plane on
+// grades. Only the coachwork tilts; each wheel sits at its own contact.
+struct CarBody {
+    Painter& painter;
+    float lift,roll,rake;
+    V3 axis(V3 v) const {return {v.x,v.y+roll*v.x+rake*v.z,v.z};}
+};
+template<bool corner=false>
+void civilPanel(const CarBody& body,V3 c,V3 a,V3 b,V3 d,Mat m,CivicInk ink,V3 visible={1,1,1},uint8_t stock=0) {
+    civilPanel<corner>(body.painter,body.axis(c)+V3{0,body.lift,0},body.axis(a),body.axis(b),body.axis(d),
+                       m,ink,visible,stock);
+}
+
+// The bonnet and the tail share a stamping, but not a pitch or a depth.
+// The middle closes the luggage bay; only the two shoulders pass over tyres.
+void coachEnd(const CarBody& p,Mat paint,float width,float axle,int end) {
+    constexpr auto finish=CivicInk::Enamel;
+    constexpr float run=.306f,taper=.0255f,wing=.125f;
+    const float slope=end>0?-.147f:-.039f,depth=end>0?.081f:.150f;
+    const float inner=width-.214f,outer=width-taper,bank=-.026f/(outer-inner);
+    const float crown=.537f+slope*run;
+    civilPanel(p,{0,crown-depth,axle},{inner+.026f,0,0},{0,depth,0},{0,end*slope*run,run},paint,finish);
     for(int s:{-1,1}){
-        strip(s*(w0-shoulder-.5f*flat),s*(w1-shoulder-.5f*flat),.5f*flat,0,crown);
-        strip(s*(w0-.5f*shoulder),s*(w1-.5f*shoulder),.5f*shoulder,-s*.5f*crown,.5f*crown);
+        // Evaluate the shoulder height at the actual X of the narrowing
+        // strip so the swage meets the centre pressing all the way along.
+        float x=outer-wing;
+        civilPanel(p,{s*x,crown+bank*(x-inner)-.043f,axle},{s*wing,bank*wing,0},{0,.074f,0},
+                   {-s*end*taper,end*(slope*run-bank*taper),run},paint,finish,{1,.625f,1});
+        // Two triangular returns and the underside of the shoulder bound
+        // a real wheel opening. The hems end inside the sill and bumper.
+        for(int d:{-1,1}){
+            float edge=outer-d*taper;
+            V3 corner{s*(edge-.153f),crown+d*slope*run+bank*(edge-inner)-.044f,axle+end*d*run};
+            V3 reach{s*d*.019f,-d*slope*.247f,-end*d*.247f},wall{s*.153f,0,0},drop{0,.185f-corner.y,0};
+            civilPanel<true>(p,corner+(reach+wall+drop)*.5f,reach*.5f,wall*.5f,drop*.5f,paint,finish);
+        }
     }
+}
+
+void parkedWheel(Painter& p,int side,float width,float axle,float contact) {
+    const float track=width-.112f,y=contact-p.floor+.175f;
+    // Separate circular contact patch and flat, slightly proud wheel face.
+    // The tread and dish use the same radial coordinates as their finishes.
+    auto barrel=[&](float x,float depth,float radius,Mat m){
+        V3 c{side*x,y,axle},r{depth,radius,radius};
+        p.volume(c-r,c+r,[=](float,float h,float z){
+            return (h-y)*(h-y)+(z-axle)*(z-axle)<=radius*radius?m:Mat::Air;
+        });
+        p.hull(4,c,{depth,0,0},{0,radius,0},{0,0,radius},m,CivicInk::Wheel);
+    };
+    barrel(track,.098f,.200f,Mat::Char);
+    barrel(width-.057f,.068f,.090f,Mat::Steel);
+}
+
+// A lowered window leaves a complete, open frame on the swung leaf.
+void openCarDoor(const CarBody& p,Mat paint,float width,float rear,float front,float high) {
+    constexpr auto finish=CivicInk::Enamel;
+    constexpr V3 along{-.56f,0,.82849f},out{.82849f,0,.56f};
+    const V3 hinge{width-.051f,.366f,front},latch=hinge-along*(front-rear);
+    civilPanel(p,(latch+hinge)*.5f,out*.074f,V3{0,.162f,0}+out*.012f,(hinge-latch)*.5f,
+               paint,finish,{.625f,1,1});
+    V3 foot=latch+V3{0,.140f,0}+out*.012f,head=latch+V3{0,high-.394f,0}+along*.012f-out*.024f;
+    V3 tip=head+along*(front-rear-.34f)-V3{0,.012f,0},lip=hinge+V3{0,.151f,0};
+    civilPanel(p,(foot+head)*.5f,out*.075f,(head-foot)*.5f,along*.077f,paint,finish,{.375f,1,.375f});
+    civilPanel(p,(head+tip)*.5f,out*.075f,{0,.076f,0},(tip-head)*.57f,paint,finish,{.375f,.3125f,1});
+    civilPanel(p,(tip+lip)*.5f,out*.075f,(tip-lip)*.5f,along*.086f,paint,finish,{.375f,1,.375f});
 }
 
 #include "scenery_wreck.inl"
 
-void roadsideCar(Painter& p,bool wreck,uint32_t seed) {
-    if(wreck){burntRoadsideShell(p,seed);return;}
+void roadsideCar(Painter& painter,bool wreck,uint32_t seed) {
+    if(wreck){burntRoadsideShell(painter,seed);return;}
     const int model=seed%3u; // short hatch, long estate, high-roof courier
-    bool van=model==2,ajar=seed&4u;
-    float tail=model==0?-1.08f:-1.27f,nose=van?1.24f:1.18f;
-    float width=van?.54f:.49f, rearAxle=tail+.39f,frontAxle=nose-.39f;
-    constexpr Mat steel=Mat::Steel,soot=Mat::Char;
+    const bool van=model==2,ajar=seed&4u;
+    const float tail=model==0?-1.08f:-1.27f,nose=van?1.24f:1.18f;
+    const float width=van?.54f:.49f,rearAxle=tail+.39f,frontAxle=nose-.39f;
+    constexpr Mat steel=Mat::Steel,rubber=Mat::Char;
     constexpr Mat enamels[]={Mat::MarkBlue,Mat::RoofSheet,Mat::MarkGreen,Mat::MarkRed,Mat::Steel};
     Mat paint=enamels[(seed/3u)%std::size(enamels)];
     constexpr auto finish=CivicInk::Enamel;
-    float belt=.48f,back=tail+.20f,front=van?.78f:.55f;
-    // The pan is set between the tyres. Occupancy behind a missing wheel or
-    // an open door is the narrow sill/floor, not a solid silhouette box.
-    p.box(-width+.18f,.14f,tail+.06f,width-.18f,.32f,nose-.05f,steel);
-    for(float axle:{rearAxle,frontAxle})
-        p.box(-width+.05f,.12f,axle-.10f,width-.05f,.26f,axle+.10f,steel);
-    for(int s:{-1,1}) {
-        float x=s*(width-.09f), wheelX=s*(width-.055f);
-        for(float axle:{rearAxle,frontAxle}) {
-            float y=localGrade(p,wheelX,axle)+.172f;
-            p.ellipse({wheelX,y,axle},{.099f,.194f,.201f},soot,CivicInk::Wheel);
-            // The bearing extends inward into the wheel. Keep its visible outer
-            // face fixed, while giving the recessed steel a real axial backing.
-            p.ellipse({wheelX+s*.025f,y,axle},{.105f,.112f,.112f},steel,CivicInk::Wheel);
-        }
-        p.box(x-.09f,.22f,rearAxle+.23f,x+.09f,.35f,frontAxle-.23f,steel);
-    }
-    // Continuous shoulders bridge the wheel arches; the front door leaf is
-    // built off-axis when open. Sloping hood reflects the nose-down silhouette.
-    coachSkin(p,tail,back+.14f,width-.075f,width,.403f,belt,.147f,.037f,paint,finish);
-    const float hoodStart=front-.04f,crease=nose-.245f;
-    coachSkin(p,hoodStart,crease,width,width-.032f,belt+.02f,.427f,.145f,.046f,paint,finish);
-    coachSkin(p,crease,nose-.025f,width-.032f,width-.081f,.427f,.362f,.133f,.033f,paint,finish);
-    for(int s:{-1,1}) {
-        float x=s*(width-.075f);
-        p.box(x-.075f,.31f,back,x+.075f,belt+.012f,-.24f,paint,finish);
-        if(ajar && s>0) {
-            V3 half={-.22f,0,.39f},hinge={width-.035f,.412f,front-.08f};
-            V3 latch=hinge-half*2.f,side={.079f,0,.045f};
-            civilPanel(p,(latch+hinge)*.5f,half,{0,.14f,0},side,paint,finish);
-            p.pole(latch+V3{0,.12f,0},latch+V3{0,.46f,0},.103f,steel);
-            p.pole(latch+V3{0,.46f,0},hinge+V3{0,.37f,-.08f},.103f,steel);
-        } else p.box(x-.075f,.29f,-.228f,x+.075f,belt,front,paint,finish);
-        if(!(ajar&&s>0)){
-            p.box(x+s*.022f-.055f,.418f,-.166f,x+s*.022f+.055f,.478f,-.024f,steel);
-            p.ellipse({s*(width+.025f),belt+.064f,front-.114f},{.120f,.067f,.099f},paint,finish);
-        }
-    }
-    float high=van?1.15f:model==1?.845f:.79f;
-    float topFront=front-(van?.31f:.33f),topBack=back+(model==0?.28f:.15f),w=width-.085f;
-    for(int s:{-1,1}) {
-        // The end of a pressed glazing pillar terminates under the roof
-        // flange; a capsule end here leaves four round knobs on an intact car.
-        auto pillar=[&](float z0,float z1){
-            V3 foot={s*(width-.067f),belt-.024f,z0};
-            V3 tip={s*(w-.054f),high+.008f,z1};
-            civilPanel(p,(foot+tip)*.5f,{.071f,0,0},(tip-foot)*.5f,{0,0,.075f},paint,finish);
+    constexpr uint8_t glazing=12,tailLens=13;
+    constexpr float belt=.518f,split=-.175f;
+    const float back=tail+(van?.113f:.158f),front=van?.741f:.556f;
+    const float topBack=back+(model==0?.256f:van?.061f:.153f),topFront=van?.410f:.181f;
+    const float high=van?1.139f:model==1?.807f:.795f,mid=(belt+high)*.5f,rise=(high-belt)*.5f;
+
+    // Fit the two axle midpoints and the mean crossfall. A twisted
+    // four-point footprint leaves opposite corners high by the same
+    // amount: lift the shell clear of them and deepen the pan by that
+    // amount to keep the lower pair attached.
+    const float track=width-.112f;
+    auto contact=[&](float x,float z){return painter.w.ground(painter.f.world(x,z));};
+    const float rearL=contact(-track,rearAxle),rearR=contact(track,rearAxle);
+    const float frontL=contact(-track,frontAxle),frontR=contact(track,frontAxle);
+    const float rear=(rearL+rearR)*.5f,frontGrade=(frontL+frontR)*.5f;
+    const float rake=(frontGrade-rear)/(frontAxle-rearAxle);
+    const float roll=((rearR-rearL)+(frontR-frontL))/(4*track);
+    const float twist=std::abs((rearR-rearL)-(frontR-frontL))*.25f;
+    const CarBody p{painter,rear-painter.floor-rearAxle*rake+twist,roll,rake};
+
+    // A narrow pan inside the wheels, a raked fabric bench and a turned
+    // black sill. Nothing fills the space behind an unlatched door.
+    civilPanel(p,{0,.217f-.5f*twist,(nose+tail)*.5f},{width-.154f,0,0},{0,.078f+.5f*twist,0},
+               {0,0,(nose-tail)*.5f-.060f},steel,CivicInk::None);
+    civilPanel(p,{0,.402f,-.087f},{.308f,0,0},{0,.154f,-.043f},{0,0,.077f},Mat::Fabric,CivicInk::None,{1,1,.625f});
+    civilPanel(p,{0,.193f,(frontAxle+rearAxle)*.5f},{width-.008f,0,0},{0,.070f,0},
+               {0,0,(frontAxle-rearAxle)*.5f-.214f},rubber,CivicInk::None,{1,.625f,1});
+    for(int s:{-1,1}){
+        auto door=[&](float a,float b){
+            civilPanel(p,{s*(width-.081f),.365f,(a+b)*.5f},{.075f,0,0},{s*.014f,.162f,0},
+                       {0,0,(b-a)*.5f},paint,finish);
         };
-        pillar(back+.05f,topBack+.054f);
-        pillar(front-.04f,topFront-.049f);
-        float split=-.235f,rise=(high-belt)*.5f;
-        auto bay=[&](float a,float b,Mat m,CivicInk ink=CivicInk::None){
-            civilPanel(p,{s*(width-.074f),(belt+high)*.5f,(a+b)*.5f},{s*.073f,0,0},
-                       {-s*.023f,rise,0},{0,0,(b-a)*.5f},m,ink);
-        };
-        bay(topBack+.035f,split-.077f,van?paint:Mat::Glass,van?finish:CivicInk::None);
-        bay(split-.077f,split+.077f,steel);
-        if(!(ajar && s>0))bay(split+.077f,topFront-.025f,Mat::Glass);
+        door(rearAxle+.249f,split-.007f);
+        if(ajar&&s>0)openCarDoor(p,paint,width,split+.007f,frontAxle-.248f,high);
+        else{
+            door(split+.007f,frontAxle-.248f);
+            civilPanel(p,{s*(width+.011f),.442f,split+.107f},{.076f,0,0},{-s*.029f,.072f,0},
+                       {0,0,.074f},paint,finish,{.1875f,.1875f,1});
+        }
     }
-    auto screen=[&](float lo,float hi,Mat m,CivicInk ink=CivicInk::None) {
-        civilPanel(p,{0,(belt+high)*.5f,(lo+hi)*.5f},{w-.027f,0,0},
-                   {0,(high-belt)*.5f,(hi-lo)*.5f},{0,0,.114f},m,ink);
+    // The last stamp owns shared controls: keep the arch returns on top
+    // of the tyre shoulders where a control straddles both surfaces.
+    parkedWheel(painter,-1,width,rearAxle,rearL);
+    parkedWheel(painter,1,width,rearAxle,rearR);
+    parkedWheel(painter,-1,width,frontAxle,frontL);
+    parkedWheel(painter,1,width,frontAxle,frontR);
+    coachEnd(p,paint,width,rearAxle,-1);
+    coachEnd(p,paint,width,frontAxle,1);
+
+    for(int s:{-1,1}){
+        // Cant both panes inwards on one plane. Their ends follow the
+        // rake of the outer posts; the quarter light stops inside the
+        // centre post even with the front glass lowered.
+        const bool open=ajar&&s>0;
+        auto light=[&](float foot,float head,float other,bool solid){
+            civilPanel(p,{s*(width-.097f),mid,(foot+head+2*other)*.25f},{.074f,0,0},
+                       {-s*.030f,rise,(head-foot)*.5f},{0,0,std::abs(foot-other)*.5f},
+                       solid?paint:Mat::Glass,solid?finish:CivicInk::None,{.5f,1,1},solid?0:glazing);
+        };
+        if(!open)light(front-.058f,topFront-.058f,split,false);
+        light(back+.105f,model==0?topBack-.006f:back+.128f,split-.054f,van);
+        auto pillar=[&](float foot,float head,float depth,float gauge,Mat m,CivicInk ink){
+            const float face=m==rubber?.5625f:.875f;
+            civilPanel(p,{s*(width-.095f),mid,(foot+head)*.5f},{.076f,0,0},
+                       {-s*.030f,rise,(head-foot)*.5f},{0,0,depth},m,ink,{face,1,gauge});
+        };
+        pillar(back+.033f,topBack+.033f,.096f,.8125f,paint,finish);
+        pillar(split,split+.026f,.062f,1,rubber,CivicInk::None);
+        pillar(front-.033f,topFront-.033f,.096f,.75f,paint,finish);
+        if(!open)civilPanel(p,{s*(width+.037f),belt-.003f,front-.091f},{.080f,.013f*s,-s*.028f},
+                            {0,.074f,0},{0,0,.075f},paint,finish,{1,.5f,.6875f});
+    }
+    auto screen=[&](float foot,float head,bool solid){
+        civilPanel(p,{0,mid,(foot+head)*.5f},{width-.129f,0,0},{0,rise,(head-foot)*.5f},{0,0,.104f},
+                   solid?paint:Mat::Glass,solid?finish:CivicInk::None,{1,1,.4375f},solid?0:glazing);
     };
-    screen(front,topFront,Mat::Glass);screen(back,topBack,van?paint:Mat::Glass,van?finish:CivicInk::None);
-    coachSkin(p,topBack-.036f,topFront+.045f,w-.012f,w-.035f,high+.028f,high+.018f,.135f,.048f,paint,finish);
-    // Seat backs remain behind the glazing even if both sides get shot out.
-    for(float x:{-.20f,.20f})p.box(x-.14f,.30f,-.18f,x+.14f,belt+.07f,-.015f,Mat::Fabric);
-    if(van)civilPanel(p,{0,(belt+high)*.5f,(back+topBack)*.5f-.065f},{.077f,0,0},
-                      {0,(high-belt)*.5f,(topBack-back)*.5f},{0,0,.096f},steel);
-    else if(model==1)for(int s:{-1,1})p.box(s*.31f-.069f,high+.09f,topBack+.07f,s*.31f+.069f,high+.23f,topFront-.09f,steel);
-    for(int s:{-1,1}) {
-        float x=s*(width-.16f);
-        civilPanel(p,{x,.365f,nose-.058f},{.128f,0,-s*.033f},{0,.066f,-.025f},{0,0,.075f},Mat::Glass,CivicInk::Lens);
-        p.box(x-.084f,.37f,tail-.015f,x+.084f,.51f,tail+.13f,Mat::MarkRed);
+    screen(back-.021f,topBack-.021f,van);
+    screen(front+.021f,topFront+.021f,false);
+
+    const float roof=(topFront+topBack)*.5f,run=(topFront-topBack)*.5f+.051f,eave=width-.081f;
+    civilPanel(p,{0,high+.022f,roof},{eave-.112f,0,0},{0,.071f,0},{0,-.006f,run},paint,finish,{1,.625f,1});
+    for(int s:{-1,1}){
+        civilPanel(p,{s*(eave-.068f),high+.006f,roof},{s*.072f,-.019f,0},{0,.071f,0},
+                   {-s*.014f,-.002f,run},paint,finish,{1,.625f,1});
+        if(model==1)civilPanel(p,{s*.306f,high+.085f,roof},{.072f,0,0},{0,.071f,0},{0,0,run-.083f},
+                               steel,CivicInk::None,{.3125f,.5f,1});
     }
-    p.box(-.205f,.231f,nose-.141f,.205f,.346f,nose+.009f,soot);
-    p.box(-.115f,.248f,nose-.054f,.115f,.325f,nose+.036f,Mat::Steel);
-    p.box(-width+.096f,.165f,nose-.126f,width-.096f,.282f,nose+.02f,soot);
+    // Two distinguishing pressings per body: estate rails above, or the
+    // hatch brow and lift grip, or split cargo doors and a sliding panel.
+    if(model==0){
+        civilPanel(p,{0,high+.035f,topBack-.065f},{eave-.031f,0,0},{0,.069f,0},{0,-.024f,.097f},
+                   paint,finish,{1,.25f,1});
+        civilPanel(p,{0,.395f,tail+.076f},{.125f,0,0},{0,.076f,-.032f},{0,0,.074f},paint,finish,{1,.25f,.3125f});
+    }else if(van){
+        civilPanel(p,{0,mid,(back+topBack)*.5f-.074f},{.075f,0,0},{0,rise,(topBack-back)*.5f},
+                   {0,0,.081f},steel,CivicInk::None,{.1875f,1,.1875f});
+        civilPanel(p,{width-.032f,.775f,-.660f},{.074f,0,0},{-.019f,.173f,0},{0,0,.351f},
+                   paint,finish,{.1875f,1,1});
+    }
+
+    // The lamp faces and both halves of the bumper sweep back towards
+    // the wheel wells. Seat the enamel blade and plate on the dark carrier
+    // itself so cutting either opens the backing instead of leaving a decal.
+    civilPanel(p,{0,.340f,nose-.059f},{width-.285f,0,0},{0,.081f,-.012f},{0,0,.077f},
+               rubber,CivicInk::None,{1,1,.75f});
+    civilPanel(p,{0,.214f,tail+.063f},{width-.040f,0,0},{0,.080f,-.017f},{0,0,.081f},
+               rubber,CivicInk::None,{1,.875f,1});
+    for(int s:{-1,1}){
+        float half=(width-.039f)*.5f;
+        civilPanel(p,{s*half,.222f,nose-.096f},{half,0,-s*.039f},{0,.073f,.014f},{0,0,.087f},
+                   rubber,CivicInk::None,{1,.875f,1});
+        civilPanel(p,{s*(width-.177f),.353f,nose-.084f},{.122f,s*.001f,-s*.022f},{0,.074f,-.036f},
+                   {0,0,.077f},Mat::Glass,CivicInk::Lens,{1,.875f,.75f});
+        civilPanel(p,{s*(width-.131f),.372f,tail+.089f},{.090f,.008f*s,.043f*s},{0,.099f,.004f},
+                   {0,0,.076f},Mat::MarkRed,CivicInk::None,{1,1,.75f},tailLens);
+    }
+    civilPanel(p,{0,.221f,nose+.005f},{.123f,0,0},{0,.071f,0},{0,0,.065f},rubber,finish,{1,.4375f,.5f});
+    civilPanel(p,{0,.355f,nose+.002f},{width-.30f,0,0},{0,.072f,-.011f},{0,0,.067f},rubber,finish,{1,.125f,.1875f});
 }
 
 void busStop(Painter& p,uint32_t seed) {

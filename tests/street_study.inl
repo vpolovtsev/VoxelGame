@@ -147,6 +147,13 @@ bool streetStudy(const std::filesystem::path& output,std::ostream& out){
     Game field;Config cfg;cfg.seed=17091;cfg.side=1;cfg.climate=Climate::Clear;
     for(auto biome:{Biome::City,Biome::Village}){cfg.biome=biome;field.start(cfg);photographTransit(field,rig,biome==Biome::City?"city":"village");}
     Game g;corner(g);g.world.freezeSurvey();auto& c=rig.view.camera;
+    // Keep the exact same lot, shutters and room occupancy as the wide view.
+    const auto hour=g.config.startHour;
+    c.center={21.38f,5.52f,11.18f};c.yaw=.32f;c.elevation=.31f;c.span=3.65f;
+    rig.shoot(g,"upper-windows");
+    g.config.startHour=19;rig.shoot(g,"upper-windows-evening");g.config.startHour=hour;
+    c.center={23.1f,3.48f,15.56f};c.yaw=-.71f;c.elevation=.38f;c.span=2.6f;
+    rig.shoot(g,"curb-reverse");
     c.center={16.8f,3.95f,14.05f};c.yaw=.34f;c.elevation=.60f;c.span=10.8f;
     rig.shoot(g,"block-face");c.center={16.5f,3.82f,13.95f};c.span=3.35f;c.yaw=-.43f;c.elevation=.43f;rig.shoot(g,"shelter");
     c.center={18.7f,3.48f,18.30f};c.span=3.95f;c.yaw=.70f;c.elevation=.49f;rig.shoot(g,"burned-shell");

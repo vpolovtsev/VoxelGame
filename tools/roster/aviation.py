@@ -35,11 +35,11 @@ DEPICTION = {
  'falcon':'F-16 family; single-fin Falcon with the donor’s grey, amber and yellow-accented finish.',
  'chengdu':'J-10 family game exterior from mgg8’s Chengdu J-10 artwork, with a fictional pearl-grey and slate finish. Not a verified subvariant or livery.',
  'flanker':'Su-27 Flanker family; one airframe extracted from the artist’s formation, retaining its twin fins and twin nacelles.',
- 'phantom':'F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained.',
+ 'phantom':'F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth and rust finish, raised canopy frames and a 56 stencil; downturned tailplanes retained.',
  'apache':'AH-64 Apache family, four main blades, tandem cabin and tail wheel; artist’s olive exterior.',
- 'tiger':'Z-10 slot: EC665 Tiger tandem-attack-helicopter class proxy, not a Chinese Z-10. Artist’s hand-painted camouflage and four-blade rotor.',
+ 'tiger':'Z-10 slot: EC665 Tiger class proxy, not a Chinese Z-10. Fictional jade and mist repaint of the artist’s pattern with raised cabin trim, smoked glass and a 38 stencil. Original four-blade rotor.',
  'hind':'Mi-24 Hind family; broad fuselage, painted glazing and five-blade main rotor. No claim of a particular Russian subvariant.',
- 'cobra':'AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Skids and olive camouflage from the artist.',
+ 'cobra':'AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Fictional sun-faded ochre finish with bronze glass over the artist’s olive scheme; original lettering and insignia retained.',
 }
 CHANGES = {
  'falcon':'Separated both trailing-edge flaps and both tailplanes along existing component boundaries. Retained original authored material colors.',

@@ -17,6 +17,7 @@
 #include "aftermath_render.hpp"
 #include "activity_light.hpp"
 #include "solar_history.hpp"
+#include "weather_strips.hpp"
 #include <iterator>
 #include <cstdio>
 #include <cstring>

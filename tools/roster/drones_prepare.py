@@ -130,7 +130,8 @@ class Art:
 
 
 def scout():
-    a=Art('twinboom','scout-twinboom','Recon',['NATO','Iran'],"Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.")
+    a=Art('twinboom','scout-twinboom','Recon',['NATO','Iran'],
+          "Shivansh Singh's twin-boom artwork with its black wing bands, a sculpted cover and weathered double cuffs (NATO) or clay chevrons (Iran). Fictional survey editions, not national airframes.")
     g=Glb(RAW/a.key/'original.glb')
     a.part('Scout shell','body')
     for s in g.surfaces():
@@ -144,7 +145,8 @@ def scout():
 
 
 def wildfire():
-    a=Art('wildfire','scout-vtail','Recon',['China','Russia'],"Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.")
+    a=Art('wildfire','scout-vtail','Recon',['China','Russia'],
+          "Amadaraju's civilian wildfire survey glider with a jade wedge and narrow crest (China) or frost panels and a raised saddle (Russia). Fictional V-tail editions; the source depicts no exposed propeller.")
     g=Glb(RAW/a.key/'original.glb');prim=g.doc['meshes'][0]['primitives'][0]
     tint=g.accessor(prim['attributes'].pop('COLOR_0'));assert np.all(tint==tint[0])
     a.part('V-tail survey glider','body');g.doc['nodes'][0].pop('matrix')  # remove display tilt
@@ -221,7 +223,8 @@ def collada_mesh(mesh):
 
 
 def zephyr():
-    a=Art('zephyr','loiter-delta','Loiter',['NATO','China','Russia','Iran'],"Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.")
+    a=Art('zephyr','loiter-delta','Loiter',['NATO','China','Russia','Iran'],
+          "Open Robotics' civilian Zephyr flying wing with a molded cover and worn double cuffs (NATO), jade wedges (China), frost panels (Russia) or clay chevrons (Iran). Fictional paint editions, not replicas.")
     tree=ET.parse(RAW/'zephyr/wing.dae');geos={g.get('id'):g.find('{*}mesh') for g in tree.findall('.//{*}library_geometries/{*}geometry')};basis=np.array([[1.,0,0],[0,0,1],[0,-1,0]])
     bones={}
     def walk(node,parent):
@@ -251,9 +254,10 @@ def repeat_chart(im,uv):
 
 def racer(g,second,charts,cover,images):
     stem='ember' if second else 'violet'
-    skin='sand with a clipped front cover' if second else 'slate with a tapered rear cover'
+    skin=('a narrow jade crest (China) or arched sandstone cover (Iran)' if second else
+          'a stepped blue-grey cover (NATO) or high shale-blue saddle (Russia)')
     a=Art('racing-duo','fpv-'+stem,'FPV',['China','Iran'] if second else ['NATO','Russia'],
-        "Pedro B. Goulart's civilian quad in "+skin+" and worn webbing. Shared visual stand-in, not a national model.")
+          f"Pedro B. Goulart's civilian quad with worn webbing, inset enamel and {skin}. Fictional racing editions.")
     w=g.doc['nodes'];ids=[10,11,13] if second else [4,5,7];parents=[9,9,12] if second else [3,3,6]
     # Each half of the artist's display is posed separately. Invert only its
     # parent display transform; retain the relative fit of asymmetric details.

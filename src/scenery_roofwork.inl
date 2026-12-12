@@ -1,0 +1,72 @@
+// These trims are fitted to completed civilian roofs. The deck and upstand
+// builders also serve player construction; they must not grow extra courses.
+void coping(Painter& p,float l,float rear,float r,float front,float top,Mat m) {
+    const float y=top+.042f;
+    for(float v:{rear+.09f,front-.09f})
+        formedBar(p,{(l+r)*.5f,y,v},{(r-l)*.5f+.054f,.078f,.144f},{1,.625f,1},m);
+    for(float u:{l+.09f,r-.09f})
+        formedBar(p,{u,y,(rear+front)*.5f},{.144f,.078f,(front-rear)*.5f-.234f},{1,.625f,1},m);
+}
+
+// Flat-ended thrown pots and rolled drums. The cylinder's axial coordinate
+// is local X, so turn it upright and rasterize the identical circular section.
+void roofDrum(Painter& p,float x,float z,float bottom,float top,float radius,Mat m) {
+    p.columns(x-radius,z-radius,x+radius,z+radius,[&](int ix,int iz,float u,float v){
+        if((u-x)*(u-x)+(v-z)*(v-z)<=radius*radius)p.span(ix,iz,bottom,top,m);
+    });
+    p.hull(4,{x,(bottom+top)*.5f,z},{0,(top-bottom)*.5f,0},{0,0,radius},{radius,0,0},m);
+}
+
+void potStack(Painter& p,float x,float z,float base,float crown,bool pair) {
+    p.box(x-.19f,base,z-.20f,x+.19f,crown,z+.20f,Mat::Brick);
+    formedBar(p,{x,crown+.05f,z},{.245f,.078f,.254f},{1,.6875f,1},Mat::Concrete);
+    roofDrum(p,x-(pair?.104f:0.f),z,crown+.10f,crown+.39f,pair?.098f:.122f,Mat::Brick);
+    if(pair)roofDrum(p,x+.104f,z,crown+.10f,crown+.29f,.098f,Mat::Brick);
+}
+
+void roofCistern(Painter& p,float x,float z,float deck) {
+    roofDrum(p,x,z,deck,deck+.16f,.40f,Mat::Concrete);
+    roofDrum(p,x,z,deck+.16f,deck+.72f,.355f,Mat::Steel);
+    roofDrum(p,x,z,deck+.72f,deck+.855f,.382f,Mat::RoofSheet);
+    roofDrum(p,x+.15f,z,deck+.855f,deck+.99f,.115f,Mat::Steel);
+}
+
+// A complete strip of a slope, with the centre sheet replaced by glass.
+// Neither the control spans nor the metal sheets continue under the light.
+void roofLight(Painter& p,float l,float back,float r,float front,float y,float slope,float thick,
+               float a,float b) {
+    auto level=[&](float x){return y+(x-l)*slope;};
+    pitchedPanel(p,l,back,a,front,y,slope,0,thick,Mat::RoofSheet);
+    pitchedPanel(p,a,back,b,front,level(a)+.027f,slope,0,thick,Mat::Glass);
+    pitchedPanel(p,b,back,r,front,level(b),slope,0,thick,Mat::RoofSheet);
+    auto flashing=[&](float x,float v,float wide,float deep){
+        p.hull(ShellShape::backedBox({1,.5f,1}),{x,level(x)+thick+.035f,v},
+               {wide,slope*wide,0},{0,.08f,0},{0,0,deep},Mat::Steel);
+    };
+    for(float x:{a,b})flashing(x,(back+front)*.5f,.083f,(front-back)*.5f);
+    for(float v:{back,front})flashing((a+b)*.5f,v,(b-a)*.5f+.083f,.083f);
+}
+
+// Fix the fall pipe to an end pier. Across the back of a wide cottage the
+// trough runs in X; on a deep plan it follows the right-hand eave in Z.
+void eaveDrain(Painter& p,float x,float z,float y,bool across) {
+    const float u=across?-x+.15f:x+.113f,v=across?-z-.113f:-z+.15f;
+    if(across)formedBar(p,{0,y,-z-.207f},{x+.15f,.077f,.105f},{1,.625f,.6875f},Mat::Steel);
+    else formedBar(p,{x+.187f,y,0},{.104f,.077f,z+.15f},{.6875f,.625f,1},Mat::Steel);
+    formedBar(p,{u,(y+.16f)*.5f,v},{.093f,(y-.16f)*.5f,.093f},{.5f,1,.5f},Mat::Steel);
+    for(float h:{y-.09f,.20f}) {
+        const float offset=h>.20f?-.025f:.051f;
+        formedBar(p,{u+(across?0:offset),h,v-(across?offset:0)},
+                  {across?.091f:.14f,.084f,across?.14f:.091f},{.75f,.875f,.75f},Mat::Steel);
+    }
+}
+
+void hippedWing(Painter& p,float x,float z,float h) {
+    const Painter::RoofPlane planes[]={{h+.49f*z,0,.49f},{h+.49f*z,0,-.49f},
+                                       {h+.67f*x,.67f,0},{h+.67f*x,-.67f,0}};
+    p.columns(-x-.20f,-z-.20f,x+.20f,z+.20f,[&](int ix,int iz,float u,float v){
+        float y=h+std::min(.49f*(z-std::abs(v)),.67f*(x-std::abs(u)));
+        p.span(ix,iz,y,y+.18f,Mat::RoofSheet);
+    });
+    p.foldedSheet(-x-.20f,-z-.20f,x+.20f,z+.20f,.18f,Mat::RoofSheet,planes);
+}

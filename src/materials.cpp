@@ -34,11 +34,11 @@ constexpr UINT sliceBytes() {
     return size;
 }
 using Header = std::array<uint32_t, 37>; // DDS magic + 124-byte DDS_HEADER + 20-byte DDS_HEADER_DXT10
-// The first unpaired layer carries wreck sheetwork in albedo and plumes in detail. Only
-// albedo needs the four printed sheets: no blank normal maps or extra binding.
-constexpr UINT printLayers = 4, uploadCount = count + (1 + printLayers) * levels;
+// One unpaired slice for wreck pigment / plumes, then the four prints and
+// 4x4 window atlas in albedo only. No unused normal maps or extra binding.
+constexpr UINT printLayers = 4, artLayers = printLayers + 1, uploadCount = count + (1 + artLayers) * levels;
 constexpr UINT cloudProbes = 8 * 5, printBase = count + cloudProbes + levels;
-constexpr UINT probeCount = printBase + printLayers * levels;
+constexpr UINT probeCount = printBase + artLayers * levels;
 
 bool succeeded(HRESULT hr, const char* operation, std::string& why) {
     if (SUCCEEDED(hr)) return true;
@@ -103,7 +103,7 @@ uint32_t checksum(const uint8_t* p, UINT bytes) {
 }
 
 bool readArray(ID3D11Device* dev, unsigned kind, const Reference* reference, ComPtr<View>& srv, std::string& why) {
-    Mapping photos, supplement, prints;
+    Mapping photos, supplement, prints, rooms;
     if (!photos.open(paths[kind], layers, formats[kind], why)) return false;
     if (!supplement.open(kind ? L"assets/materials/plumes.dds" : L"assets/materials/wreck-metal.dds", 1, formats[kind], why)) {
         why = std::string(kind ? "plumes.dds: " : "wreck-metal.dds: ") + why; return false;
@@ -111,12 +111,16 @@ bool readArray(ID3D11Device* dev, unsigned kind, const Reference* reference, Com
     if (!kind && !prints.open(L"assets/materials/civic-prints.dds", printLayers, formats[0], why)) {
         why = "civic-prints.dds: " + why; return false;
     }
-    const UINT slices = layers + 1 + (kind ? 0 : printLayers);
+    if (!kind && !rooms.open(L"assets/materials/window-rooms.dds", 1, formats[0], why)) {
+        why = "window-rooms.dds: " + why; return false;
+    }
+    const UINT slices = layers + 1 + (kind ? 0 : artLayers);
     std::array<D3D11_SUBRESOURCE_DATA, uploadCount> init;
     const uint8_t* src = photos.data + sizeof(Header);
     for (UINT layer = 0; layer < slices; ++layer) {
         if (layer == layers) src = supplement.data + sizeof(Header);
         if (layer == layers + 1) src = prints.data + sizeof(Header);
+        if (layer == layers + 1 + printLayers) src = rooms.data + sizeof(Header);
         for (UINT mip = 0; mip < levels; ++mip) {
             const UINT row = D3D11CalcSubresource(mip, layer, levels);
             const UINT pitch = blocks(mip) * 16, bytes = pitch * blocks(mip);
@@ -206,7 +210,7 @@ float4 cloudProbe(uint variant, uint key, uint layer) {
         }
         // Source-art landmarks: market tomato, ferry sky, cycle-service
         // vermilion panel and the coffee shop's plum enamel (top-left UVs).
-        static const float2 landmark[4]={float2(.22,.57),float2(.75,.07),float2(.86,.175),float2(.93,.667)};
+        static const float2 landmark[5]={float2(.22,.57),float2(.75,.07),float2(.86,.175),float2(.93,.667),float2(.5,.5)};
         float4 mark=baseMap.Load(int4(uint2(landmark[edition]*uint2(w,h)),layers+1+edition,id.x));
         r.detail=float4(low,high,mark.r,mark.b);
         outputData[layers*mips+40+mips+edition*mips+id.x]=r;return;
@@ -260,7 +264,7 @@ float4 cloudProbe(uint variant, uint key, uint layer) {
     View* inputs[] = {views[0].Get(), views[1].Get()};
     ctx->CSSetShaderResources(0, 2, inputs); ctx->CSSetShader(shader.Get(), nullptr, 0);
     ctx->CSSetUnorderedAccessViews(0, 1, uav.GetAddressOf(), nullptr);
-    ctx->Dispatch(levels, layers + (cloudProbes + levels - 1) / levels + printLayers, 1);
+    ctx->Dispatch(levels, layers + (cloudProbes + levels - 1) / levels + artLayers, 1);
     ID3D11UnorderedAccessView* unbind = nullptr;
     ctx->CSSetUnorderedAccessViews(0, 1, &unbind, nullptr); ctx->CopyResource(readback.Get(), results.Get());
     D3D11_MAPPED_SUBRESOURCE data{};
@@ -314,6 +318,14 @@ float4 cloudProbe(uint variant, uint key, uint layer) {
             if (!valid) why="civic print "+std::to_string(edition+1)+": missing ink, transparent stock or lost linear pigment at mip "+std::to_string(mip);
         }
     }
+    const float* rooms = values + (printBase + printLayers*levels)*8;
+    constexpr float interiorMean[3]={.11057f,.10166f,.08018f};
+    for (UINT mip=0; mip<levels && valid; ++mip) {
+        const float* v=rooms+mip*8;
+        valid = v[3]>.99f && (mip || v[5]-v[4]>.16f);
+        for (int c=0;c<3;++c)valid &= std::abs(v[c]-interiorMean[c])<(mip<5?.04f:.015f);
+        if (!valid) why="Window interiors: missing contrast, alpha or linear color at mip "+std::to_string(mip);
+    }
     ctx->Unmap(readback.Get(), 0);
     return valid;
 }
@@ -331,7 +343,7 @@ bool testMaterials(std::ostream& out) {
     std::string error;
     if (!probeLibrary(error)) { out << "Material library: " << error << '\n'; return false; }
     out << "Material library: " << layers << " paired photographic stocks, " << count * 2 << " BC7 slice/mips checked; "
-        << "WARP sampled burned steel, four opaque civic prints at all " << levels << " mips and both animated optical-depth clouds.\n";
+        << "WARP sampled burned steel, four civic prints, 16 window interiors at all " << levels << " mips and both animated optical-depth clouds.\n";
     return true;
 }
 } // namespace vf

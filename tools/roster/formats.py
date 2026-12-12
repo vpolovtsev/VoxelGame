@@ -1,6 +1,5 @@
 """Offline FGA2 surface adapter. Only the compact FGR2 records enter the player."""
 from collections import defaultdict
-import hashlib
 import math
 import struct
 import sys
@@ -46,12 +45,12 @@ class Pages:
     A small flat-painted figure doesn't consume a 512px texture per limb/color.
     """
     def __init__(self):
-        self.layers=[];self.free=defaultdict(list);self.cached={}
+        self.layers=[];self.free=defaultdict(list)
 
     def allocate(self,size):
         if self.free[size]: return self.free[size].pop()
         if size==EDGE:
-            if len(self.layers)>=24: raise ValueError('roster exceeds shared material page budget')
+            if len(self.layers)>=26: raise ValueError('roster exceeds shared material page budget')
             paint=np.zeros((EDGE,EDGE,4),np.uint8);detail=np.empty_like(paint);detail[:]=[128,128,0,255]
             self.layers.append((paint,detail));return len(self.layers)-1,0,0
         k,x,y=self.allocate(size*2)
@@ -125,13 +124,11 @@ class Pages:
             for target,im in zip((paint,detail),src):
                 target[y:y+cell,x:x+cell]=np.pad(im,((pad,pad),(pad,pad),(0,0)),mode='edge') if pad else im
             transforms[k]=([x+pad+.5,y+pad+.5],interior-1) if j<n else ([x+8,y+8],0)
-        key=(size,hashlib.sha256(paint).digest(),hashlib.sha256(detail).digest(),occupied.tobytes())
-        if key not in self.cached:
-            loc=self.allocate(size);self.cached[key]=loc
-            k,x,y=loc
-            for target,image in zip(self.layers[k],(paint,detail)):target[y:y+size,x:x+size]=image
-            self.release_swatch(k,x,y,occupied)
-        k,x,y=self.cached[key]
+        # Finishing happens on the fitted chart. Two identical source maps
+        # may receive completely different coats, so never alias the pixels.
+        k,x,y=self.allocate(size)
+        for target,image in zip(self.layers[k],(paint,detail)):target[y:y+size,x:x+size]=image
+        self.release_swatch(k,x,y,occupied)
         for m,group in used.items():
             delta,scale=transforms[m];origin=np.array(delta)+[x,y]
             for s in group:s.uv=(s.uv*scale+origin)/EDGE

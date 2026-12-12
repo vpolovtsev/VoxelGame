@@ -1,4 +1,68 @@
 namespace {
+// The command house is installed complete. Its stair light, plant and mast
+// can use continuous sections; on the other sites these belong to p.cap only.
+void commandRoof(Painter& p,float x,float back,float right,float front,float h) {
+    constexpr Mat slab=Mat::Concrete,steel=Mat::Steel;
+    constexpr float l=-2.02f,r=-.98f,b=-.38f,f=1.29f;
+    float deck=h+.17f,lip=deck+.18f;
+    // Four pours leave a real opening above the return of the stair.
+    p.box(-x,h,back,right,deck,b,slab);
+    p.box(-x,h,f,right,deck,front,slab);
+    p.box(-x,h,b,l,deck,f,slab);
+    p.box(r,h,b,right,deck,f,slab);
+    parapet(p,-x,back,right,front,h,slab,.18f);
+    for(float v:{back+.10f,front-.10f})
+        formedBar(p,{(right-x)*.5f,lip+.02f,v},{(x+right)*.5f,.074f,.10f},{1,.375f,1},steel);
+    for(float u:{-x+.10f,right-.10f})
+        formedBar(p,{u,lip+.02f,(back+front)*.5f},{.10f,.074f,(front-back)*.5f-.20f},{1,.375f,1},steel);
+
+    // Raked wire-glass lights, with a stepped steel curb on the high side.
+    float low=deck+.15f,high=deck+.36f,slope=(high-low)/(r-l);
+    p.box(l,h,b,l+.15f,low+.02f,f,steel);
+    p.box(r-.15f,h,b,r,high,f,steel);
+    for(float v:{b,f-.15f}) {
+        p.columns(l,v,r,v+.15f,[&](int ix,int iz,float u,float){
+            p.span(ix,iz,h,low+(u-l)*slope,steel);
+        });
+        p.ramp(l,v,r,v+.15f,h,low,high,true,steel);
+    }
+    pitchedPanel(p,l,b,r,f,low,slope,0,.15f,Mat::Glass);
+    for(float v:{b+.08f,(b+f)*.5f,f-.08f})
+        p.hull(ShellShape::backedBox({1,.5f,.5f}),{(l+r)*.5f,(low+high)*.5f+.17f,v},
+               {(r-l)*.5f,(high-low)*.5f,0},{0,.076f,0},{0,0,.080f},steel);
+
+    // Take the duct off the side, clear of the front coil. Two bright
+    // joint sleeves pick out the elbow and the drop back through the deck.
+    airHandler(p,-1.45f,deck,-1.18f,.45f,.38f);
+    p.box(-1.01f,deck,-1.31f,-.21f,deck+.24f,-1.05f,steel);
+    p.box(-.48f,deck,-1.05f,-.21f,deck+.24f,.18f,steel);
+    p.box(-.56f,deck,.14f,-.13f,deck+.31f,.53f,steel);
+    for(float v:{-.92f,-.12f})
+        p.box(-.505f,deck,v,-.185f,deck+.27f,v+.14f,steel,CivicInk::Enamel);
+}
+
+void relayMast(Painter& p,V3 foot) {
+    // Three feet and a narrowing, open web. The editable section is wider
+    // than the visible angle iron, so even a diagonal has continuous backing.
+    constexpr Mat steel=Mat::Steel;
+    auto member=[&](V3 a,V3 b,float gauge){
+        p.hull(ShellShape::backedBox({gauge,1,gauge}),foot+(a+b)*.5f,
+               {.094f,0,0},(b-a)*.5f,{0,0,.094f},steel);
+    };
+    auto leg=[](float side,float y){return V3{side*(.34f-.145f*y),y,.20f-.077f*y};};
+    for(float side:{-1.f,1.f})member(leg(side,0),leg(side,1.59f),.375f);
+    member({0,0,-.35f},{0,1.59f,-.09f},.375f);
+    for(int i=0;i<3;++i) {
+        float side=i%2?-1.f:1.f;
+        member(leg(side,.53f*i),leg(-side,.53f*(i+1)),.25f);
+    }
+    formedBar(p,foot+V3{0,1.57f,0},{.24f,.078f,.17f},{1,.625f,1},steel);
+    // Offset vertical panel on the yoke, with a separate, taller whip.
+    formedBar(p,foot+V3{-.105f,1.93f,0},{.09f,.375f,.09f},{.25f,1,.25f},steel);
+    p.hull(ShellShape::backedBox({.5f,1,1}),foot+V3{.20f,1.77f,0},
+           {.083f,0,0},{.028f,.36f,0},{0,0,.145f},steel,CivicInk::Enamel);
+}
+
 void commandHouse(Painter& p,float x,float z,Mat mark) {
     // A two-storey masonry operations wing shares a party wall with the lower
     // radio workshop. The entry overhang and all service plant remain on-site.
@@ -14,10 +78,16 @@ void commandHouse(Painter& p,float x,float z,Mat mark) {
         back.bay(-.78f,split,y,top,.56f,y+.54f,top-.22f,Light::Pane);
         Facade{p,Face::Left,-x,brick}.windows(z-.28f,3,y,top,.63f,y+.43f,top-.20f,Light::Paired);
         p.box(-x,y,-z,-x+.34f,top,-z+.31f,brick);
+        if(floor)streetSill(p,-2.16f,-.94f,y+.46f,z-.28f,steel);
+        else front.band(-2.16f,-.94f,.31f,.46f,0,.23f,steel);
+        back.band(-2.16f,-1.02f,y+.28f,y+.43f,0,.23f,concrete);
+        back.band(-.48f,.24f,y+.39f,y+.54f,0,.23f,concrete);
     }
     p.box(-x+1.09f,upper,-z+.20f,split,upper+.16f,z-.42f,concrete);
     p.box(-x+.20f,upper,-z+.20f,-x+1.09f,upper+.16f,-1.32f,concrete);
     p.box(-x+.20f,upper,.60f,-x+1.09f,upper+.16f,z-.42f,concrete);
+    back.band(-x,split,upper,upper+.16f,0,.23f,concrete);
+    Facade{p,Face::Left,-x,brick}.band(-z,z-.28f,upper,upper+.16f,0,.23f,concrete);
     for(int i=0;i<8;++i) {
         float y=upper*(i+1)/8,v=.60f-i*.24f;
         p.box(-x+.21f,y-.26f,v-.26f,-x+1.09f,y,v,concrete);
@@ -26,7 +96,7 @@ void commandHouse(Painter& p,float x,float z,Mat mark) {
     Facade upperSide{p,Face::Right,split,brick};
     upperSide.windows(z-.28f,3,annex,h,.57f,2.12f,2.68f,Light::Pane);
     p.box(split-.34f,annex,-z,split,h,-z+.31f,brick);
-    flatRoof(p,-x,-z,split,z-.26f,h,concrete,concrete,.18f);
+    commandRoof(p,x,-z,split,z-.26f,h);
     flatRoof(p,split-.17f,-z,x,z-.26f,annex,Mat::RoofSheet,concrete,.15f);
     Facade{p,Face::Right,x,brick}.windows(z-.28f,2,0,annex,.67f,.65f,1.37f,Light::Paired);
     p.box(x-.34f,0,-z,x,annex,-z+.31f,brick);
@@ -34,27 +104,34 @@ void commandHouse(Painter& p,float x,float z,Mat mark) {
     // open half looks into the room; the other half can still shed glazing.
     front.bay(split,x,0,annex,1.17f,.65f,1.40f,Light::OpenDoorWithSidelight);
     front.band(split+.23f,x-.22f,.51f,.67f,-.25f,.32f,Mat::Wood);
-    front.band(split+.18f,x-.15f,1.42f,1.58f,-.24f,.16f,Mat::RoofSheet);
+    // A single shallow fall over the counter and the door, with the darker
+    // underside of the original door head visible below the folded fascia.
+    p.hull(ShellShape::backedBox({1,.5f,1}),{.685f,1.53f,z-.18f},
+           {1.505f,0,0},{0,.08f,0},{0,-.047f,.18f},Mat::RoofSheet);
+    formedBar(p,{.685f,1.465f,z-.08f},{1.505f,.073f,.08f},{1,.75f,.5f},steel);
     back.bay(split,x,0,annex,.78f,0,1.35f,Light::Open);
+    back.band(split+.27f,x-.27f,1.35f,1.53f,0,.21f,steel);
     // Masonry partition supports the upper facade. Its opening connects both wings.
     upperSide.bay(-z,z-.28f,0,annex,.89f,0,1.32f,Light::Open);
     front.band(-.82f,.65f,1.31f,1.48f,-.28f,.24f,steel);
     // Enamel plates beside the primary doorway and on the radio workshop.
     front.band(.39f,.70f,.86f,1.16f,-.07f,.11f,mark);
     Facade{p,Face::Left,-x,brick}.band(-1.06f,-.65f,1.10f,1.35f,0,.16f,mark);
-    rainHead(front,-x+.14f,h+.31f);
-    airHandler(p,-1.45f,h+.17f,-1.18f,.45f,.38f);
-    p.box(-1.54f,h+.17f,-1.12f,-1.28f,h+.35f,.62f,steel);
-    p.box(split+.22f,annex+.17f,-1.15f,split+.62f,annex+.46f,-.74f,concrete);
-    V3 mast{split+.41f,annex+.36f,-.96f};
-    p.pole(mast,mast+V3{0,2.17f,0},.103f,steel);
-    p.pole(mast+V3{-.36f,1.91f,0},mast+V3{.36f,1.91f,0},.097f,steel);
-    p.pole(mast+V3{0,1.85f,-.25f},mast+V3{0,1.85f,.25f},.096f,steel);
+    rainHead(front,-x+.18f,h+.31f);
+    float deck=annex+.17f;
+    p.box(.87f,deck,-1.34f,1.81f,deck+.15f,-.52f,concrete);
+    relayMast(p,{1.34f,deck+.15f,-.90f});
+    // Boardwalk from the access cover to the mast, raised clear of the folds.
+    for(float v:{-.40f,.53f})p.box(.98f,deck,v,1.70f,deck+.13f,v+.15f,steel);
+    for(float u:{1.10f,1.34f,1.58f})
+        formedBar(p,{u,deck+.163f,.13f},{.108f,.07f,.64f},{1,.5625f,1},Mat::Wood);
+    p.box(.91f,deck,.77f,1.77f,deck+.20f,1.49f,steel);
+    formedBar(p,{1.34f,deck+.23f,1.13f},{.365f,.069f,.30f},{1,.5f,1},Mat::RoofSheet);
 }
 
 void barracks(Painter& p,float x,float z,Mat mark) {
     float a=x-.16f,b=z-.16f;
-    constexpr float h=1.37f;
+    constexpr float h=1.37f,pitch=.40f;
     Mat brick=Mat::Brick,steel=Mat::Steel;
     footing(p,a,b);
     // Gable/back wall stock is unchanged. Pull the entrance into its span
@@ -63,8 +140,14 @@ void barracks(Painter& p,float x,float z,Mat mark) {
     front.bay(-a,-.58f,0,h,.72f,.46f,1.12f,Light::Paired);
     front.bay(-.58f,.58f,0,h,.87f,0,1.15f,Light::Open);
     front.bay(.58f,a,0,h,.72f,.46f,1.12f,Light::Paired);
-    Facade{p,Face::Back,-b,brick}.windows(a,3,0,h,.58f,.47f,1.11f,Light::Pane);
-    for(int dir:{-1,1})Facade{p,dir>0?Face::Right:Face::Left,dir*a,brick}.windows(b,2,0,h,.57f,.44f,1.12f,Light::Pane);
+    Facade back{p,Face::Back,-b,brick};
+    back.windows(a,3,0,h,.58f,.47f,1.11f,Light::Pane);
+    for(float u:{-a*2/3,0.f,a*2/3})back.band(u-.42f,u+.42f,.32f,.47f,0,.20f,Mat::Wood);
+    for(int dir:{-1,1}) {
+        Facade end{p,dir>0?Face::Right:Face::Left,dir*a,brick};
+        end.windows(b,2,0,h,.57f,.44f,1.12f,Light::Pane);
+        end.band(-b,b,1.13f,1.29f,0,.18f,Mat::Wood);
+    }
     Facade lip{p,Face::Front,b,brick};
     lip.band(-a+.13f,a-.13f,1.19f,h,-.06f,.13f,Mat::Wood);
     for(float u:{-a+.33f,a-.33f})lip.band(u-.09f,u+.09f,.12f,1.24f,-.05f,.13f,Mat::Wood);
@@ -72,15 +155,37 @@ void barracks(Painter& p,float x,float z,Mat mark) {
     for(float u:{-a+.36f,-.75f})front.band(u-.08f,u+.08f,.12f,.40f,-.30f,-.09f,steel);
     // Canvas stretched over purlins on a brick knee wall; retains the weaker,
     // combustible roof fabric distinct from the masonry or steel facilities.
-    if(p.cap){
-    gableRoof(p,a,b,h,.40f,.16f,true,Mat::Fabric,brick);
-    for(float u:{-.92f,.92f}) {
-        p.pole({u,h-.05f,-b+.09f},{u,h+b*.40f,0},.105f,steel);
-        p.pole({u,h+b*.40f,0},{u,h-.05f,b-.09f},.105f,steel);
+    if(p.cap) {
+        gableRoof(p,a,b,h,pitch,.16f,true,Mat::Fabric,brick);
+        float ridge=h+b*pitch;
+        for(float u:{-.92f,.92f}) {
+            p.pole({u,h-.05f,-b+.09f},{u,ridge,0},.105f,steel);
+            p.pole({u,ridge,0},{u,h-.05f,b-.09f},.105f,steel);
+        }
+        // A raised canvas fly over the ridge. Its hems stand off the main
+        // pitch on two battens, leaving a shadow gap along both long edges.
+        for(float side:{-1.f,1.f}) {
+            formedBar(p,{side*.92f,ridge+.24f,0},{.085f,.087f,.23f},{.6875f,1,1},Mat::Wood);
+            p.hull(ShellShape::backedBox({1,.5625f,1}),{0,ridge+.278f,side*.18f},
+                   {a,0,0},{0,.076f,0},{0,-.072f,side*.18f},Mat::Fabric);
+            // Return the timber over the ends, above the headroom of the
+            // flexible eave rather than extending the solid gable outwards.
+            for(float u:{-x+.08f,x-.08f})
+                p.hull(ShellShape::backedBox({.625f,1,1}),{u,ridge+.16f-z*pitch*.5f,side*z*.5f},
+                       {.079f,0,0},{0,.085f,0},{0,-z*pitch*.5f,side*z*.5f},Mat::Wood);
+            // Recessed gable grille with blades falling away from the brick.
+            Facade end{p,side>0?Face::Right:Face::Left,side*a,brick};
+            end.band(-.38f,.38f,1.40f,1.73f,0,.18f,Mat::Char);
+            for(float y:{1.48f,1.66f})
+                p.hull(ShellShape::backedBox({1,.375f,1}),{side*(a+.066f),y,0},
+                       {side*.085f,-.025f,0},{0,.073f,0},{0,0,.32f},steel);
+        }
+        // Pressed boot follows the back pitch; round flue and rain cowl.
+        p.hull(ShellShape::backedBox({1,.5625f,1}),{-1.28f,ridge+.204f-.73f*pitch,-.73f},
+               {.265f,0,0},{0,.076f,0},{0,.24f*pitch,.24f},steel);
+        p.pole({-1.28f,h+.06f,-.73f},{-1.28f,2.19f,-.73f},.112f,steel);
+        formedBar(p,{-1.28f,2.29f,-.73f},{.20f,.078f,.19f},{1,.5f,1},Mat::RoofSheet);
     }
-    }
-    p.box(-1.42f,h-.05f,-.88f,-1.15f,2.21f,-.59f,steel);
-    p.box(-1.45f,2.16f,-.92f,-1.11f,2.34f,-.55f,steel);
     front.band(.40f,.76f,.87f,1.12f,-.07f,.11f,mark);
     front.band(-.59f,.59f,1.15f,1.32f,-.03f,.13f,steel);
 }
@@ -98,41 +203,82 @@ void motorPool(Painter& p,float x,float z,Mat mark) {
     front.band(-x,1.02f,1.64f,h,0,.21f,steel);
     front.bay(1.02f,x,0,h,.62f,0,1.26f,Light::Open);
     inset.band(-x+.16f,.87f,1.44f,1.76f,-.10f,.19f,steel);
+    for(float u:{-1.81f,.71f})inset.band(u-.072f,u+.072f,.13f,1.64f,0,.18f,steel);
+    front.band(1.09f,x-.075f,1.58f,1.76f,0,.20f,steel);
     front.band(1.05f,1.37f,1.28f,1.55f,0,.17f,mark);
     back.windows(x,3,0,h,.62f,.88f,1.54f,Light::Paired);
-    for(int dir:{-1,1})Facade{p,dir>0?Face::Right:Face::Left,dir*x,brick}.windows(z,2,0,h,.66f,.71f,1.48f,Light::Paired);
+    for(int dir:{-1,1}) {
+        Facade side{p,dir>0?Face::Right:Face::Left,dir*x,brick};
+        side.windows(z,2,0,h,.66f,.71f,1.48f,Light::Paired);
+        side.band(-z,z,.55f,.71f,0,.19f,Mat::Concrete);
+    }
+    back.band(-x,x,.72f,.88f,0,.19f,Mat::Concrete);
     // Two asymmetric north-light bays over an open clear-span workshop.
-    if(p.cap){
-    p.columns(-x,-z,x,z,[&](int ix,int iz,float u,float v){
-        float t=(u<0?u+x:u)/x,deck=h+rise*t;
-        if(std::abs(v)>z-.27f || u>x-.20f)p.span(ix,iz,h,deck,brick);
-        else if(u>-.20f && u<0)p.span(ix,iz,h,deck,Mat::Glass);
-        p.span(ix,iz,deck,deck+.18f,Mat::RoofSheet);
-    });
-    float slope=rise/x;
-    for(float l:{-x,0.f}) {
-        p.sheet(l,-z,l+x,z,h,slope,0,.18f,Mat::RoofSheet);
-        for(float v:{-z,z-.27f})p.ramp(l,v,l+x,v+.27f,h,h,h+rise,true,brick);
+    if(p.cap) {
+        // Raised shutter lips behind the front beam; work lights set flush
+        // into the beam, clear of the roll.
+        for(float y:{1.49f,1.68f})
+            formedBar(p,{-.55f,y,z-.294f},{1.28f,.074f,.076f},{1,.4375f,.375f},steel);
+        for(float u:{-1.68f,.57f})
+            p.box(u-.16f,1.67f,z-.16f,u+.16f,1.82f,z,Mat::Glass,CivicInk::Lens);
+
+        float slope=rise/x;
+        for(float l:{-x,0.f}) {
+            float r=l+x,lo=r-.81f,hi=r-.21f;
+            constexpr float start=-.76f,end=1.40f;
+            // Actual glass in the high part of each slope, not glazing laid
+            // over a metal roof. Leave the rear bay solid for the extraction.
+            p.columns(l,-z,r,z,[&](int ix,int iz,float u,float v){
+                float deck=h+slope*(u-l);
+                if(std::abs(v)>z-.27f || u>x-.20f)p.span(ix,iz,h,deck,brick);
+                else if(u>-.20f && u<0)p.span(ix,iz,h,deck,Mat::Glass);
+                bool light=u>=lo && u<hi && v>=start && v<end;
+                p.span(ix,iz,deck,deck+.18f,light?Mat::Glass:Mat::RoofSheet);
+            });
+            p.sheet(l,-z,lo,z,h,slope,0,.18f,Mat::RoofSheet);
+            p.sheet(hi,-z,r,z,h+slope*(hi-l),slope,0,.18f,Mat::RoofSheet);
+            float base=h+slope*(lo-l);
+            p.sheet(lo,-z,hi,start,base,slope,0,.18f,Mat::RoofSheet);
+            p.sheet(lo,start,hi,end,base,slope,0,.18f,Mat::Glass);
+            p.sheet(lo,end,hi,z,base,slope,0,.18f,Mat::RoofSheet);
+            for(float v:{start,-.04f,.68f,end})
+                p.hull(ShellShape::backedBox({1,.5f,.5f}),{(lo+hi)*.5f,base+slope*.30f+.202f,v},
+                       {.34f,.34f*slope,0},{0,.076f,0},{0,0,.08f},steel);
+            formedBar(p,{r-.10f,h+rise+.20f,0},{.10f,.075f,z},{1,.5f,1},steel);
+            for(float v:{-z,z-.27f})p.ramp(l,v,r,v+.27f,h,h,h+rise,true,brick);
+        }
+        p.ramp(-.20f,-z+.27f,0,z-.27f,h,h+rise-.20f*slope,h+rise,true,Mat::Glass);
+        p.ramp(x-.20f,-z+.27f,x,z-.27f,h,h+rise-.20f*slope,h+rise,true,brick);
+        for(float v:{-1.04f,0.f,1.04f})
+            formedBar(p,{-.06f,h+.225f,v},{.13f,.235f,.078f},{1,1,.625f},steel);
     }
-    p.ramp(-.20f,-z+.27f,0,z-.27f,h,h+rise-.20f*slope,h+rise,true,Mat::Glass);
-    p.ramp(x-.20f,-z+.27f,x,z-.27f,h,h+rise-.20f*slope,h+rise,true,brick);
-    }
-    for(float v:{-1.04f,0.f,1.04f})p.box(-.19f,h-.01f,v-.075f,.07f,h+rise+.12f,v+.075f,steel);
     p.box(1.15f,.12f,-1.45f,x-.19f,.68f,-.96f,steel);
     // A suspended extraction hood connects the stack to the work surface.
     // Boxes are clipped by each fabric lift; none of this is a prop overlay.
     p.box(x-.71f,1.23f,-1.50f,x-.16f,1.40f,-.91f,steel);
     p.box(x-.54f,1.40f,-1.32f,x-.27f,h,-1.03f,steel);
-    p.box(x-.54f,h-.02f,-1.32f,x-.27f,2.82f,-1.03f,steel);
+    p.box(x-.54f,h-.02f,-1.32f,x-.27f,2.58f,-1.03f,steel);
+    p.box(x-.61f,2.47f,-1.39f,x-.20f,2.62f,-.96f,steel,CivicInk::Enamel);
+    p.box(x-.55f,2.62f,-1.33f,x-.26f,2.75f,-1.02f,Mat::Char);
+    if(p.cap)formedBar(p,{x-.405f,2.785f,-1.175f},{.24f,.07f,.245f},{1,.5f,1},steel);
 }
 
 void airfield(Painter& p,float x,float z,Mat mark) {
     Mat steel=Mat::Steel,concrete=Mat::Concrete;
-    p.box(-x,-.29f,-z,x,.14f,z,concrete);
+    // Cast surround and a flush inset of dark deck plate. The pale H is
+    // inlaid in the last floor cell, not a step in the aircraft approach.
+    constexpr float center=.63f,edge=1.42f,depth=1.54f;
+    p.box(-x,-.29f,-z,x,0,z,concrete);
+    p.box(-x,0,-z,center-edge,.14f,z,concrete);
+    p.box(center+edge,0,-z,x,.14f,z,concrete);
+    for(float v:{-z,depth})p.box(center-edge,0,v,center+edge,.14f,v+z-depth,concrete);
+    p.box(center-edge,0,-depth,center+edge,.14f,depth,steel);
+    for(float u:{center-.37f,center+.37f})p.box(u-.096f,0,-.64f,u+.096f,.14f,.64f,concrete);
+    p.box(center-.28f,0,-.09f,center+.28f,.14f,.09f,concrete);
     // Interrupted paint boxes on the apron, only one cell deep. No barriers
     // around the deck: the middle and its entire east approach stay clear.
     for(int sx:{-1,1})for(int sz:{-1,1}) {
-        float u=.63f+sx*.97f,v=sz*1.18f;
+        float u=center+sx*.97f,v=sz*1.18f;
         p.box(u-.075f+(sx<0?0.f:-.37f),.12f,v-.07f,u+.075f+(sx<0?.37f:0.f),.22f,v+.07f,Mat::MarkGold);
         p.box(u-.075f,.12f,v-.07f+(sz<0?0.f:-.36f),u+.075f,.22f,v+.07f+(sz<0?.36f:0.f),Mat::MarkGold);
     }
@@ -144,8 +290,21 @@ void airfield(Painter& p,float x,float z,Mat mark) {
     Facade{p,Face::Front,far,steel,.24f}.bay(l,r,.14f,1.55f,.69f,.14f,1.32f,Light::Open);
     Facade{p,Face::Right,r,steel,.26f}.bay(near,far,.14f,1.55f,1.68f,.72f,1.39f,Light::Paired);
     p.box(l-.09f,1.52f,near-.08f,r+.20f,1.70f,far+.16f,Mat::RoofSheet);
-    p.box(l+.17f,1.69f,near+.23f,l+.53f,1.95f,near+.62f,steel);
-    if(p.cap)p.pole({l+.35f,1.69f,far-.22f},{l+.35f,2.39f,far-.22f},.099f,steel);
+    if(p.cap) {
+        // Deep fascia and a narrow transom on the apron side. All the
+        // fittings, including the weather staff, stay over the cabin.
+        formedBar(p,{r+.126f,1.535f,(near+far)*.5f},{.073f,.107f,(far-near)*.5f+.08f},
+                  {.5f,1,1},steel);
+        formedBar(p,{r-.076f,1.237f,(near+far)*.5f},{.08f,.075f,.85f},{1,.4375f,1},steel);
+        p.box(l+.21f,1.70f,near+.25f,r-.21f,1.89f,near+.81f,steel);
+        p.box(l+.27f,1.89f,near+.30f,r-.27f,2.02f,near+.76f,Mat::Char);
+        for(float v:{near+.32f,near+.53f,near+.74f})
+            p.hull(ShellShape::backedBox({1,.375f,1}),{(l+r)*.5f,2.04f,v},
+                   {.385f,0,0},{0,.073f,0},{0,-.045f,.089f},steel,CivicInk::Enamel);
+        formedBar(p,{l+.35f,2.04f,far-.22f},{.09f,.35f,.09f},{.375f,1,.375f},steel);
+        p.box(l+.23f,1.70f,far-.34f,l+.47f,1.85f,far-.10f,steel);
+        p.ellipse({l+.35f,2.39f,far-.22f},{.106f,.104f,.106f},Mat::Glass,CivicInk::Lens);
+    }
     p.box(l+.06f,.85f,far-.12f,l+.34f,1.10f,far+.06f,mark);
 }
 
@@ -158,9 +317,28 @@ void bunker(Painter& p,float x,float z,Mat mark) {
     front.bay(.52f,x,0,1.06f,.41f,.65f,.91f,Light::Open);
     Facade{p,Face::Back,-z,wall}.windows(x,2,0,1.06f,.64f,.65f,.91f,Light::Open);
     for(int dir:{-1,1})Facade{p,dir>0?Face::Right:Face::Left,dir*x,wall}.windows(z,2,0,1.06f,.62f,.65f,.91f,Light::Open);
+    front.band(-.52f,.52f,.95f,1.10f,0,.21f,Mat::Steel);
     p.box(-x,1.06f,-z,x,1.25f,z,wall);
-    p.box(-x+.18f,1.24f,-z+.18f,x-.18f,1.40f,z-.18f,wall);
-    p.box(-.47f,1.39f,-.43f,.31f,1.54f,.19f,Mat::Steel);
+    if(p.cap) {
+        // Four short falls meet the flat centre of the precast lid. Only
+        // the cap course carries the folds; the earlier lintel is untouched.
+        constexpr float base=1.125f,slope=.48f;
+        Painter::RoofPlane planes[]={{1.24f,0,0},{base+slope*x,slope,0},{base+slope*x,-slope,0},
+                                    {base+slope*z,0,slope},{base+slope*z,0,-slope}};
+        p.columns(-x,-z,x,z,[&](int ix,int iz,float u,float v){
+            float y=std::min(1.24f,base+slope*std::min(x-std::abs(u),z-std::abs(v)));
+            p.span(ix,iz,y,y+.16f,wall);
+        });
+        p.foldedSheet(-x,-z,x,z,.16f,wall,planes);
+        // Service cover, clasped edge and a separate slotted intake.
+        p.box(-.66f,1.40f,-.49f,.18f,1.54f,.27f,Mat::Steel);
+        for(float u:{-.52f,.04f})
+            formedBar(p,{u,1.56f,-.42f},{.078f,.073f,.155f},{.625f,.625f,1},Mat::Steel);
+        p.box(.39f,1.40f,-.49f,.84f,1.54f,.27f,Mat::Char);
+        for(float v:{-.36f,-.11f,.14f})
+            p.hull(ShellShape::backedBox({1,.4375f,1}),{.615f,1.565f,v},
+                   {.26f,0,0},{0,.07f,0},{0,-.037f,.092f},Mat::Steel);
+    }
     front.band(x-.49f,x-.15f,.32f,.58f,0,.19f,mark);
 }
 } // namespace

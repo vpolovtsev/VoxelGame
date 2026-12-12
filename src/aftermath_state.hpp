@@ -5,6 +5,9 @@
 namespace vf {
 #include "../assets/shaders/pulse_timing.hlsli"
 struct Unit;
+// Shared presentation key. A person's finishes follow the wearer, not
+// the formation station, and survive the handover to a resting pose.
+inline uint32_t cueSeed(Id id,unsigned frame){return (id*2654435761u)^(frame*2246822519u);}
 // Release-time presentation only. The optional ground sampler follows the
 // drawn chassis grade. Neither the fitted nor the canonical socket aims a ray.
 V3 tankDischargeSocket(const Unit&,Faction,const World* ground=nullptr);

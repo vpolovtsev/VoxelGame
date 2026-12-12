@@ -201,7 +201,7 @@
     ],
     "asset": "references/asset-library/roster/aviation/phantom.glb",
     "credit": "aviation-phantom",
-    "depiction": "F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained.",
+    "depiction": "F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth and rust finish, raised canopy frames and a 56 stencil; downturned tailplanes retained.",
     "parts": [
       {
         "node": "Body",
@@ -309,7 +309,7 @@
     ],
     "asset": "references/asset-library/roster/aviation/tiger.glb",
     "credit": "aviation-tiger",
-    "depiction": "Z-10 slot: EC665 Tiger tandem-attack-helicopter class proxy, not a Chinese Z-10. Artist’s hand-painted camouflage and four-blade rotor.",
+    "depiction": "Z-10 slot: EC665 Tiger class proxy, not a Chinese Z-10. Fictional jade and mist repaint of the artist’s pattern with raised cabin trim, smoked glass and a 38 stencil. Original four-blade rotor.",
     "parts": [
       {
         "node": "Body",
@@ -415,7 +415,7 @@
     ],
     "asset": "references/asset-library/roster/aviation/cobra.glb",
     "credit": "aviation-cobra",
-    "depiction": "AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Skids and olive camouflage from the artist.",
+    "depiction": "AH-1 Cobra family: four-blade rendition, not an Iranian two-blade AH-1J. Fictional sun-faded ochre finish with bronze glass over the artist’s olive scheme; original lettering and insignia retained.",
     "parts": [
       {
         "node": "Body",

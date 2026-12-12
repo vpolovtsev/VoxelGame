@@ -11,16 +11,24 @@ import copy, hashlib, io, json, struct
 # Current game units, calibrated against the existing M1's 1.94-unit hull.
 GAME_SCALE = 1.94 / 3.8
 
+# These descriptions ship with the playable editions, including the workshop
+# and ground_finish passes applied after these intermediate GLBs are prepared.
 ASSIGNMENTS={
- 'type98': [('Tank','China','type98','T98 Main Battle Tank by Risama; Chinese family stand-in for Type 99A, not the A variant.')],
- 't90':[('Tank','Russia','t90','Authored T-90 family exterior, not a verified T-90A subvariant.')],
- 't72':[('Tank','Iran','t72','T-72 family exterior with a muted olive-sand finish over its original shaded maps. Family proxy for Karrar, not a Karrar model.')],
- 'lys':[('Artillery','NATO','lys','Belgian Lys memorial tracked howitzer scan; tracked box-turret class proxy for M109, variant unverified. Restored rolling gear from the T-90 art.'),('Artillery','Iran','lys-ochre','Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art.')],
- 'msta':[('Artillery','Russia','msta','2S19 Msta-S exterior.'),('Artillery','China','msta-olive','2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model.')],
- 'humvee':[('Jammer','NATO','humvee-signal','Humvee-family light truck carrying a separate licensed dish; fictional NATO signal-carrier fit.')],
- 'komodo':[('Jammer','China','komodo-signal','Pindad Komodo 4×4 command vehicle and separate licensed dish; Indonesian wheeled-carrier class proxy, not a PLA variant.')],
- 'ural':[('Jammer','Russia','ural-signal','Ural-4320-31 6×6 truck and separate licensed dish; fictional Russian signal-carrier fit.')],
- 'gaz':[('Jammer','Iran','gaz-signal','GAZ-66 4×4 cab-over truck and separate licensed dish; vehicle-class proxy, not an Iranian equipment variant.')],
+ 'type98':[('Tank','China','type98','Risama’s T98 exterior with faded olive paint, a rear travel trunk and a strapped bedroll. Chinese family stand-in, not a Type 99A reconstruction.')],
+ 't90':[('Tank','Russia','t90','T-90 family workshop exterior with aged enamel and paired rear luggage. Not a verified T-90A subvariant.')],
+ 't72':[('Tank','Iran','t72','T-72 family exterior with weathered sandstone paint, ribbed travel cases and linen. Family proxy for Karrar, not a Karrar model.')],
+ 'lys':[
+     ('Artillery','NATO','lys','Belgian Lys memorial scan with blue-grey paint, hard panniers and a single tan roll. M109 class proxy, variant unverified. Repainted rolling gear from the T-90 art.'),
+     ('Artillery','Iran','lys-ochre','Belgian Lys memorial scan with sun-faded ochre paint, long canvas side bundles and mixed front luggage. Raad-2 class proxy, not an Iranian scan. Repainted rolling gear from the T-90 art.'),
+ ],
+ 'msta':[
+     ('Artillery','Russia','msta','2S19 Msta-S exterior with muted earth mottling, twin russet bedrolls and brass-edged trim. Fictional Fieldglass finish.'),
+     ('Artillery','China','msta-olive','2S19 Msta-S exterior with jade-green paint, paired ivory-striped travel trunks and a crosswise rear roll. Class proxy for PLZ-05, not a Chinese vehicle model.'),
+ ],
+ 'humvee':[('Jammer','NATO','humvee-signal','Humvee-family light truck in dusty sand with smoked glazing, door steps and a sloping luggage rack. Fictional NATO signal carrier with a separately licensed dish.')],
+ 'komodo':[('Jammer','China','komodo-signal','Pindad Komodo 4×4 in muted green with a two-piece bonnet finish, roof luggage and smoked glass. Indonesian class proxy with a separately licensed dish, not a PLA variant.')],
+ 'ural':[('Jammer','Russia','ural-signal','Ural-4320-31 6×6 with sage enamel, strapped canvas and a bedroll above the cab. Fictional Russian signal carrier with a separately licensed dish.')],
+ 'gaz':[('Jammer','Iran','gaz-signal','GAZ-66 4×4 cab-over with warm canvas, cool glazing and a chestnut roof trunk. Class proxy with a separately licensed dish, not an Iranian equipment variant.')],
 }
 
 @lru_cache(None)

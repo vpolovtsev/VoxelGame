@@ -186,3 +186,10 @@ uses DejaVu Sans Bold, Serif Bold and Serif Bold Italic 2.35. The editable
 masters and font license accompany the source under tools/materials/printshop.
 Print credits, photographic references and the decoded proof:
 https://github.com/vpolovtsev/VoxelGame/blob/main/references/printshop/CREDITS.md
+
+WINDOW INTERIORS
+window-rooms.dds is original Fieldglass artwork. Sixteen independent window
+views share albedo slice 30. The recessed curtains, blinds, pendant lamps,
+books and plants are painted in tools/materials/bake_rooms.py. No downloaded
+images or fonts. Rebuild offline with python -B tools/materials/bake_rooms.py.
+SHA-256 0fff87779b754b3859877f66529e27e6768b2cd694e357d69680062983a21d6a

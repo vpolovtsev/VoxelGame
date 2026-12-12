@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "weather_strips.hpp"
 #include <cfloat>
 #include <unordered_map>
 #include <utility>

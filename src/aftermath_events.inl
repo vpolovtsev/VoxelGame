@@ -13,7 +13,6 @@ struct StageFX {
     }
     V3 bed(V3 p) const {p.y=g.world.ground(xz(p))+.045f;return p;}
 };
-uint32_t cueSeed(Id id,unsigned frame){return (id*2654435761u)^(frame*2246822519u);}
 enum class MountCue { Main, Guided, Cupola, Drop };
 V3 squadSocket(const Unit& u,int i){
     const auto& p=u.squadState.walk.members[i].previous;

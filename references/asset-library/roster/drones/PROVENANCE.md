@@ -1,13 +1,13 @@
 # Drone exterior library
 
-Five self-contained rigid GLBs cover twelve playable slots. These are licensed visual counterparts, not documentary renderings of a faction's equipment. Original downloads, editable artwork and inspection images belong to the source library, not the player build.
+Five self-contained rigid GLBs supply twelve separately finished playable editions. These are licensed visual counterparts, not documentary renderings of a faction's equipment. Original downloads, editable artwork and inspection images belong to the source library, not the player build.
 
 | Faction | Recon | Loiter | FPV |
 |---|---|---|---|
-| NATO | `scout-twinboom`: slate twin-boom art | `loiter-delta`: Zephyr flying wing with khaki panels | `fpv-violet`: slate quad with tapered rear cover |
-| China | `scout-vtail`: sage wildfire survey glider | Same flying wing | `fpv-ember`: sand quad with clipped front cover |
-| Russia | Same survey glider as China | Same flying wing | Same slate quad as NATO |
-| Iran | Same twin-boom exterior as NATO | Same flying wing | Same sand quad as China |
+| NATO | Slate `scout-twinboom` | Blue-grey `loiter-delta`, orange tracing | Slate `fpv-violet` |
+| China | Sage `scout-vtail` | Green delta with pale outer panels | Sage `fpv-ember` |
+| Russia | Blue-grey V tail | Dark delta with broken pale bands | Blue-grey `fpv-violet` |
+| Iran | Sand twin-boom | Sand delta with rust-red chevrons | Ochre `fpv-ember` |
 
 These are class stand-ins. `violet` and `ember` identify the original files in the artist's racing pair, not the current colors. The glider uses the retained wildfire survey model as the civilian reference: straight high wing, narrow boom and V tail. On the other fixed wings the twin booms and the swept outline remain the strongest cues. The new wear, covers and paint are fictional Fieldglass artwork, not allegiance marks or reproductions of service aircraft.
 
@@ -33,6 +33,8 @@ python -B tools/roster/drones_inspect.py
 ```
 
 The fit uses the vendored meshoptimizer through Node, and Python with NumPy and Pillow. [`drones_prepare.py`](../../../../tools/roster/drones_prepare.py) reads the pinned originals. [`drones_finish.py`](../../../../tools/roster/drones_finish.py) holds the editable cover sections, UV layouts, color, relief, finish and deterministic weathering. Geometry is **+Y up, +Z forward**, with flat identity mesh nodes in common world-rest coordinates. `rigs.json` records part ownership and rest-space pivots/axes. A single uniform scale fits each airframe. No source transforms or unit metadata are needed at runtime.
+
+These are the common donor cuts. [`air_finish.py`](../../../../tools/roster/air_finish.py) gives each playable edition its own cover, finish and fitted texture area during the final cook. The twelve rows in the inspection sheet show the finished editions, not the five intermediate GLBs.
 
 - **Twin-boom scout:** the original banded finish and normal detail sit under broken paint edges and access seams. A low forward lid follows the curved upper shell. The original pusher turns between the fixed booms.
 - **Wildfire scout:** the narrow wing meets the body at a flared saddle. The outer panels taper up into charcoal caps; the lighter underside carries separate paint. The V tail is centered on a slightly fuller boom so it reads as connected at player scale. The original aircraft is a rigid glider with no exposed propeller.

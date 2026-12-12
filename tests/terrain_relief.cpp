@@ -1,4 +1,5 @@
 #include "world.hpp"
+#include <cstring>
 #include <ostream>
 #include <set>
 
@@ -112,6 +113,27 @@ bool terrainRelief(std::ostream& out){
        &&rain.dirtySurface.empty(),"a rain band skipped its far edge or became hundreds of scattered uploads");
   rain.step(.1f,storm);need(rain.weatherBands[0].end==200&&rain.weatherBands[1].begin==200&&rain.weatherBands[1].end==400,"a second uncaptured weather band lost the first transfer");
   rain.acknowledge();need(std::none_of(rain.weatherBands.begin(),rain.weatherBands.end(),[](auto b){return b.end!=0;}),"presented weather is still marked for upload");}
+ {World field,control;constexpr uint32_t side=521,total=side*side,band=total/8;
+  field.reset(side);control.reset(4);Atmos clear;clear.temperature=0;
+  // Compare sparse pairs across the wide band with a two-tile climate phase.
+  const Surface hot{.2f,.4f,48,0,.7f,.6f,.8f,.3f},rut{0,0,0,0,.6f,-1,0,0};
+  std::vector<uint32_t> ids{0,8191,8192,16383,16384,24575,24576,32767,32768,band-1};
+  for(auto i:ids)field.surface[i]=(i&1)?rut:hot;
+  field.surface[band]=hot;field.surface.back()=rut;
+  control.surface[0]=hot;control.surface[1]=rut;control.step(.1f,clear);
+  auto same=[](const Surface& lhs,const Surface& rhs){return !std::memcmp(&lhs,&rhs,sizeof(Surface));};
+  auto version=field.surfaceVersion;field.step(.1f,clear);
+  need(field.dirtySurface==ids&&field.surfaceVersion==version+1&&same(field.surface[band],hot)&&
+       std::all_of(ids.begin(),ids.end(),[&](auto i){return same(field.surface[i],control.surface[i&1])&&same(field.surface[i^1],Surface{});}),
+       "sparse weather changed a neighbor, missed a hot tile or rut, or published out of order");
+  field.step(.8f,clear);ids.push_back(band);ids.push_back(total-1);
+  need(same(field.surface[band],control.surface[0])&&same(field.surface.back(),control.surface[1])&&field.surface[0].heat<control.surface[0].heat,
+       "weather skipped the uneven tail or advanced a phase more than once per cycle");
+  need(field.dirtySurface==ids&&field.surfaceVersion==version+4&&field.surfaceFullRevision()==version&&
+       std::none_of(field.weatherBands.begin(),field.weatherBands.end(),[](auto b){return b.end!=0;}),
+       "revisiting unacknowledged sparse weather duplicated tiles or forced a bulk upload");
+  field.acknowledge();field.step(.1f,clear);
+  need(field.dirtySurface==std::vector<uint32_t>{band},"acknowledging weather lost the next change to the same tile");}
  return ok;
 }
 } // namespace fgcheck
