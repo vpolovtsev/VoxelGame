@@ -8,6 +8,17 @@ struct Facade {
     float edge; // signed local x or z of the outside face
     Mat wall;
     float depth = .34f;
+    Mat panel = wall; // infill between piers, above and below the glazing
+    float inset = 0;
+
+    V3 across() const {return side==Face::Front || side==Face::Back?V3{1,0,0}:V3{0,0,1};}
+    V3 out() const {
+        if(side==Face::Front || side==Face::Back)return {0,0,side==Face::Front?1.f:-1.f};
+        return {side==Face::Right?1.f:-1.f,0,0};
+    }
+    V3 point(float u,float y) const {
+        return side==Face::Front || side==Face::Back?V3{u,y,edge}:V3{edge,y,u};
+    }
 
     // u runs in x on an end wall and in z on a side wall. d goes into the room.
     void band(float left,float right,float low,float high,float d0,float d1,Mat m) const {
@@ -18,14 +29,11 @@ struct Facade {
         case Face::Left:  p.box(edge+d0,low,left,edge+d1,high,right,m); break;
         }
     }
-    // Build around the opening, rather than filling a box and carving it again.
-    void bay(float left,float right,float base,float top,float width,float sill,float head,Light light,float offset=0) const {
-        float center=(left+right)*.5f+offset, l=center-width*.5f, r=center+width*.5f;
-        band(left,l,base,top,0,depth,wall);
-        band(r,right,base,top,0,depth,wall);
-        if(sill>base)band(l,r,base,sill,0,depth,wall);
-        band(l,r,head,top,0,depth,wall);
+    void opening(float l,float r,float base,float top,float sill,float head,Light light) const {
+        if(sill>base)band(l,r,base,sill,inset,depth,panel);
+        if(head<top)band(l,r,head,top,inset,depth,panel);
         if(light!=Light::Open) {
+            float center=(l+r)*.5f;
             float pane=light==Light::OpenDoorWithSidelight?r-.36f:light==Light::Patched?center:l;
             band(pane,r,sill,head,depth-.15f,depth,Mat::Glass);
             if(light==Light::Paired || light==Light::OpenDoorWithSidelight) {
@@ -40,13 +48,35 @@ struct Facade {
             }
         }
     }
-    void windows(float extent,int bays,float base,float top,float fraction,float sill,float head,Light light) const {
-        float pitch=2*extent/bays;
-        for(int i=0;i<bays;++i)bay(-extent+i*pitch,-extent+(i+1)*pitch,base,top,pitch*fraction,sill,head,light);
+    void bay(float left,float right,float base,float top,float width,float sill,float head,Light light,float offset=0) const {
+        float center=(left+right)*.5f+offset, l=center-width*.5f, r=center+width*.5f;
+        band(left,l,base,top,0,depth,wall);
+        band(r,right,base,top,0,depth,wall);
+        opening(l,r,base,top,sill,head,light);
+    }
+    void windows(float extent,int bays,float base,float top,float fraction,float sill,float head,Light light,float offset=0) const {
+        // One real pier between lights. In plain masonry the sill and head
+        // courses can also run through, rather than linking five boxes per bay.
+        float left=offset-extent,right=offset+extent,pitch=2*extent/bays;
+        if(panel==wall && inset==0) {
+            if(sill>base)band(left,right,base,sill,0,depth,wall);
+            if(head<top)band(left,right,head,top,0,depth,wall);
+            base=sill;top=head;
+        }
+        float pier=left;
+        for(int i=0;i<bays;++i) {
+            float center=left+(i+.5f)*pitch,l=center-.5f*pitch*fraction,r=center+.5f*pitch*fraction;
+            band(pier,l,base,top,0,depth,wall);
+            opening(l,r,base,top,sill,head,light);
+            pier=r;
+        }
+        band(pier,right,base,top,0,depth,wall);
     }
 };
 
-void footing(Painter& p,float x,float z) { p.box(-x,-.40f,-z,x,.13f,z,Mat::Concrete); }
+// Walkable top faces meet the upper boundary of their last solid course.
+// Under an overhang, stepHeight uses those cells rather than the roof.
+void footing(Painter& p,float x,float z) { p.box(-x,-.40f,-z,x,Pitch,z,Mat::Concrete); }
 
 void parapet(Painter& p,float x0,float z0,float x1,float z1,float h,Mat curb,float upstand) {
     float top=h+.17f+upstand;
@@ -70,7 +100,11 @@ void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,boo
     // It starts flush at splice and actually replaces part of the main pitch.
     constexpr float splice=.17f,back=-.45f,front=.92f,fall=.11f,cheek=.19f;
     float nose=a-.11f,join=h+(a-splice)*pitch;
-    p.columns(-a-overhang,-b-overhang,a+overhang,b+overhang,[&](int ix,int iz,float x,float z){
+    // On long ridges the two end strips are the solid timber bargeboards.
+    // Give them their own columns: a thin board laid over the roof would
+    // steal its outer controls in a staircase along the diagonal.
+    const float endX=alongX?a:a+overhang;
+    p.columns(-endX,-b-overhang,endX,b+overhang,[&](int ix,int iz,float x,float z){
         float across=alongX?std::abs(z):std::abs(x), end=alongX?std::abs(x):std::abs(z);
         float width=alongX?b:a,length=alongX?a:b, level=h+(width-across)*pitch;
         if(end>=length-.27f && end<length && across<width)p.span(ix,iz,h,level,wall);
@@ -83,8 +117,12 @@ void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,boo
     });
     float ridge=h+(alongX?b:a)*pitch;
     if(alongX) {
-        p.sheet(-a-overhang,-b-overhang,a+overhang,0,h-overhang*pitch,0,pitch,.18f,roof);
-        p.sheet(-a-overhang,0,a+overhang,b+overhang,ridge,0,-pitch,.18f,roof);
+        p.sheet(-a,-b-overhang,a,0,h-overhang*pitch,0,pitch,.18f,roof);
+        p.sheet(-a,0,a,b+overhang,ridge,0,-pitch,.18f,roof);
+        for(float u:{-a-overhang,a}) {
+            pitchedPanel(p,u,-b-overhang,u+overhang,0,h-overhang*pitch-.032f,0,pitch,.25f,Mat::Wood);
+            pitchedPanel(p,u,0,u+overhang,b+overhang,ridge-.032f,0,-pitch,.25f,Mat::Wood);
+        }
         for(float x:{-a,a-.27f})p.triPrism({x,h,-b},{x,h,b},{x,ridge,0},{.27f,0,0},wall);
     }else {
         p.sheet(-a-overhang,-b-overhang,0,b+overhang,h-overhang*pitch,pitch,0,.18f,roof);
@@ -107,17 +145,16 @@ void gableRoof(Painter& p,float a,float b,float h,float pitch,float overhang,boo
 
 void airHandler(Painter& p,float x,float y,float z,float w,float l) {
     p.box(x-w+.07f,y,z-l+.07f,x+w-.07f,y+.15f,z+l-.07f,Mat::Concrete);
-    // Fan well stamped as an actual recess. Two blades sit below the guard.
-    float r=std::min(w,l)*.77f;
-    p.columns(x-w,z-l,x+w,z+l,[&](int ix,int iz,float u,float v){
-        u-=x;v-=z;
-        if(u*u+v*v>=r*r)p.span(ix,iz,y+.15f,y+.52f,Mat::Steel);
-        else {
-            p.span(ix,iz,y+.15f,y+.29f,Mat::Char);
-            if(std::abs(u-v*.72f)<.095f)p.span(ix,iz,y+.29f,y+.42f,Mat::Steel);
-        }
-    });
-    p.box(x-w+.06f,y+.50f,z-.07f,x+w-.06f,y+.64f,z+.07f,Mat::Steel);
+    // Four casing returns leave the circular impeller bed recessed below
+    // the guard. The clear space above it has no plate or backing cells.
+    const float r=std::min(w,l)-.135f;
+    p.box(x-w,y+.15f,z-l,x+w,y+.29f,z+l,Mat::Steel);
+    for(float u:{x-w,x+r})p.box(u,y+.29f,z-l,u+w-r,y+.52f,z+l,Mat::Steel);
+    for(float v:{z-l,z+r})p.box(x-r,y+.29f,v,x+r,y+.52f,v+l-r,Mat::Steel);
+    roofDrum(p,x,z,y+.29f,y+.426f,r,Mat::Char);
+    p.hull(ShellShape::backedBox({1,.5f,.5f}),{x,y+.46f,z},
+           {r*.78f,0,r*.62f},{0,.073f,0},{-.059f,0,.077f},Mat::Steel);
+    formedBar(p,{x,y+.566f,z},{w-.06f,.077f,.086f},{1,.6875f,.625f},Mat::Steel);
     // The coil is on the outside of the kerb-facing casing. Neither the
     // dark inset nor its two tilted louvers cap the fan opening above it.
     p.box(x-w+.085f,y+.16f,z+l-.075f,x+w-.085f,y+.50f,z+l+.07f,Mat::Char);
@@ -133,7 +170,8 @@ void apartment(Painter& p,Dice& rng) {
     Mat deck=rng.next()<.70f?Mat::Asphalt:concrete;
     int washingFloor=1+int(rng.next()*(floors-1));
     float roofFront=floors>3?z-.85f:z;
-    Facade back{p,Face::Back,-z,brick},left{p,Face::Left,-x,brick},right{p,Face::Right,x,brick};
+    const bool rendered=(p.palette&1u)!=0;
+    Facade back{p,Face::Back,-z,brick},right{p,Face::Right,x,brick};
     footing(p,x,z);
     entryFlags(p,0,z,.55f);
     for(int level=0;level<floors;++level) {
@@ -141,7 +179,8 @@ void apartment(Painter& p,Dice& rng) {
         float street=(level+1==floors)?roofFront:z;
         // A rendered stair spine and a lighter recessed penthouse break up
         // the brick field without adding overlay walls across the openings.
-        Facade front{p,Face::Front,street,street<z?Mat::Plaster:brick};
+        Facade front{p,Face::Front,street,street<z?Mat::Plaster:brick,.34f,
+                     (rendered && level) || street<z?Mat::Plaster:brick,level?.078f:0.f};
         front.bay(-x,-.61f,y,top,1.22f,y+(level?.16f:.42f),top-.19f,level?Light::OpenDoorWithSidelight:Light::Paired);
         Facade{p,Face::Front,street,Mat::Plaster}.bay(-.61f,.61f,y,top,level?.62f:.91f,
             y+(level?.40f:0.f),top-.16f,level?Light::Pane:Light::Open);
@@ -150,20 +189,25 @@ void apartment(Painter& p,Dice& rng) {
         if(!level)streetSill(p,-2.16f,-.83f,.42f,street,concrete);
         else {
             streetSill(p,-.373f,.373f,y+.40f,street,concrete);
-            if(level==1)
-                p.hull(ShellShape::backedBox({1,.5f,1}),{1.477f,top-.186f,street+.154f},
-                       {.616f,0,0},{0,.078f,0},{0,-.108f,.254f},Mat::Fabric);
+            if(level==1)weatherHood(front,1.477f,1.23f,top-.115f,.395f,.198f,Mat::Fabric);
             if(level==2 && street==z)herbBox(p,1.55f,y+.415f,street+.117f);
         }
         back.windows(x,4,y,top,.57f,y+.46f,top-.25f,Light::Pane);
-        for(int i=0;i<3;++i) {
-            float pitch=(z+street)/3;
-            left.bay(-z+i*pitch,-z+(i+1)*pitch,y,top,pitch*.64f,y+.41f,top-.20f,Light::Paired);
+        // A corner ribbon of deep, framed windows or a long wall of brick
+        // with discrete sun hoods. The last bay follows the terrace setback.
+        float span=(z+street)*.5f;
+        Facade left{p,Face::Left,-x,level && rendered?concrete:brick,.34f,brick,level && rendered?.105f:0.f};
+        left.windows(span,3,y,top,.64f,y+.41f,top-.20f,Light::Paired,(street-z)*.5f);
+        if(level) {
+            weatherHood(back,(level&1?-.25f:.25f)*x,.86f,top-.205f,.149f,.084f,steel);
+            if(!rendered)weatherHood(left,-z+span/3,span*.48f,top-.135f,.32f,.18f,Mat::Fabric);
         }
         Facade{p,Face::Right,x,Mat::Plaster}.bay(-z,-.76f,y,top,.53f,y+.53f,top-.20f,Light::Pane);
         right.bay(-.76f,1.09f,y,top,1.16f,y+.41f,top-.20f,Light::Paired);
         right.bay(1.09f,street,y,top,(street-1.09f)*.46f,y+.41f,top-.20f,Light::Pane);
         formedBar(p,{x+.026f,y+.342f,.165f},{.126f,.078f,.648f},{1,.625f,1},concrete);
+        if(level==washingFloor)
+            openShutters(right,.165f,y+.42f,top-.21f,1.16f,.285f,rendered?Mat::Wood:Mat::MarkGreen);
         if(level) {
             // The open return stair occupies the rear-right corner only.
             p.box(-x+.20f,y,-z+.20f,1.02f,y+.15f,z-.20f,concrete);
@@ -205,6 +249,7 @@ void apartment(Painter& p,Dice& rng) {
     airHandler(p,-.93f,h+.17f,-1.37f,.48f,.38f);
     p.box(-.88f,h+.17f,-1.73f,.86f,h+.40f,-1.48f,steel);
     if(deck==concrete)roofCistern(p,-x+.72f,roofFront-.75f,h+.17f);
+    else roofCollector(p,-.27f,roofFront-1.32f,h+.17f);
 }
 
 void shop(Painter& p,Dice& rng) {
@@ -236,13 +281,16 @@ void shop(Painter& p,Dice& rng) {
     for(auto ends:{V2{-x+.385f,-.615f},V2{.675f,x-.385f}})
         formedBar(p,{(ends.x+ends.z)*.5f,1.19f,z-.209f},
                   {(ends.z-ends.x)*.5f,.071f,.081f},{1,.5f,.8125f},steel);
-    Facade{p,Face::Left,-x,wall}.windows(z,2,0,h,.54f,.60f,1.46f,Light::Paired);
+    Facade service{p,Face::Left,-x,wall,.34f,repairShop?Mat::Brick:Mat::Plaster};
+    service.windows(z,2,0,h,.54f,.60f,1.46f,Light::Paired);
+    weatherHood(service,-z*.5f,z*.66f,1.53f,.14f,.075f,Mat::RoofSheet);
     Facade{p,Face::Right,x,wall}.windows(z,2,0,h,.43f,.75f,1.49f,Light::Pane);
     for(float v:{-z*.5f,z*.5f})
         formedBar(p,{x+.032f,.68f,v},{.137f,.079f,z*.25f},{1,.625f,1},Mat::Concrete);
     Facade back{p,Face::Back,-z,wall};
     back.bay(-x,.24f,0,h,.9f,0,1.38f,Light::Open);
     back.bay(.24f,x,0,h,.90f,.88f,1.48f,Light::Paired);
+    weatherHood(back,(-x+.24f)*.5f,1.14f,1.62f,.39f,.154f,Mat::RoofSheet);
     // Rear stockroom; front sales floor remains clear from door to counter.
     p.box(.33f,.12f,-1.59f,.51f,1.88f,-.14f,wall);
     p.box(.43f,.12f,-.33f,1.52f,.73f,-.08f,Mat::Wood);
@@ -287,29 +335,54 @@ void house(Painter& p,Dice& rng) {
     front.bay(.44f,x,0,h,.68f,.51f,1.25f,boarded?Light::Patched:Light::Pane);
     const float sash=(x+.44f)*.5f;
     streetSill(p,sash-.39f,sash+.39f,.51f,z,Mat::Concrete);
-    if(wing && !boarded)openShutters(p,sash,z,.51f,1.25f,.68f,.22f,Mat::MarkGreen);
+    if(wing && !boarded)openShutters(front,sash,.51f,1.25f,.68f,.22f,Mat::MarkGreen);
     Facade back{p,Face::Back,-z,wall};
     if(wing) {
         // Accreted washhouse in the back corner, below the main house eaves.
         float l=.18f,r=x,rear=-2.14f;
         back.bay(-x,l,0,h,1.03f,.48f,1.25f,Light::Paired);
         back.bay(l,r,0,h,.76f,0,1.26f,Light::Open);
-        p.box(l,-.32f,rear,r,.13f,-z+.12f,Mat::Concrete);
+        p.box(l,-.32f,rear,r,Pitch,-z+.12f,Mat::Concrete);
         Facade{p,Face::Back,rear,wall,.23f}.bay(l,r,0,1.30f,.67f,.52f,1.11f,Light::Pane);
         p.box(l,0,rear,l+.23f,1.30f,-z,wall);
         p.box(r-.23f,0,rear,r,1.30f,-z,wall);
-        p.columns(l-.13f,rear-.14f,r+.14f,-z+.22f,[&](int ix,int iz,float u,float v){
-            float y=1.29f+.27f*(v-rear);
-            if(u>=l && u<r && v>=rear && v<-z && (u<l+.23f || u>r-.23f || v<rear+.23f))
-                p.span(ix,iz,1.30f,y,wall);
-            p.span(ix,iz,y,y+.17f,Mat::RoofSheet);
-        });
-        auto height=[&](float v){return 1.29f+.27f*(v-rear);};
-        p.sheet(l-.13f,rear-.14f,r+.14f,-z+.22f,height(rear-.14f),0,.27f,.17f,Mat::RoofSheet);
-        p.ramp(l,rear,r,rear+.23f,1.30f,height(rear),height(rear+.23f),false,wall);
-        for(float u:{l,r-.23f})p.ramp(u,rear+.23f,u+.23f,-z,1.30f,height(rear+.23f),height(-z),false,wall);
+        if(p.palette&2u) {
+            // A cross-gabled kitchen rather than another continuous lean-to.
+            // The ridge tucks into the back wall below the main eave.
+            const float mid=(l+r)*.5f,peak=1.545f,slope=(peak-1.30f)/(r-mid);
+            p.columns(l,rear,r,rear+.23f,[&](int ix,int iz,float u,float){
+                p.span(ix,iz,1.30f,peak-slope*std::abs(u-mid),wall);
+            });
+            p.triPrism({l,1.30f,rear},{r,1.30f,rear},{mid,peak,rear},{0,0,.23f},wall);
+            pitchedPanel(p,l-.13f,rear-.14f,mid,-z,1.30f-.13f*slope,slope,0,.16f,roof);
+            pitchedPanel(p,mid,rear-.14f,r+.14f,-z,peak,-slope,0,.16f,roof);
+            formedBar(p,{mid,peak+.19f,(rear-.14f-z)*.5f},{.092f,.075f,(.14f-z-rear)*.5f},
+                      {1,.625f,1},Mat::Steel);
+        }else {
+            auto height=[&](float v){return 1.29f+.27f*(v-rear);};
+            p.columns(l,rear,r,-z,[&](int ix,int iz,float u,float v){
+                if(u<l+.23f || u>r-.23f || v<rear+.23f)p.span(ix,iz,1.30f,height(v),wall);
+            });
+            pitchedPanel(p,l-.13f,rear-.14f,r+.14f,-z+.22f,height(rear-.14f),0,.27f,.17f,Mat::RoofSheet);
+            p.ramp(l,rear,r,rear+.23f,1.30f,height(rear),height(rear+.23f),false,wall);
+            for(float u:{l,r-.23f})p.ramp(u,rear+.23f,u+.23f,-z,1.30f,height(rear+.23f),height(-z),false,wall);
+        }
+        weatherHood(back,(l-x)*.5f,1.18f,1.565f,.203f,.092f,Mat::RoofSheet);
     }else back.windows(x,2,0,h,.55f,.48f,1.24f,Light::Paired);
-    for(int dir:{-1,1})Facade{p,dir>0?Face::Right:Face::Left,dir*x,wall}.windows(z,2,0,h,.52f,.51f,1.28f,Light::Paired);
+    Mat trim=timber?Mat::Wood:Mat::Concrete;
+    for(int dir:{-1,1}) {
+        Facade side{p,dir>0?Face::Right:Face::Left,dir*x,wall};
+        side.windows(z,2,0,h,.52f,.51f,1.28f,Light::Paired);
+        if(dir<0 && !boarded) {
+            // A pair of pivoted ventilator slats sit in one reveal. Neither
+            // they nor the tie beam occupy a new column in the side lane.
+            Facade reveal{p,Face::Left,-x+.165f,wall};
+            for(float y:{1.116f,1.272f})
+                weatherHood(reveal,(p.palette&4u?-.5f:.5f)*z,z*.52f,y,.165f,.079f,
+                            wall==Mat::Wood?Mat::MarkGreen:Mat::Wood);
+        }
+        if(wing || dryLot)side.band(-z,z,1.29f,1.438f,0,.165f,trim);
+    }
     for(float v:{-z*.5f,z*.5f})
         formedBar(p,{x+.03f,.44f,v},{.138f,.075f,z*.26f+.057f},{1,.6875f,1},Mat::Concrete);
     if(dryLot) {
@@ -320,23 +393,37 @@ void house(Painter& p,Dice& rng) {
         roofCistern(p,-x+.71f,-z+.73f,h+.17f);
         back.band(-x,-.11f,h+.40f,h+.63f,0,.19f,wall);
         rainHead(back,-x+.14f,h+.40f);
+        roofCollector(p,.65f,-z+.38f,h+.17f);
     }else {
-        const bool hip=wing && !timber && !boarded;
-        const float pitch=wing?.49f:.64f;
-        if(hip)hippedWing(p,x,z,h);
+        const bool hip=wing && !boarded && (p.palette&5u)!=0;
+        const float pitch=wing?(.48f+.055f*(p.palette&3u)):.64f;
+        if(hip)hippedWing(p,x,z,h,pitch,roof);
         else gableRoof(p,x,z,h,pitch,.20f,wing,roof,wall,!wing && !boarded);
         const float run=hip?x-z*pitch/.67f:(wing?x:z)+.20f;
         formedBar(p,{0,h+(wing?z:x)*pitch+.182f,0},
                   {wing?run:.094f,.082f,wing?.094f:run},{1,.8125f,1},Mat::Steel);
         eaveDrain(p,x,z,h-.20f*pitch,wing);
         potStack(p,.68f,-z+.65f,1.40f,h+1.03f,wing);
+        if(!hip) {
+            // One exposed king-post frame under the gable overhang.
+            Face end=wing?Face::Right:Face::Front;
+            Facade rake{p,end,wing?x:z,wall};
+            float half=wing?z:x;
+            rake.band(-half,half,h-.14f,h,-.154f,0,Mat::Wood);
+            rake.band(-.08f,.08f,h,h+(half-.05f)*pitch,-.154f,0,Mat::Wood);
+            float span=half*.5f,rise=span*pitch-.053f;
+            for(float d:{-1.f,1.f})
+                p.hull(ShellShape::backedBox({1,.625f,1}),rake.point(d*(span+.06f)*.5f,h+rise*.5f)+rake.out()*.078f,
+                       rake.across()*(d*(span-.06f)*.5f)+V3{0,rise*.5f,0},{0,.078f,0},rake.out()*.076f,Mat::Wood);
+        }
     }
     float l=wing?-1.58f:-1.26f,r=wing?1.47f:.68f,edge=z+.63f;
     // Recess the tread into the deck rather than growing the cottage lot.
-    p.box(l,-.26f,z-.13f,r,.20f,edge-.19f,Mat::Wood);
-    p.box(l,-.26f,edge-.19f,-.44f,.20f,edge,Mat::Wood);
-    p.box(.44f,-.26f,edge-.19f,r,.20f,edge,Mat::Wood);
-    p.box(-.44f,-.21f,edge-.19f,.44f,.10f,edge+.055f,Mat::Concrete);
+    constexpr float deck=2*Pitch;
+    p.box(l,-.26f,z-.13f,r,deck,edge-.19f,Mat::Wood);
+    p.box(l,-.26f,edge-.19f,-.44f,deck,edge,Mat::Wood);
+    p.box(.44f,-.26f,edge-.19f,r,deck,edge,Mat::Wood);
+    p.box(-.44f,-.21f,edge-.19f,.44f,Pitch,edge+.055f,Mat::Concrete);
     for(float u:{l+.13f,r-.13f}) {
         formedBar(p,{u,.741f,edge-.14f},{.091f,.56f,.091f},{.6875f,1,.6875f},Mat::Wood);
         float arm=u<0?.115f:-.115f;
@@ -348,7 +435,7 @@ void house(Painter& p,Dice& rng) {
     formedBar(p,{(l+r)*.5f,1.249f,edge+.014f},{(r-l)*.5f+.08f,.08f,.08f},{1,.75f,.8125f},Mat::Steel);
     if(!boarded) {
         // A bench against the end post, outside the central approach.
-        for(float v:{z+.07f,edge-.16f})p.box(l+.08f,.19f,v,l+.34f,.41f,v+.13f,Mat::Wood);
+        for(float v:{z+.07f,edge-.16f})p.box(l+.08f,deck,v,l+.34f,.41f,v+.13f,Mat::Wood);
         p.box(l+.04f,.40f,z+.05f,l+.38f,.55f,edge-.03f,Mat::Wood);
     }
 }
@@ -406,6 +493,13 @@ void shed(Painter& p,Dice& rng) {
         for(float u:{-x,x-.23f})p.ramp(u,-z+.23f,u+.23f,z-.23f,h,height(u),height(u+.23f),true,Mat::Wood);
         rainHead(Facade{p,Face::Right,x,Mat::Wood},-z+.21f,h+.12f);
     }else loftRoof(p,x,z,h,bay<.80f);
+    // Flush iron straps let into the blind barn wall. A diagonal crosses
+    // only one bay; the rest stays exposed siding.
+    const float center=bay<.50f?-.50f*z:.50f*z;
+    for(float v:{center-.43f*z,center+.43f*z})
+        p.box(x-.152f,.11f,v-.085f,x,1.29f,v+.085f,Mat::Steel);
+    p.hull(ShellShape::backedBox({1,1,1}),{x-.076f,.70f,center},
+           {.076f,0,0},{0,.51f,-.417f*z},{0,0,.094f},Mat::Steel);
     p.box(x-.91f,.10f,-z+.16f,x-.18f,.61f,-z+.44f,Mat::Wood);
 }
 } // namespace

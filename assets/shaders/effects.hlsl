@@ -21,9 +21,18 @@ Soft billboard(float3 p,float2 q,float2 halfSize,float4 color,uint mode,float rn
 }
 Soft ribbon(float3 a,float3 b,float width,float2 q,float4 color,uint mode,float rnd) {
     float3 d=b-a;float2 tangent=float2(dot(d,cameraRight.xyz),dot(d,cameraUp.xyz));
-    tangent*=rsqrt(max(1e-8,dot(tangent,tangent)));
+    float3 p=lerp(a,b,q.y*.5+.5);
+    if(mode==14){
+        // Keep a round cross-section when looking straight along the fall.
+        // The two shutter endpoints still supply the true depth gradient.
+        float span=length(tangent);
+        tangent=span>.00001?tangent/span:float2(0,-1);
+        p+=(cameraRight.xyz*tangent.x+cameraUp.xyz*tangent.y)*(width*q.y);
+        rnd=saturate(.32*span/width);
+    }else tangent*=rsqrt(max(1e-8,dot(tangent,tangent)));
     float3 side=cameraUp.xyz*tangent.x-cameraRight.xyz*tangent.y;
-    Soft r=(Soft)0;r.sv=project(lerp(a,b,q.y*.5+.5)+side*q.x*width);r.uv=q;r.tint=color;r.mode=mode;r.rnd=rnd;return r;
+    Soft r=(Soft)0;r.sv=project(p+side*q.x*width);r.uv=q;r.tint=color;r.mode=mode;r.rnd=rnd;
+    r.softness=2*width;return r;
 }
 float3 wind3(){return float3(windWeather.x,0,windWeather.y);}
 float3 threeRandom(uint q){return float3(random1(q+17),random1(q+51),random1(q+79));}
@@ -79,7 +88,7 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
     // the same optical cloud as a dust event, within Track's shorter lifetime.
     bool dryTrack=e.kind==8 && e.mat!=6 && e.mat!=14 && e.mat!=15;
     uint kind=dryTrack?1:e.kind,mode=kind;
-    float2 q=quadCorner(id),extent,stretch=0;float opacity,cloudPhase=0,vertical=1;
+    float2 q=quadCorner(id),extent,stretch=0;float opacity,cloudPhase=0,vertical=1,heat=0;
     // Each emitter chooses the particle parameters; projection and vertex
     // output are shared. Don't merge multiple predicated struct returns in FXC.
     switch(kind){
@@ -101,10 +110,12 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
         float release=1-exp2(-3.8*t),root=sqrt(k);
         p+=e.vs.xyz*(release*(.24+.27*r.y)*root);
         p+=w*(t*t/(1+t))*(.34+.44*phase);
-        p.xz+=j.xz*root*(.135+.36*phase);p.y+=root*(release*.31+t*(fire?.62:.81+.19*r.z));
-        float size=root*(fire?.24+.37*release:.17+.49*release+.71*phase)*(.85+.24*r.z);
+        float spread=.135+.36*phase;
+        p.xz+=(j.xz+float2(-j.z,j.x)*phase)*root*spread;
+        p.y+=root*(release*.31+t*(fire?.62:.81+.19*r.z));
+        float size=root*(fire?.24+.37*release:.17+.49*release+.71*phase)*(.76+.40*r.z);
         extent=size*float2(1,fire?1.47:.94);
-        col=fire?float3(1,.57,.18):lerp(float3(.17,.166,.16),float3(.48,.47,.44),phase);
+        col=fire?float3(1,.57,.18):lerp(float3(.22,.215,.205),float3(.51,.50,.47),phase);
         opacity=(fire?.91:.86)*smoothstep(0,.09,t+.015)*(1-smoothstep(.30,1,phase))*step(delay,age);
         float2 drift=float2(dot(w,cameraRight.xyz),dot(w,cameraUp.xyz));
         stretch=fire?0:drift*rsqrt(1+dot(drift,drift))*.48*phase;
@@ -184,27 +195,35 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
         float life=(smoke?3.8:dryTrack?.88:2.45)*(.72+.28*r.z);
         float phase=saturate(age/life),root=sqrt(k),release=1-exp2(-3.8*age);
         float3 impulse=e.vs.xyz*rsqrt(max(1.,dot(e.vs.xyz,e.vs.xyz)*.24));
-        // Each puff detaches at a different position along the impulse.
-        // Early expansion is rapid; wind shear overtakes it as it dilutes.
+        // Three large folds carry the centre of the impulse. Finer wisps
+        // peel out of it, roll and shear downwind as their mass dissipates.
+        bool core=i<3;
         p+=impulse*release*(.26+1.03*r.z)*root;
-        p.xz+=j.xz*(.048+.44*release+.27*phase)*root;
-        p+=w*(age-release*.25)*(.18+.37*phase)*(smoke?1:.72);
-        p.y+=(smoke?.30:dryTrack?.075:.13)*age+release*(.055+.26*r.y)*root;
+        float spread=(.045+.43*release+.32*phase)*root*(core?.68:1.09);
+        p.xz+=(j.xz+float2(-j.z,j.x)*(.54*phase))*spread;
+        p+=w*(age-release*.25)*(.19+.39*phase)*(smoke?1:.72);
+        float rise=smoke?(.32+.17*r.y)*age:dryTrack?.075*age:.15*release;
+        p.y+=rise+release*(.055+.28*r.y)*root;
         p.y=max(e.floorY+.034,p.y);
-        float radius=((smoke?.105:.087)+(smoke?.34:.25)*release+(smoke?.62:.38)*phase)*root*(.74+.41*r.y);
+        float radius=((smoke?.105:.087)+(smoke?.34:.25)*release+(smoke?.62:.38)*phase)
+                     *root*(.76+.40*r.y)*(core?1.12:.87);
         float3 flow=impulse*(1-phase)+w*(.18+.58*phase);
         float2 axis=float2(dot(flow,cameraRight.xyz),dot(flow,cameraUp.xyz));
         stretch=axis*rsqrt(.32+dot(axis,axis))*(.54+.24*phase);
         vertical=smoke?1:1-.37*abs(cameraUp.y);
-        rotation=angle+age*(.04+.15*j.y);
+        rotation=angle+age*(.04+.26*j.y);
         extent=radius*float2(1.06,smoke?.96:.90);
-        // Optical mass thins as the cloud spreads; multiple transparent
-        // billows can overlap without turning the vehicle into a grey disc.
-        opacity=(smoke?.49:.44)*(.78+.22*r.x)*(.31+.69*saturate(age*20))*(1-smoothstep(.08,1,phase));
+        opacity=(smoke?.48:.40)*(.75+.25*r.x)*(.34+.66*saturate(age*20))*(1-smoothstep(.12,1,phase));
         if(smoke){
-            float soot=e.mat==16?.72:.20;
-            col=lerp(float3(.73,.73,.695),float3(.34,.35,.344),soot*(1-.58*phase));
-        }else col=lerp(col,float3(.64,.575,.474),.52);
+            float soot=e.mat==16?.82:.24;
+            col=lerp(float3(.75,.75,.72),float3(.27,.28,.28),soot*(1-.58*phase));
+        }else{
+            // Lift fines from the source pigment without suspending the
+            // saturated colour of intact turf or painted surfaces in air.
+            float value=dot(col,float3(.2126,.7152,.0722));
+            col=lerp(col,value*float3(1.08,.99,.84),.66);
+            col=lerp(col,float3(.72,.66,.55),.33);
+        }
         cloudPhase=phase;break;
     }
     case 9: {
@@ -217,7 +236,7 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
         float2 flow=float2(dot(axis,cameraRight.xyz),dot(axis,cameraUp.xyz));stretch=flow*1.22;
         col=float3(1,.86,.45);opacity=hot*(1-.19*i);break;
     }
-    default:{ // incandescent blast or free flame, neither is a dust cloud
+    default:{ // The hot impulse cools into a turbulent column; free flame does not.
         bool blast=kind==4;
         float life=(blast?.94:1.12)*(.72+.28*r.z),phase=saturate(age/life);
         float3 drift=float3(j.x,abs(j.y)*.65+.23,j.z)*(blast?2.0:1.0);
@@ -226,8 +245,11 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
         float size=(blast?.22+1.19*phase:.17+.17*phase)*sqrt(k)*(.7+.49*r.y);
         extent=float2(size,size*(blast?.91:1.6));rotation=blast?angle+age*.24:0;
         opacity=(1-phase)*(blast?.82:.89)*saturate(age*28+.24);
-        col=blast?lerp(float3(1,.78,.37),float3(.37,.34,.29),smoothstep(.1,.62,phase)):
-                  lerp(float3(1,.77,.27),float3(.96,.33,.075),phase);
+        if(blast){
+            cloudPhase=phase;
+            heat=1-smoothstep(.045+.14*r.y,.39+.26*r.y,phase);
+            col=lerp(float3(.29,.27,.245),float3(.51,.49,.46),phase);
+        }else col=lerp(float3(1,.77,.27),float3(.96,.33,.075),phase);
         break;
     }
     }
@@ -235,12 +257,19 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
     // itself; zero extent alone still rasterizes a full transparent polygon.
     if(opacity<=.001){p=e.pa.xyz;extent=0;}
     Soft o=cloudPlane(p,q,extent,float4(col,opacity),mode,angle,rotation,stretch,vertical);
-    if(mode==1 || mode==5){
+    if(mode==1 || mode==5 || mode==4){
         float cs,sn;sincos(rotation,sn,cs);
         float2 screenSun=float2(dot(sun.xyz,cameraRight.xyz),dot(sun.xyz,cameraUp.xyz));
         float lod=log2(max(1.,128*(centerSpan.w/cameraUp.w)/max(.001,min(extent.x,extent.y))));
         o.cloud=float4((seed&1u)*8+saturate(.84*cloudPhase+.16*r.y)*7,min(4.,lod),
                        dot(screenSun,float2(cs,sn)),dot(screenSun,float2(-sn,cs)));
+        // Relight the stock once per quad, using the same sky, key and air
+        // path as the field. Only the angular lobe and extinction vary per texel.
+        float3 key=.61*keyIrradiance(),light=diffuseSky(float3(0,1,0))+key;
+        float3 lit=pigmentLinear(col)*light;
+        if(mode==4)lit=lerp(lit,float3(.98,.26+.29*r.z,.034+.093*r.y),heat);
+        o.tint.rgb=fieldRadiance(lit,p);
+        o.rnd=(1-heat)*key.g/max(light.g,.001);
     }
     return o;
 }
@@ -256,7 +285,8 @@ float4 opticalCloud(float2 q,float4 info){
 }
 float4 softPS(Soft v):SV_Target {
     float2 q=v.uv;float r2=dot(q,q),alpha=v.tint.a;float3 col=v.tint.rgb;
-    [branch] if(v.mode==1 || v.mode==5 || v.mode==4 || v.mode==6){
+    bool aerosol=v.mode==1 || v.mode==5 || v.mode==4;
+    [branch] if(aerosol || v.mode==6 || (v.mode>=14 && v.mode<=16)){
         // Integrate the last few centimetres of a billow against whatever is
         // really there: tyre, roof, stem or bank. The ortho depth difference
         // is in world units regardless of the camera's altitude or preset.
@@ -264,15 +294,20 @@ float4 softPS(Soft v):SV_Target {
         float gap=(z-v.sv.z)*fieldDepthSpan(centerSpan.w,cameraBack.y);
         alpha*=smoothstep(0,v.softness,gap);
     }
-    [branch] if(v.mode==1 || v.mode==5){
+    [branch] if(aerosol){
         float4 cloud=opticalCloud(q,v.cloud);
         float2 slope=2*cloud.rg-1;
         float3 normal=float3(slope,sqrt(saturate(1-dot(slope,slope))));
         float incident=saturate(.62*dot(normal,float3(v.cloud.zw,dot(sun.xyz,cameraBack.xyz)))+.38);
-        float sunlit=incident*(1-.76*windWeather.z);
-        float rim=(1-cloud.a)*saturate(1-dot(normal.xy,normal.xy)*.48);
-        col*=.48+.31*cloud.b+.38*sunlit+.09*rim;
-        alpha*=1-exp2(-2.84*cloud.a);
+        float sky=.73+.34*cloud.b-.19*cloud.a;
+        float beam=(.41+1.02*incident)*(.48+.56*cloud.b)*(1-.34*cloud.a);
+        // The atlas stores half the optical column. Thin that column before
+        // integration, retaining the dense knots as the fringe disperses.
+        float extinction=1-exp2(-2.88539*cloud.a*alpha);
+        // The particle target performs the sRGB encode after blending.
+        // Convert the same exposed display value as the opaque scene
+        // back to its linear-light equivalent before applying extinction.
+        return float4(pigmentLinear(displayColor(col*lerp(sky,beam,v.rnd))),extinction);
     }else if(v.mode==17){
         alpha*=1-smoothstep(.68,1,abs(q.x)+.13*abs(q.y));col*=.79+.21*(1-abs(q.y));
     }else if(v.mode==19){
@@ -282,7 +317,18 @@ float4 softPS(Soft v):SV_Target {
         float throat=saturate(1-abs(q.x)),tip=1-smoothstep(.38,1,q.y);
         alpha*=throat*tip*smoothstep(-1,-.86,q.y);
         col=lerp(v.tint.rgb,float3(1,.98,.87),throat*tip);
-    }else if(v.mode==3||v.mode==14){
+    }else if(v.mode==14){
+        float streak=saturate(1-q.x*q.x)*smoothstep(-1,-.41,q.y)*(1-smoothstep(.57,1,q.y));
+        alpha*=lerp(saturate(1-r2),streak*(.90+.20*q.y),v.rnd);
+    }else if(v.mode==15){
+        // A tumbling aggregate, with a chipped side and two unequal lobes.
+        float2 a=q+float2(.25,-.09),b=q-float2(.23,.16);
+        float grain=min(dot(a,a)*1.88,dot(b,b)*2.48);
+        alpha*=saturate(1-r2)*(.42+.74*saturate(1-grain));
+    }else if(v.mode==16){
+        float edge=saturate(1-r2);
+        alpha*=edge*edge;
+    }else if(v.mode==3){
         alpha*=saturate(1-q.x*q.x)*smoothstep(-1,-.50,q.y)*(1-smoothstep(.68,1,q.y));
     }else if(v.mode==12){
         float edge=pow(saturate(1-q.x*q.x),.82)*(.79-.16*q.x)-abs(q.y-.07*sin(q.x*3));
@@ -291,7 +337,7 @@ float4 softPS(Soft v):SV_Target {
         float gas=noise2(q*4.2+v.rnd);float core=saturate(1-r2*1.8);
         alpha*=smoothstep(.02,.86,core+gas*.22-.14);col=lerp(float3(.98,.58,.23),float3(1,.94,.78),core);
     }
-    else if(v.mode==7||v.mode==15||v.mode==16){alpha*=1-smoothstep(.35,1,r2);}
+    else if(v.mode==7){alpha*=1-smoothstep(.35,1,r2);}
     else{
         // Irregular, optically thick centre with translucent, rolling wisps.
         // Seed and world time remain continuous as the instances drift.
@@ -310,11 +356,8 @@ float4 softPS(Soft v):SV_Target {
             alpha*=saturate(1.14-.41*a.y);
         }
     }
-    if(v.mode!=3 && v.mode!=4 && v.mode!=6 && v.mode!=9 && v.mode!=22 && v.mode!=23)col*=solarParticleTint();
-    if(v.mode==4)col*=lerp(solarParticleTint(),float3(1,1,1),saturate(2.4*(v.tint.r-v.tint.b)));
-    // Authored particle colours are display swatches. The sRGB RTV now
-    // blends linear radiance; thin weather streaks cover less than a pixel.
-    if(v.mode>=14 && v.mode<=16)alpha*=.64;
+    if(v.mode!=3 && v.mode!=6 && v.mode!=9 && v.mode!=22 && v.mode!=23)col*=solarParticleTint();
+    // Remaining particle colours are authored display swatches; blend in linear light.
     return float4(pigmentLinear(saturate(col)),saturate(alpha));
 }
 cbuffer WeatherGrid: register(b1){int gridX;int gridZ;uint columns;float spacing;uint weatherLevel;float weatherTransition;};
@@ -331,20 +374,28 @@ Soft weatherVS(uint id:SV_VertexID,uint inst:SV_InstanceID) {
     uint h=scramble(asuint(cell.x)*1597334677u^asuint(cell.y)*3812015801u);float3 r=threeRandom(h);float2 q=quadCorner(id);
     bool rain=windWeather.w==1,snow=windWeather.w==2;float t=cameraBack.w;
     float2 xz=(cell+r.xz)*spacing+windWeather.xy*t*.62;
-    float rate=rain?.49+.25*r.z:snow?.083:.038;
+    float rate=rain?.13+.14*r.z:snow?.027+.040*r.z:.017+.019*r.z;
     float phase=frac(r.y-t*rate);float3 p=float3(xz.x,phase*(rain||snow?25:10),xz.y);
     float fade=coverage*smoothstep(0,.05,phase)*(1-smoothstep(.9,1,phase));
     fade*=all(p.xz>=0)&&all(p.xz<bounds.x)?1:0;
     float pix=centerSpan.w/cameraUp.w;
     if(rain){
-        // Integrate *this* drop's velocity over a short shutter interval. Do
-        // not enlarge a distant drop to a white rod as its diameter goes subpixel.
-        float shutter=.007+.006*r.x,radius=.0018+.0025*r.z,halfWidth=max(radius,pix*.58);
+        // Integrate the drop over a short exposure. Widen the filter, not
+        // the water, as a streak becomes subpixel at command scale.
+        float shutter=.019+.015*r.x,radius=.0011+.0017*r.z,halfWidth=max(radius,pix*.81);
         float3 velocity=float3(.62*windWeather.x,-25*rate,.62*windWeather.y);
-        float alpha=(.20+.26*r.z)*(.34+.66*windWeather.z)*radius/halfWidth;
-        return ribbon(p-velocity*shutter,p,halfWidth,q,float4(.79,.84,.85,fade*alpha),14,r.x);
+        float fill=radius/halfWidth;
+        float alpha=(.40+.23*r.z)*(.44+.56*windWeather.z)*sqrt(fill)*saturate(18*fill);
+        return ribbon(p-velocity*shutter,p,halfWidth,q,float4(.80,.86,.91,fade*alpha),14,0);
     }
-    p.x+=.34*sin(t*1.8+r.z*19);p.z+=.31*cos(t*1.5+r.x*21);
-    float size=max(pix*.78,snow?.044:.031)*(.80+r.z*.81);
-    return billboard(p,q,float2(size,size*.8),float4(snow?float3(.96,.98,.98):float3(.92,.83,.66),fade*(snow?.78:.32)),snow?15:16,r.z,t+r.y*5);
+    // The host grid advects with the wind. Flutter about that trajectory
+    // rather than changing the grid origin or the surviving drop's phase.
+    float sn,cs;sincos(t*(1.31+.81*r.x)+r.z*19,sn,cs);
+    p.xz+=float2(.32*sn,.27*cs);
+    float radius=snow?.004+.010*r.z*r.z:.003+.005*r.z;
+    float size=max(pix*.86,radius),fill=radius/size;
+    float alpha=(snow?.46+.36*r.x:.09+.10*r.x)*sqrt(fill)*saturate(8*fill);
+    float aspect=snow?.57+.38*abs(cs):.78;
+    float3 col=snow?float3(.94,.97,1):float3(.83,.79,.69);
+    return billboard(p,q,float2(size,size*aspect),float4(col,fade*alpha),snow?15:16,r.z,t*(.55+r.z)+r.y*6.28);
 }

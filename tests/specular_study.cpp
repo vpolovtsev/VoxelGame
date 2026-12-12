@@ -559,6 +559,13 @@ bool specularStudy(const std::filesystem::path& output,std::ostream& out){
     staticPlates(g,rig,bay);flightPlates(g,rig,bay,flight);
     rig.v.shadows=true;privateWall(g,rig,edge,true);privateWall(g,rig,{edge.front+edge.back*3,edge.back*(-1.f)},false);
     privateFlight(g,rig,edge,flight);printPlates(g,rig,bay);eavePlates(g,rig,bay,flight);
+    // Repeat the full-footprint occlusion witnesses in the separate
+    // native program: checking only the reference path missed a local
+    // signature that silently wrote depth as a second color output.
+    const auto reference=rig.dir;
+    rig.dir/="native-high";fs::create_directories(rig.dir);rig.v.nativeLighting=1;
+    eavePlates(g,rig,bay,flight);roadReceiverPlates(g,rig,bay);coatReceiverPlates(g,rig,bay,flight);
+    rig.dir=reference;rig.v.nativeLighting=2;
     roadReceiverPlates(g,rig,bay);coatReceiverPlates(g,rig,bay,flight);return rig.passed;
 }
 } // namespace fgcheck

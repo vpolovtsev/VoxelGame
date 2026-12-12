@@ -37,26 +37,37 @@ void streetSill(Painter& p,float l,float r,float y,float z,Mat m) {
 }
 
 void entryFlags(Painter& p,float x,float z,float half) {
-    p.box(x-half,-.21f,z,x+half,.13f,z+.26f,Mat::Concrete);
-    p.box(x-half-.07f,-.18f,z+.26f,x+half+.07f,.062f,z+.48f,Mat::Concrete);
+    p.box(x-half,-.21f,z,x+half,Pitch,z+.26f,Mat::Concrete);
+    p.box(x-half-.07f,-.18f,z+.26f,x+half+.07f,0,z+.48f,Mat::Concrete);
+}
+
+// A folded weather hood on a particular wall. The rear hem bites into the
+// lintel, the front edge falls outboard. Used only on complete elevations.
+void weatherHood(const Facade& f,float u,float width,float y,float reach,float fall,Mat m) {
+    float bite=f.inset+.024f;
+    V3 run=f.out()*((reach+bite)*.5f)-V3{0,fall*.5f,0};
+    f.p.hull(ShellShape::backedBox({1,.5f,1}),f.point(u,y)-f.out()*bite+run,
+             f.across()*(width*.5f),{0,.078f,0},run,m);
 }
 
 // Hinges on the reveals; the two leaves stand off the masonry at different
 // angles. Hold even the editable backing clear of the opening.
-void openShutters(Painter& p,float x,float z,float low,float high,float width,float leaf,Mat m) {
+void openShutters(const Facade& f,float u,float low,float high,float width,float leaf,Mat m) {
     for(float side:{-1.f,1.f}) {
         float rise=side<0?.041f:.081f;
-        p.hull(ShellShape::backedBox({1,1,.3125f}),{x+side*(width+leaf)*.5f,(low+high)*.5f,z+rise+.018f},
-               {leaf*.5f,0,side*rise},{0,(high-low)*.5f,0},{0,0,.086f},m);
+        f.p.hull(ShellShape::backedBox({1,1,.3125f}),
+                 f.point(u+side*(width+leaf)*.5f,(low+high)*.5f)+f.out()*(rise+.018f),
+                 f.across()*(leaf*.5f)+f.out()*(side*rise),{0,(high-low)*.5f,0},f.out()*.086f,m);
     }
 }
 
-void herbBox(Painter& p,float x,float y,float z) {
-    p.box(x-.33f,y,z-.117f,x+.33f,y+.18f,z+.117f,Mat::Wood);
-    formedBar(p,{x,y+.16f,z},{.363f,.073f,.142f},{1,.4375f,1},Mat::Wood);
-    p.ellipse({x-.15f,y+.255f,z+.034f},{.191f,.145f,.16f},Mat::Leaf);
-    p.ellipse({x+.105f,y+.30f,z-.036f},{.168f,.202f,.143f},Mat::Leaf);
-    p.ellipse({x+.245f,y+.237f,z+.067f},{.129f,.116f,.135f},Mat::Leaf);
+void herbBox(Painter& p,float x,float y,float z,float depth=.18f) {
+    const float rim=y+depth;
+    p.box(x-.33f,y,z-.117f,x+.33f,rim,z+.117f,Mat::Wood);
+    formedBar(p,{x,rim-.02f,z},{.363f,.073f,.142f},{1,.4375f,1},Mat::Wood);
+    p.ellipse({x-.15f,rim+.075f,z+.034f},{.191f,.145f,.16f},Mat::Leaf);
+    p.ellipse({x+.105f,rim+.12f,z-.036f},{.168f,.202f,.143f},Mat::Leaf);
+    p.ellipse({x+.245f,rim+.057f,z+.067f},{.129f,.116f,.135f},Mat::Leaf);
 }
 
 void balconyGuard(Painter& p,float l,float r,float y,float wall,float edge,bool laundry) {

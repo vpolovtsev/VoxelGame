@@ -23,6 +23,58 @@ V3 relative(const Part& chest,const Part& bag,float vertical){
     return {dot(v,rotated(chest,{1,0,0})),dot(v,rotated(chest,{0,1,0})),dot(v,rotated(chest,{0,0,1}))};
 }
 V3 garmentPoint(const Part& p,const RosterMount& m,V3 at){return p.center+rotated(p,at-m.center);}
+// A waiting group should be able to look around independently, even
+// though every shoe stays at its original position AND heading. Compare
+// the head to its own shirt so turning a whole figure cannot pass.
+void waitingLine(Game& g,std::ostream& out){
+    Unit u;u.id=3;u.kind=Kind::Rifle;u.members=5;u.pos={6,6};u.y=2;
+    const auto* rig=rosterRig(u.kind,Faction::China);
+    require(rig,"Missing waiting-line rig");
+    const RosterMount *head=nullptr,*shirt=nullptr,*shoe[2]{};
+    for(const auto& m:rig->mounts){
+        if(m.joint==J::Head)head=&m;
+        if(m.joint==J::Spine&&(!shirt||m.center.z>shirt->center.z))shirt=&m;
+        if(m.joint==J::Foot)shoe[m.side>0]=&m;
+    }
+    require(head&&shirt&&shoe[0]&&shoe[1],"Missing waiting-line garments");
+    std::vector<Part> frame;
+    auto draw=[&](float time){frame.clear();squadParts(g,u,Faction::China,0,time,frame,true);};
+    auto at=[&](const RosterMount& m,V2 station)->const Part&{
+        const Part* closest=nullptr;float distance=.22f;
+        for(const auto& p:frame)if(p.mesh==m.mesh){
+            const float d=len(xz(p.center)-station);
+            if(d<distance){closest=&p;distance=d;}
+        }
+        if(!closest)throw std::runtime_error("Missing member of the waiting line");
+        return *closest;
+    };
+    draw(0);
+    Part planted[5][2];float low[5]{},high[5]{};
+    for(int i=0;i<u.members;++i){
+        const V2 station=g.memberPose(u,i).pos;
+        for(int k=0;k<2;++k)planted[i][k]=at(*shoe[k],station);
+        low[i]=high[i]=at(*head,station).yaw-at(*shirt,station).yaw;
+    }
+    float drift=0,fan=0;
+    for(int n=1;n<=100;++n){
+        draw(n*SimulationStep);
+        float left=Pi,right=-Pi;
+        for(int i=0;i<u.members;++i){
+            const V2 station=g.memberPose(u,i).pos;
+            for(int k=0;k<2;++k){
+                const auto& now=at(*shoe[k],station);const auto& base=planted[i][k];
+                drift=std::max(drift,len(now.center-base.center)+len(rotated(now,{0,0,.1f})-rotated(base,{0,0,.1f})));
+            }
+            const float yaw=at(*head,station).yaw,relativeYaw=yaw-at(*shirt,station).yaw;
+            low[i]=std::min(low[i],relativeYaw);high[i]=std::max(high[i],relativeYaw);
+            left=std::min(left,yaw);right=std::max(right,yaw);
+        }
+        fan=std::max(fan,right-left);
+    }
+    for(int i=0;i<u.members;++i)require(high[i]-low[i]>.38f,"Idle head remained locked to the shirt");
+    require(drift<.0001f&&fan>.85f,"Waiting members slid a shoe or followed one shared gaze");
+    out<<"  Standing line: widest simultaneous eye lines "<<fan<<" rad, maximum toe drift "<<drift<<".\n";
+}
 void stoppedLoad(Game& g,std::ostream& out){
     Unit u;u.id=13;u.kind=Kind::AntiTank;u.members=1;u.pos={5,5};u.y=2;
     const auto* rig=rosterRig(u.kind,Faction::NATO);
@@ -132,7 +184,73 @@ void clippedPlant(Game& g,const std::vector<MeshVertex>& v,const std::vector<uin
     require(open>6.015f&&toe(a)<6.001f&&toe(a)>5.98f&&std::abs(a.center.y-a.half.y-2)<.002f,
             "Wall test did not actually shorten a grounded toe against the brick");
     require(drift<.0005f,"World-planted boot slid along the wall as its wearer passed sideways");
-    out<<"  Wall-side plant: shortened toe by "<<open-toe(a)<<" with stance drift "<<drift<<" over .04 sideways travel.\n";
+    SurfaceMarks marks;
+    marks.memberStep(g.world,u.id,u.kind,0,from,plant,0,SimulationStep);
+    float miss=1;int count=0;
+    marks.visit(g.world,{4,5},{6,7},[&](const SurfaceMark& mark){
+        require(mark.kind==ContactKind::RightBoot&&std::abs(mark.yaw-a.yaw)<.001f,
+                "Wall-side imprint belongs to the wrong foot or heading");
+        miss=len(mark.pos-xz(a.center));++count;
+        require(g.world.terrainSupport(mark.pos)<1.999f&&g.world.surveyedGround(mark.pos)==2.f,
+                "A wall-side shoe missed the live clay or disturbed the survey");
+    });
+    require(count==1&&miss<.004f,"Shortened strike pressed at its nominal reach or at the walker root");
+    out<<"  Wall-side plant: shortened toe by "<<open-toe(a)<<" with stance drift "<<drift
+       <<" over .04 sideways travel; imprint error "<<miss<<".\n";
+}
+void brickStance(Game& g,const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices,
+                 const std::vector<MeshRange>& ranges,std::ostream& out){
+    for(int z=64;z<72;++z)for(int x=40;x<56;++x)for(int y=16;y<18;++y)g.world.set(x,y,z,Mat::Brick);
+    Unit u;u.kind=Kind::Rifle;u.members=1;u.id=7;
+    auto& walk=u.squadState.walk;walk.kind=u.kind;walk.count=1;
+    const auto* rig=rosterRig(u.kind,Faction::NATO);
+    const RosterMount *shoe[2]{},*shin[2]{},*thigh[2]{};
+    for(const auto& m:rig->mounts){
+        const int k=m.side>0;
+        if(m.joint==J::Foot)shoe[k]=&m;
+        if(m.joint==J::Shin)shin[k]=&m;
+        if(m.joint==J::Thigh)thigh[k]=&m;
+    }
+    const float stride=gait::stride(0,false);
+    const float strike=(2-gait::memberOffset(gait::actorOffset(u.id),0))*stride;
+    float cuffGap=0,groundGap=0,lowest=1;
+    std::vector<Part> parts;
+    // Start both approaches just short of the edge. Populate the prior
+    // opposite heel too: testing just a pose without its history misses
+    // the short plant left behind half a stride later.
+    for(float lip:{8.f,9.f})for(float before:{.085f,.17f}){
+        auto pose=[&](float after){
+            const V2 p{6,lip-before+after};
+            return MemberPose{p,figureSupportHeight(g.world,p),0,strike+after,.8f,0};
+        };
+        const auto previous=pose(-.6f*stride);
+        for(int tick=0;tick<80;++tick){
+            auto p=pose(stride*gait::stance(false)*((tick+.5f)/80));
+            gait::eachHeel(u.id,u.kind,0,previous,p,[&](int k,float,SolePlant hit,float){p.soles[k]=hit;});
+            require(p.soles[0].travel>0&&p.soles[1].travel>0,"Brick crossing omitted a heel record");
+            u.pos=walk.anchor=p.pos;u.y=p.y;walk.members[0].previous=walk.members[0].current=p;
+            parts.clear();squadParts(g,u,Faction::NATO,0,1,parts,true);
+            for(int k=0;k<2;++k){
+                const auto& boot=piece(parts,*shoe[k]);
+                const V3 ankle=garmentPoint(boot,*shoe[k],shoe[k]->pivot);
+                const V3 cuff=garmentPoint(piece(parts,*shin[k]),*shin[k],shoe[k]->pivot);
+                const V3 hip=garmentPoint(piece(parts,*thigh[k]),*thigh[k],thigh[k]->pivot);
+                cuffGap=std::max(cuffGap,len(cuff-ankle));
+                if(!k)continue; // the opposite leg is allowed to swing
+                lowest=std::min(lowest,hip.y-ankle.y);
+                const auto& r=ranges[boot.mesh];V3 low{0,1.e4f,0};
+                for(unsigned j=r.first;j<r.first+r.count;++j){
+                    const V3 q=vertices[indices[j]].pos;
+                    const V3 at=boot.center+rotated(boot,{q.x*boot.half.x,q.y*boot.half.y,q.z*boot.half.z});
+                    if(at.y<low.y)low=at;
+                }
+                groundGap=std::max(groundGap,std::abs(low.y-figureSupportHeight(g.world,xz(low))));
+            }
+        }
+    }
+    require(cuffGap<.001f&&lowest>.10f,"Crossing a two-course step detached a cuff or collapsed the planted leg");
+    require(groundGap<.001f,"A released support boot missed the live tread");
+    out<<"  Two-course stance up/down: cuff error "<<cuffGap<<", tread error "<<groundGap<<", lowest hip "<<lowest<<".\n";
 }
 // Exercise the real controller: turn across a planted sole, interrupt the
 // first steps, then resume toward a different point. Absolute shoe centres
@@ -188,6 +306,8 @@ bool gaitStudy(std::ostream& out){
     std::vector<MeshVertex> vertices;std::vector<uint32_t> indices;std::vector<MeshRange> ranges;
     unitMeshAtlas(vertices,indices,ranges);
     Game g;g.players.resize(1);g.world.reset(12);g.world.fillTerrain(std::vector<Tile>(144,{2,Mat::Clay}));
+    g.world.freezeSurvey();
+    waitingLine(g,out);
     float worstSpread=0,worstDrift=0,worstMark=0,leastBag=1;
     for(Kind k:{Kind::Rifle,Kind::AntiTank}){
         const auto* rig=rosterRig(k,Faction::China);require(rig,"Missing fitted infantry asset");
@@ -240,6 +360,7 @@ bool gaitStudy(std::ostream& out){
     }
     rollingContact(g,vertices,indices,ranges,out);
     stoppedLoad(g,out);clippedPlant(g,vertices,indices,ranges,out);
+    brickStance(g,vertices,indices,ranges,out);
     turningLaunch(out);
     out<<"  First steps of rifle and support wearers: max rest fore-aft spread "<<worstSpread
        <<", supporting boot drift "<<worstDrift<<", first heel-mark error "<<worstMark

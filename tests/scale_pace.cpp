@@ -88,6 +88,85 @@ void easternFront(std::ostream& out) {
           "far post out of contact. Stopped hull opened the distant brick panel.\n";
 }
 
+void graphicsSetup(Driver& d) {
+    const auto& v=d.app.view();const auto& g=d.app.match();
+    const auto generation=g.world.generation;
+    const auto climate=g.config.climate;
+    require(v.sampling==0&&v.nativeLighting==1,"A fresh application did not open in real-time Native 1:1");
+    d.button(UiCmd::Graphics);
+    const auto window=d.app.window();
+    RECT original{},compact{0,0,960,600};
+    require(GetWindowRect(window,&original)&&AdjustWindowRectExForDpi(&compact,DWORD(GetWindowLongPtrW(window,GWL_STYLE)),
+            FALSE,DWORD(GetWindowLongPtrW(window,GWL_EXSTYLE)),GetDpiForWindow(window)),"Cannot measure the compact graphics client");
+    auto resize=[&](RECT r) {
+        require(SetWindowPos(window,nullptr,0,0,r.right-r.left,r.bottom-r.top,SWP_NOZORDER|SWP_NOMOVE|SWP_NOACTIVATE),
+                "Cannot resize the graphics client");
+        d.draw();
+    };
+    resize(compact);d.press(VK_RETURN);
+    require(v.width==960&&v.height==600&&v.graphics&&v.screen==Screen::Setup&&g.time==0,
+            "Graphics did not hold the compact briefing or swallowed Enter deployed the field");
+    d.capture(L"00-graphics-compact.bmp");
+    d.button(UiCmd::NativeLighting,0);
+    if(d.app.maxSampling()) {
+        d.button(UiCmd::PixelMode,1);
+        Pixel hidden{};
+        require(v.sampling==1&&!d.find(UiCmd::NativeLighting,-1,hidden),"Supersampling exposed native-only lighting");
+        d.press(VK_F4);d.press(VK_F4);
+        require(v.sampling<0&&!d.find(UiCmd::NativeLighting,-1,hidden),"Reconstruction exposed native-only lighting");
+        d.button(UiCmd::PixelMode,0);
+    }
+    require(v.sampling==0&&v.nativeLighting==0,"Reselecting Native 1:1 lost the chosen lighting");
+    d.button(UiCmd::NativeLighting,2);d.button(UiCmd::Vegetation,0);d.button(UiCmd::Precipitation,1);
+    d.button(UiCmd::ContactShadows);d.button(UiCmd::Shadows);
+    d.button(UiCmd::FrameLimit,120);d.button(UiCmd::ShowFps);d.press(VK_F6);
+    d.press(VK_ESCAPE);
+    require(!v.graphics&&v.screen==Screen::Setup&&v.nativeLighting==2&&!v.vegetation&&v.precipitation==1&&
+            !v.shadows&&!v.contactShadows&&v.frameLimit==120&&v.showFps&&v.verticalSync&&
+            g.world.generation==generation&&g.config.climate==climate&&g.time==0,
+            "Esc lost the live display choices, changed weather, or replaced the briefing");
+    d.press(VK_F5);d.button(UiCmd::GraphicsDefaults);d.button(UiCmd::Graphics);
+    require(!v.graphics&&v.screen==Screen::Setup&&v.nativeLighting==1&&v.sampling==0&&v.vegetation==2&&
+            v.precipitation==2&&v.shadows&&v.contactShadows&&!v.frameLimit&&!v.showFps&&!v.verticalSync,
+            "Restoring graphics defaults did not return to real-time native play");
+    resize(original);
+}
+
+void graphicsInPlay(Driver& d) {
+    const auto& v=d.app.view();const auto& g=d.app.match();auto window=d.app.window();
+    const float held=g.time,poseTime=g.presentationTime();
+    const auto camera=v.camera;
+    const Pixel middle{v.width*.5f,v.height*.5f};
+    SendMessageW(window,WM_KEYDOWN,'E',0);
+    d.mouse(WM_MBUTTONDOWN,middle,MK_MBUTTON|MK_CONTROL);
+    d.press(VK_F5);
+    d.mouse(WM_MOUSEMOVE,{middle.x+48,middle.y+16},MK_MBUTTON|MK_CONTROL);
+    d.mouse(WM_MBUTTONUP,middle);
+    SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
+    d.click(middle);d.click(middle,true);
+    d.press('P');d.press('B');d.press(VK_F1);
+    SendMessageW(window,WM_KEYDOWN,'W',0);
+    d.app.advance(.125f);
+    require(v.graphics&&!v.help&&v.screen==Screen::Battle&&GetCapture()!=window&&g.time==held&&
+            g.presentationTime()==poseTime&&v.aiming==Action::None&&!d.exposed(middle),
+            "Graphics leaked a gesture, a game shortcut or simulation time through its preview");
+    d.button(UiCmd::ShowFps);d.button(UiCmd::FrameLimit,60);d.press(VK_ESCAPE);
+    SendMessageW(window,WM_KEYDOWN,'W',LPARAM(1)<<30);
+    // At half speed one 125 ms render interval is only 62.5 ms of the
+    // 100 ms simulation tick. Hold the swallowed repeat across a full tick.
+    d.app.advance(.125f);d.app.advance(.125f);
+    SendMessageW(window,WM_KEYUP,'W',0);SendMessageW(window,WM_KEYUP,'E',0);
+    require(v.playing()&&v.showFps&&v.frameLimit==60&&g.time>held&&v.camera.yaw==camera.yaw&&
+            v.camera.elevation==camera.elevation&&v.camera.span==camera.span&&len(v.camera.center-camera.center)<.001f,
+            "Closing graphics left play paused or replayed held keys, pan or zoom");
+    d.press('P');const float paused=g.time;
+    d.button(UiCmd::Graphics);d.button(UiCmd::FrameLimit,0);d.button(UiCmd::ShowFps);
+    d.press(VK_F5);d.app.advance(.125f);
+    require(!v.graphics&&v.screen==Screen::Pause&&g.time==paused&&!v.showFps&&!v.frameLimit,
+            "Closing pause-menu graphics resumed the match or failed to unlock the frame rate");
+    d.button(UiCmd::Resume);
+}
+
 void groupGestures(Driver& d,Pixel tank,Id id) {
     const auto& g=d.app.match();const auto& v=d.app.view();
     auto squad=std::find_if(g.units.begin(),g.units.end(),[](const Unit& u){return !u.owner&&u.members>1;});
@@ -282,6 +361,7 @@ void playerClock(const fs::path& dir,std::ostream& out) {
     const auto& g=d.app.match();const auto& v=d.app.view();
     require(v.draft.biome==Biome::Desert&&g.config.biome==v.draft.biome&&g.time==0&&g.world.generation!=initialTerrain,
             "Desert briefing still showed the previous region");
+    graphicsSetup(d);
     const V2 yard=g.map.starts.front();
     require(d.exposed(d.screen(yard,g.world.height(yard))),"Deployment preview hid the player's starting yard");
     const bool initialSync=v.verticalSync;
@@ -312,6 +392,7 @@ void playerClock(const fs::path& dir,std::ostream& out) {
     require(v.screen==Screen::Pause&&g.time==frozen&&g.presentationTime()==frame,"Rate change stepped a paused match");
     d.button(UiCmd::Resume);require(std::abs(measure(4)-turn)<.002f,"Fast forward changed the camera rate");
     d.speed(.5f);measure(.5f);
+    graphicsInPlay(d);
     const float held=g.time,poseTime=g.presentationTime(),yaw=v.camera.yaw;
     d.press(VK_F1);SendMessageW(d.app.window(),WM_KEYDOWN,'E',0);wallSecond();
     require(v.help&&g.time==held&&g.presentationTime()==poseTime,"A match advanced behind the modal manual");

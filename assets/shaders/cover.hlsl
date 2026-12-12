@@ -4,13 +4,13 @@
 #include "solar_transport.hlsli"
 // Scatter once per spatial cell on the GPU, not once per blade vertex on the CPU. Occupied roads,
 // floors, water, excavated soil and a deep tire rut cannot continue growing their old grass.
-struct Growth {float4 rootHeight;float4 colorPhase;float4 exposure;};
+struct Growth {float4 rootHeight;float4 colorWind;float4 exposure;};
 AppendStructuredBuffer<Growth> newGrowth:register(u0);
 StructuredBuffer<Growth> growth:register(t11);
 Buffer<float> surveySnow:register(t24);
 cbuffer CoverGrid:register(b2){int2 gridOrigin;uint2 gridExtent;uint gridStride;float patchPitch;}
-// The renderer submits 24 triangles per root. A plant can spend them on
-// six pairs of grass blades, six leaves/culms, or three branched fronds.
+// 24 triangles per root. A grass stand has four curved blades and twelve
+// finer shoots; a broadleaf can share its footprint with the fine grass.
 static const uint Grass=0,Headed=1,Herb=2,Litter=3,Spear=4,Frond=5,Stubble=6;
 [numthreads(8,8,1)]
 void coverCS(uint3 tid:SV_DispatchThreadID){
@@ -78,6 +78,7 @@ void coverCS(uint3 tid:SV_DispatchThreadID){
     }
     size*=lerp(.63,1.17,random1(seed+31))*(1-.7*coat.tread.x)*(1-.73*margin);
     if(size<.025)return;
+    if(grass && !woodland)size*=.94+.32*colony;
     float2 slope=8*stepDir*float2(lerp(heights.y-heights.x,heights.w-heights.z,fr.y),lerp(heights.z-heights.x,heights.w-heights.y,fr.x));
     // The root can be off screen while a wind-bent blade crosses the edge.
     // Orthographic extents include the sideways reach translated up the bank.
@@ -89,33 +90,43 @@ void coverCS(uint3 tid:SV_DispatchThreadID){
         if(hit.mat!=0)illum=hit.mat==11?.31:.08;
         if(!surveyed)illum*=modelLight(samplePos);}
 
-    // Meadow, forest debris and withered grass share the receiver's physical
-    // scan scales. Separate live tissue from bleached ends within each stand.
-    uint photo=form==Litter?13u:arid||stubble?14u:12u;
-    float metres=photo==13?1.5:photo==14?2.:2.51;
-    float3 stock=photoBase.SampleLevel(photoSampler,float3(xz*(3.25/metres),photo),4).rgb;
-    float val=clamp(.065+.88*dot(stock,float3(.2126,.7152,.0722)),.095,.36);
-    float3 green=lerp(float3(.24,.47,.17),float3(.57,.75,.25),.63*region+.37*colony);
-    float3 dry=lerp(float3(1.14,.72,.32),float3(.98,.88,.46),thicket);
-    float straw=woodland?.11:tundra?.58:farm?.31:.42;
-    straw=saturate(straw+.68*(.5-thicket)+.50*margin-.9*(stock.g-stock.r));
+    // Match the 90 m pasture exposure and its low-frequency warp in fieldPhoto.
+    // Pale openings carry straw; the greener runs carry live, cooler tissue.
+    // Duff and harvested ground still source their own close photographs.
+    uint photo=form==Litter?13u:arid||stubble?14u:24u;
+    float2 uv=xz*(3.25/(photo==13?1.5:2.));
+    if(photo==24){
+        uv=mul(float2x2(.831,.556,-.556,.831),xz*(3.25/90.));
+        uv+=.231*sin(1.47*uv.yx+4.3*float2(.37,.63))+float2(.31,.67);
+    }
+    float3 stock=photoBase.SampleLevel(photoSampler,float3(uv,photo),photo==24?1.5:4.).rgb;
+    float tone=dot(stock,float3(.2126,.7152,.0722));
+    float val=photo==24?.105+.11*clamp(tone/.074,.40,2.08):clamp(.075+.88*tone,.115,.36);
+    float3 green=lerp(float3(.34,.54,.22),float3(.62,.78,.35),.61*region+.39*colony);
+    float3 dry=lerp(float3(1.13,.74,.36),float3(1.04,.94,.54),thicket);
+    float straw=woodland?.10:tundra?.58:farm?.31:.39;
+    float chlorophyll=(stock.g-stock.b)/max(.025,stock.r);
+    straw=saturate(straw+.63*(.5-thicket)+.50*margin+.47*(.81-chlorophyll));
     float3 color=val*lerp(green,dry,arid?1:straw);
     if(form==Spear)color=val*lerp(float3(.36,.49,.31),dry,.81-.7*thicket);
-    if(form==Herb||form==Frond)color=val*green*float3(.85,1.03,.93);
+    if(form==Herb||form==Frond)color=val*lerp(green*float3(.83,1,.88),dry,.35*straw);
     if(form==Litter)color=lerp(float3(.072,.042,.024),float3(.25,.142,.051),r.y)*(.78+.73*val);
     if(stubble)color=val*float3(1.24,.86,.43);
     float wet=saturate(coat.deposit.x);
-    color*=lerp(1,.69,wet)*lerp(.82,1.18,random1(seed+43));
+    color*=lerp(1,.67,wet)*lerp(.88,1.12,random1(seed+43));
     float3 up=normalize(float3(-slope.x,1,-slope.y));
     LocalIrradiance local=localIrradiance(samplePos,up,surveyed);
-    float3 direct=keyIrradiance()*(.20+.55*saturate(dot(up,sun.xyz)))*illum;
+    float3 direct=keyIrradiance()*(.19+.66*saturate(dot(up,sun.xyz)))*illum;
     float3 light=diffuseSky(up)*local.openSky+local.bounced+direct;
-    // Wind crosses a swath coherently. Compute the two wave phases once,
-    // not 72 times; the spring response of each leaf follows in the VS.
-    float air=rsqrt(1+dot(windWeather.xy,windWeather.xy));
-    float gust=dot(xz,windWeather.xy*air+float2(.28,.14))-cameraBack.w*1.89;
-    float sway=air*(.26+.18*sin(gust)+.065*sin(2.43*gust+4*colony))*(1-.46*wet);
-    Growth g;g.rootHeight=float4(root,size);g.colorPhase=float4(color*light,random1(seed+71));
+    // A coherent bend travels downwind; small transverse eddies flick the
+    // free ends out of phase. Both waves stop with the simulation clock.
+    float2 wind=windWeather.xy;
+    float air=rsqrt(1+dot(wind,wind));
+    float gust=dot(xz,wind*air+float2(.28,.14))-cameraBack.w*1.89;
+    float eddy=3.71*gust+dot(xz,float2(-wind.y,wind.x)*air*5.7)+4*colony;
+    float response=air*(1-.49*wet);
+    float sway=response*(.245+.18*sin(gust)),flutter=response*.115*sin(eddy);
+    Growth g;g.rootHeight=float4(root,size);g.colorWind=float4(color*light,flutter);
     // 8+8 grade, 5 wetness and 3 habit bits are exact in the float lane.
     uint2 grade=(uint2)round(clamp(slope*63+127,0,254));
     uint surfaceKey=grade.x|(grade.y<<8)|((uint)round(wet*31)<<16)|(form<<21);
@@ -128,34 +139,48 @@ Stem coverVS(uint vertex:SV_VertexID,uint id:SV_InstanceID){
     float2 grade=(float2(key&255,(key>>8)&255)-127)/63;
     float wet=((key>>16)&31)/31.;
     uint blade=form==Frond?vertex/24u:vertex/12u,corner=vertex-blade*(form==Frond?24u:12u);
-    uint hsh=scramble(asuint(g.colorPhase.w)+blade*2654435761u);
+    // Spend the last eight triangles on scattered, single-triangle tillers.
+    // Their seeds come from the root, never from the append order or the wind.
+    bool fringe=vertex>=48 && (form==Grass || form==Headed || form==Herb);
+    if(fringe){blade=4+(vertex-48)/3;corner=9+vertex%3;}
+    uint seed=asuint(g.rootHeight.x)*9511261u ^ asuint(g.rootHeight.z)*32000857u;
+    uint hsh=scramble(seed+blade*2654435761u);
     float4 r=float4(hsh&255u,(hsh>>8)&255u,(hsh>>16)&255u,hsh>>24)/255.;
-    float sn,cs;sincos(6.283185*g.colorPhase.w+blade*2.39996+1.24*(r.x-.5),sn,cs);
+    float sn,cs;sincos((seed&65535u)*.0000958738+blade*2.39996+1.71*(r.x-.5),sn,cs);
     float2 lean=float2(cs,sn),side=float2(-sn,cs);
-    float h=g.rootHeight.w*(.63+.55*r.y);
-    float2 breeze=windWeather.xy*(g.exposure.z*(.77+.42*r.z));
-    float3 tint=g.colorPhase.rgb*(.79+.41*r.w);
+    float h=g.rootHeight.w*(.58+.60*r.y);
+    float2 wind=windWeather.xy;
+    float2 breeze=wind*(g.exposure.z*(.76+.36*r.z)+g.colorWind.w*(r.y-.5))
+                 +float2(-wind.y,wind.x)*g.colorWind.w*(1.72*r.x-.86);
+    float3 tint=g.colorWind.rgb*(.80+.40*r.w);
     float2 local;float y,t,u,roll,rise,reach,rib=0;
     // rise and reach are the tangent along the blade; roll turns its sides
     // into the light. No camera-facing quads or artificial contact planes.
-    if(form==Grass || (form==Headed && blade>=2)){
-        // A curved ribbon and a low, diverging new shoot share a buried base.
+    if(fringe || form==Grass || (form==Headed && blade>=2)){
         static const float2 pair[12]={
-            float2(-.78,0),float2(.78,0),float2(-1,.52),float2(-1,.52),float2(.78,0),float2(1,.52),
-            float2(-1,.52),float2(1,.52),float2(0,1),float2(-.85,0),float2(.85,0),float2(0,1)};
+            float2(-1,0),float2(1,0),float2(-.72,.5),float2(-.72,.5),float2(1,0),float2(.82,.5),
+            float2(-.72,.5),float2(.82,.5),float2(0,1),float2(-1,0),float2(1,0),float2(0,1)};
         bool shoot=corner>=9;float2 v=pair[corner];u=v.x;t=v.y;
-        float bend=.23+.49*r.z,drop=.17+.23*r.z+.10*wet;
-        float width=.044+.023*r.x+min(.044,.37*lightCenter.w/h);
-        float2 base=lean*(.045+.24*r.w);
-        float2 curve=lean*(.09+bend*t)+breeze*t;
-        if(shoot)curve=.59*curve+side*(.61*r.y-.49);
-        local=h*(base+curve*t+side*(width*u+(.19*r.w-.095)*t*(1-t)));
-        float lift=shoot?.57+.17*r.x:1.12;
-        y=h*t*(lift-drop*t)-min(.010,.11*h);
-        reach=.09+2*bend*t;rise=lift-2*drop*t;
-        roll=.47*u+.85*(r.x-.5);
-        if(shoot)tint*=float3(.79,.87,.72);
-        else tint*=lerp(1,float3(1.35,1.12,.87),t*t*r.w);
+        t+=4*t*(1-t)*(.27*(r.w-.5)+.044*u);
+        // Spread the lower sward over the root's patch of soil. Pull the
+        // bases in on banks where extrapolating a tangent would float them.
+        float spread=min(.064,g.rootHeight.w*.82)*saturate(1-2*dot(grade,grade));
+        float2 base=spread*(lean*(.11+.84*r.w)+side*(r.x-.5))*(fringe?1:.35);
+        float width=(shoot?.032:.044)+.024*r.x+min(.032,.24*lightCenter.w/h);
+        float bend=shoot?.09+.42*r.z:.17+.46*r.z;
+        float sweep=shoot?.95*(r.y-.53):.39*(r.x-.5);
+        float lift=shoot?.44+.43*r.x:1.03+.14*r.w;
+        float drop=shoot?.11*r.z:.13+.32*r.z+.12*wet;
+        float turn=.81*(r.w-.5)+t*(1.30*(r.x-.5)+dot(side,breeze));
+        float2 curve=lean*(.10+bend*t)+side*sweep+breeze*t*(shoot?.62:1);
+        local=base+h*(curve*t+(side+lean*turn)*width*u);
+        y=h*(t*(lift-drop*t)-.074)-.002;
+        reach=.10+2*bend*t;rise=lift-2*drop*t;
+        roll=.52*u+turn;
+        float dryEnd=t*t*saturate(1.68*r.z-.43);
+        tint*=lerp(float3(1,.99,1),float3(1.49,1.20,.91),dryEnd);
+        if(shoot)tint*=lerp(float3(.83,.88,.80),float3(1.18,1.07,.93),r.y);
+        rib=-1;
     }else if(form==Headed || form==Stubble){
         // The ear meets the top of the culm. On harvested ground that last
         // pair of triangles instead carries a kink and a ragged cut end.
@@ -188,23 +213,28 @@ Stem coverVS(uint vertex:SV_VertexID,uint id:SV_InstanceID){
         rise=lift+.68*(1-2*t);reach=span;roll=2.4*u;
         if(corner<9)tint*=float3(1.15,1.09,.83);
     }else{
-        // Two unequal shoulders give a rolling, six-point leaf outline.
-        // Shed leaves settle in broken drifts instead of a radial flower.
+        // Narrow, unequal shoulders and a rolled edge. Vary both the widest
+        // point and the trailing tip so that a rosette isn't a repeated fan.
         static const float2 leaf[12]={
-            float2(0,0),float2(-1,.36),float2(.84,.30),float2(-1,.36),float2(.84,.30),float2(-.69,.71),
-            float2(-.69,.71),float2(.84,.30),float2(.80,.66),float2(-.69,.71),float2(0,1),float2(.80,.66)};
+            float2(0,0),float2(-.80,.34),float2(1,.40),float2(-.80,.34),float2(1,.40),float2(-1,.63),
+            float2(-1,.63),float2(1,.40),float2(.54,.74),float2(-1,.63),float2(0,1),float2(.54,.74)};
         float2 v=leaf[corner];u=v.x;t=v.y;rib=1;
         bool shed=form==Litter,spear=form==Spear;
-        float arc=4*t*(1-t),span=shed?1:spear?.28+.45*r.x:.63+.54*r.x;
-        float width=spear?.084:shed?.27:.15+.11*r.z;
-        float lift=shed?.036:spear?.86:.19+.45*r.w;
-        float arch=shed?.10:spear?.16:.24+.12*r.y;
-        float twist=(r.w-.5)*(shed?.13:.32);
-        float2 base=shed?lean*(r.w-.61)+side*(1.64*r.z-.82):lean*.032;
-        local=h*(base+lean*span*t+side*(u*width+.22*arc*(r.x-.5))+breeze*t*t*(shed?0:spear?.29:.68));
-        y=h*((lift*t+arch*arc)*(1-.22*wet)+twist*u-(shed?.05:.067));
-        reach=span;rise=lift+4*arch*(1-2*t);roll=.41*u-2*twist;
+        t+=4*t*(1-t)*(.31*(r.z-.5)+.12*u*(r.y-.5));
+        float arc=4*t*(1-t),span=shed?1:spear?.24+.49*r.x:.51+.60*r.x;
+        float width=spear?.052+.035*r.z:shed?.23:.087+.092*r.z;
+        float lift=shed?.034:spear?.78+.18*r.w:.13+.55*r.w;
+        float arch=shed?.09:spear?.13:.14+.19*r.y;
+        float twist=(r.w-.5)*(shed?.36:1.38)*(1-2.3*t);
+        float2 base=shed?lean*(r.w-.61)+side*(1.64*r.z-.82):lean*(.026+.10*r.z);
+        float2 flex=shed?0:breeze*(spear?.32:.76);
+        float curl=.31*(r.z-.5)*arc+.20*dot(side,flex)*t*t;
+        local=h*(base+lean*span*t+side*(u*width+curl)+flex*t*t);
+        float fold=width*u*(twist-.29*u);
+        y=h*((lift*t+arch*arc)*(1-.24*wet)+fold-(shed?.05:.062));
+        reach=span;rise=(lift+4*arch*(1-2*t))*(1-.24*wet);roll=span*(.58*u-twist);
         if(shed)tint*=lerp(float3(.67,.72,.75),float3(1.3,1.11,.92),r.x);
+        else tint*=lerp(1,float3(1.30,1.12,.86),t*t*r.z);
     }
     float3 p=g.rootHeight.xyz+float3(local.x,y+dot(grade,local),local.y);
     float2 slope=side*roll-lean*rise;
@@ -212,25 +242,33 @@ Stem coverVS(uint vertex:SV_VertexID,uint id:SV_InstanceID){
     float ndl=dot(n,sun.xyz),keyShare=g.exposure.x;
     // Wrap transmitted light through the back of a thin blade, but let the
     // overhead canopy, actors and local sky still determine its actual energy.
-    float wrap=.44+.81*saturate(ndl)+.55*saturate(-ndl);
-    float occlusion=form==Litter?.72+.24*t:.30+.76*saturate(1.47*t);
-    float3 diffuse=tint*(occlusion*lerp(.87+.15*abs(n.y),wrap,keyShare));
+    float wrap=.57+.69*saturate(ndl)+.49*saturate(-ndl);
+    // Root cavities are narrow. Integrate them with the lit blade when the
+    // whole plant is only a few pixels tall instead of leaving black dots.
+    float resolved=saturate(.10*h/lightCenter.w);
+    float occlusion=form==Litter?.75+.20*t:1-(.22+.30*resolved)*saturate(1-1.78*t);
+    float3 diffuse=tint*(occlusion*lerp(.90+.12*abs(n.y),wrap,keyShare));
     float glint=saturate(dot(n,normalize(sun.xyz+cameraBack.xyz)));
     glint*=glint;glint*=glint;glint*=glint;
-    diffuse+=tint*((.09+.53*wet)*glint*t*keyShare);
+    diffuse+=tint*((.08+.39*wet)*glint*t*keyShare);
     float3 encoded=displayColor(fieldRadiance(diffuse,p));
     Stem o;o.sv=project(p);o.color=lerp(surveyMist(encoded,.39),encoded,g.exposure.y);
     o.leaf=float3(u,t,rib*g.exposure.y);return o;
 }
 float4 coverPS(Stem v):SV_Target {
     float3 color=v.color;float2 footprint=fwidth(v.leaf.xy);
-    [branch] if(v.leaf.z>0 && lightCenter.w<.012){
-        // Filter the midrib and oblique secondary veins as soon as their
-        // projected footprint becomes subpixel. No cutouts or depth bias.
-        float u=abs(v.leaf.x),t=v.leaf.y,phase=t*6-1.45*u;
-        float rib=saturate(1-11*u)*saturate(1-4*footprint.x);
-        float veins=saturate(1-8*abs(frac(phase)-.5))*saturate(1-12*footprint.y-2.9*footprint.x);
-        color*=1+v.leaf.z*(.16*rib+.081*veins-.049*u)*(1-smoothstep(.005,.012,lightCenter.w));
+    [branch] if(lightCenter.w<.012 && v.leaf.z!=0){
+        float u=abs(v.leaf.x),t=v.leaf.y;
+        float resolved=1-smoothstep(.005,.012,lightCenter.w);
+        float keel=saturate(1-6*u)*saturate(1-2*footprint.x);
+        if(v.leaf.z<0){
+            // Folded grass has longitudinal ribs, not broadleaf veins.
+            color*=1-v.leaf.z*resolved*(.14*keel-.048*u);
+        }else{
+            float phase=t*6-1.45*u+.35*v.leaf.x;
+            float veins=saturate(1-8*abs(frac(phase)-.5))*saturate(1-12*footprint.y-3.6*footprint.x);
+            color*=1+v.leaf.z*resolved*(.18*keel+.085*veins-.054*u);
+        }
     }
     return float4(color,1);
 }

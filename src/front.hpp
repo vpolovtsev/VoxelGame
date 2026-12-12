@@ -14,17 +14,28 @@ inline const char* samplingLabel(int mode) {
 }
 struct BattlePace { float rate; const char* label; };
 inline constexpr std::array<BattlePace,5> BattlePaces={{{.5f,"0.5x"},{.8f,"0.8x"},{1.f,"1x"},{2.f,"2x"},{4.f,"4x"}}};
-struct View {
+inline constexpr std::array<int,8> FrameLimits={0,30,60,90,120,144,165,240};
+struct GraphicsSettings {
+    int nativeLighting = 2; // standalone views use cinematic lighting for reference renders
+    int sampling = 0; // negative reconstructs terrain, zero is 1:1, positive supersamples the world
+    int vegetation = 2, precipitation = 2;
+    bool shadows = true, contactShadows = true;
+    bool verticalSync = false, fullscreen = false, showFps = false;
+    int frameLimit = 0; // active play only; menus and background windows sync to the display
+};
+inline constexpr GraphicsSettings PlayerGraphics{1}; // high, real-time native lighting
+struct View : GraphicsSettings {
     Screen screen = Screen::Setup;
     Config draft{};
     int width = 1280, height = 800;
     Camera camera{};
     std::vector<Id> selected;
     Id building = 0;
-    bool dragging = false, help = false, shadows = true, pointValid = false, cleanView = false;
+    bool dragging = false, help = false, pointValid = false, cleanView = false;
     bool orbitalDesk = false;
-    bool verticalSync = false; // only the active battle runs unlocked; menus/background windows sync
-    int sampling = -1; // 120 Hz profiles below zero; zero is native, positive modes supersample the world
+    // Keep screen as the actual caller: the renderer uses it for survey vs. field visibility.
+    bool graphics = false, nativeOnly = false, graphicsSaveFailed = false;
+    bool playing() const { return screen == Screen::Battle && !help && !graphics; }
     Pixel dragStart{}, cursor{};
     Action aiming = Action::None;
     Build blueprint = Build::Barracks;
@@ -72,7 +83,16 @@ enum class UiCmd : uint8_t {
     Sampling,
     Fullscreen,
     SyncDisplay,
-    StartHour
+    StartHour,
+    Graphics,
+    GraphicsDefaults,
+    PixelMode,
+    NativeLighting,
+    Vegetation,
+    Precipitation,
+    ContactShadows,
+    ShowFps,
+    FrameLimit
 };
 struct Intent {
     UiCmd cmd = UiCmd::None;
@@ -120,6 +140,7 @@ class Renderer {
     std::pair<int,int> worldExtent() const;
     void startProfile();
     std::array<double,5> endProfile(); // upload, sun+reflected meshes, terrain, actors/effects, reconstruction/resolve (ms)
+    std::array<double,2> nativeStages() const; // GPU milliseconds: primary visibility, surface lighting; valid after endProfile()
 };
 class Ui {
     struct Impl;

@@ -33,15 +33,15 @@ StepForce stepForce(float speed,float brake){
     return {ease(speed/.59f),ease((speed-.43f)/.55f),
             1-ease((speed-.06f)/(.43f+.38f*brake))};
 }
-struct Foot {float fore,lift,pitch,gather,plant,hold;};
-Foot footfall(double elapsed,double seed,StepForce force,float stride,float stance) {
+struct Foot {float fore,lift,pitch,gather,plant,hold,splay;};
+Foot footfall(double elapsed,double seed,StepForce force,float stride,float stance,float splay=0) {
     // Use the same side of a distant heel crossing as gait::eachHeel.
     const float cycle=float(elapsed+seed-std::floor(elapsed+seed));
     const float reach=stride*stance*.5f;
     // Walk onto the heel; at a quicker pace land flatter and roll much
     // further over the toe. The actual pivot is on the outsole in either case.
     const float heel=force.roll*(.245f-.115f*force.jog),toe=force.roll*(.47f+.35f*force.jog);
-    Foot step{reach-stride*cycle,0,0,0,reach,1};
+    Foot step{reach-stride*cycle,0,0,0,reach,1,0};
     float arc=1-stance,start=-reach,t=-1,peel=toe;
     float unloaded=2*cycle-1; // zero at the opposite heel, one at our own
     // Before a boot's first heel strike its last support wasn't a stride
@@ -56,7 +56,11 @@ Foot footfall(double elapsed,double seed,StepForce force,float stride,float stan
         // farther forward. The first support can then wait for that heel
         // and leave the floor without exceeding the normal rearward reach.
         const float offset=std::max(0.f,nextHeel+.02f-rear-.055f);
-        step.plant=stride*(offset+(bearing?.055f:-.035f));
+        // The free foot can stand open or nearly parallel. This is a
+        // property of the initial print, NOT of the speed blend: keep it
+        // through the whole wait, then unwind it on the way to first heel.
+        if(!bearing)step.splay=splay;
+        step.plant=stride*(offset+(bearing?.055f:-.035f+.054f*step.splay));
         const float wait=bearing?std::min(first-(1-stance),step.plant/stride+rear):first*.12f;
         if(elapsed<wait){
             const float rock=bearing?.88f:.76f;
@@ -79,6 +83,7 @@ Foot footfall(double elapsed,double seed,StepForce force,float stride,float stan
         const float pass=ease(t)+bell*bell*(1.28f-3.56f*t);
         step.fore=start+(reach-start+stride*arc)*pass-stride*arc*t;
         step.hold=1-pass;
+        step.splay*=step.hold;
         // GEMx: sole shows behind, then the heel drops as the legs cross.
         // Most of its height already comes from rolling over the leather.
         const float curl=window(t,0,.18f,.24f,.61f);
@@ -94,6 +99,7 @@ Foot footfall(double elapsed,double seed,StepForce force,float stride,float stan
         const float close=force.collect*window(unloaded,0,.21f,.72f,1);
         step.fore+=(stride*.115f*(unloaded-.5f)-step.fore)*close;
         step.hold*=1-close;
+        step.splay+=(splay-step.splay)*close;
         step.pitch*=1-close;
         step.lift+=force.roll*.095f*close*(1-close);
     }

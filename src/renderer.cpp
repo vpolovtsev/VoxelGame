@@ -226,7 +226,7 @@ struct Renderer::Impl {
  ComPtr<ID3D11InputLayout> selectionLayout;Stream selectionStream;std::vector<SelectionRing> rings;
  ComPtr<ID3D11VertexShader> paperVS,paperCastVS;ComPtr<ID3D11PixelShader> paperPS;
  ComPtr<ID3D11InputLayout> paperLayout;Stream paperStream;UINT paperCount=0;
- ComPtr<ID3D11Query> frequency;std::array<ComPtr<ID3D11Query>,7> stamps;bool profiling=false;
+ ComPtr<ID3D11Query> frequency;std::array<ComPtr<ID3D11Query>,8> stamps;bool profiling=false;
  ComPtr<ID3D11ComputeShader> coverCS;ComPtr<ID3D11VertexShader> coverVS;ComPtr<ID3D11PixelShader> coverPS;
  ComPtr<Buffer> coverCB,coverArgs;ComPtr<SRV> coverRead;ComPtr<ID3D11UnorderedAccessView> coverAppend;UINT coverCapacity=0;
  ComPtr<ID3D11InputLayout> modelLayout,effectLayout;Array directory,surface,vision,surveyDirectory,liveLand,surveyLand,surveySnow;Stream modelsStream,shards,soft,streaks;
@@ -267,10 +267,16 @@ struct Renderer::Impl {
   check(painter->CreateDevice(dx.Get(),&d2d),"Share the D3D11 device with the native HUD");
   resources();makeSunMap(warp?1024:2048);targets(w,h,false);
  }
+ #include "renderer_native.inl"
  void resources(){
   auto vs=[&](const char* name,ComPtr<ID3D11VertexShader>& shader){auto b=shaderCode(name);check(dev->CreateVertexShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&shader),name);return b;};
   auto ps=[&](const char* name,ComPtr<ID3D11PixelShader>& shader){auto b=shaderCode(name);check(dev->CreatePixelShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&shader),name);};
   vs("screenVS",fullscreen);ps("terrainPS",terrainPS);ps("terrainLocalPS",terrainLocalPS);ps("resolvePS",resolvePS);ps("contactPS",contactPS);
+  ps("nativeLocalHitPS",hitLocal);ps("nativeHitPS",hitAll);
+  ps("nativeLocalSurfacePS",coatLocal);ps("nativeSurfacePS",coatAll);
+  ps("nativeQuickHitPS",hitFast);ps("nativeQuickAllPS",hitFastAll);ps("nativeQuickSurfacePS",coatFast);
+  {auto b=shaderCode("nativeFieldCS");check(dev->CreateComputeShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&fieldCS),"nativeFieldCS");}
+  graphicsCB=constants(dev.Get(),16);
   ps("terrainResolvePS",terrainResolvePS);ps("compositePS",compositePS);
   auto selection=vs("selectionVS",selectionVS);ps("selectionPS",selectionPS);
   D3D11_INPUT_ELEMENT_DESC ringFields[]={field("FOOT",DXGI_FORMAT_R32G32B32A32_FLOAT,0),field("RELIEF",DXGI_FORMAT_R32_FLOAT,offsetof(SelectionRing,relief))};
@@ -391,7 +397,7 @@ struct Renderer::Impl {
   int w=std::clamp(int(std::lround(width*scale)),1,limit),h=std::clamp(int(std::lround(height*scale)),1,limit);
   const bool checker=(mode==-1||mode==-2)&&w>=2&&(w<width||h<height);if(checker)w&=~1;
   if(w!=sceneWidth||h!=sceneHeight||checker!=bool(samples[0].color)){
-   samples={};historyReady=false;phase=0;
+   native={};samples={};historyReady=false;phase=0;
    const bool reconstruct=w<width||h<height;
    terrain=makeLayer(w,h,checker,!reconstruct);contactTarget.Reset();contactMask.Reset();
    if(checker)for(auto& s:samples)s=makeLayer(w/2,h,false);
@@ -486,6 +492,7 @@ struct Renderer::Impl {
    if(w.surveyLossHeads.empty())surveyLossHeads={};
    else surveyLossHeads.sync(dev.Get(),ctx.Get(),Layout::Words,w.surveyLossHeads.data(),used,sizeof(uint32_t),true,nullptr,scratch,ArrayUse::Frozen);
    surveyLand.sync(dev.Get(),ctx.Get(),Layout::Words,w.surveySkin.data(),w.surveySkin.size(),sizeof(uint32_t),true,nullptr,scratch,ArrayUse::Frozen);
+   uniformField.Reset();
    if(w.surveySnow.empty())surveySnow={};
    else surveySnow.sync(dev.Get(),ctx.Get(),Layout::Floats,w.surveySnow.data(),w.surveySnow.size(),sizeof(float),true,nullptr,scratch,ArrayUse::Frozen);
    if(w.roadRefs.empty()){roadBins={};roadRefs={};roadMarks={};}
@@ -631,13 +638,13 @@ struct Renderer::Impl {
  }
  template<size_t Slots>
  void groundCover(const Footprint& visible,const Game& g,const View& v,SRV* const (&scene)[Slots],ID3D11SamplerState* const* samplers){
-  if(v.camera.span/height>.15f)return;
+  if(v.vegetation==0 || v.camera.span/height>.15f)return;
   V2 lo,hi;if(!visible.fieldPrism(float(g.world.size),float(WorldHeight),lo,hi))return;
   // A nested set of roots: 1 per patch at command scale, up to 16 at
   // inspection scale. Only dispatch the fine grid while the view is small.
   const float pixel=v.camera.span/height;
   const UINT stride=v.camera.span<12 && pixel<.009f?1:v.camera.span<30 && pixel<.024f?2:4;
-  constexpr float pitch=.46f;
+  const float pitch=v.vegetation==1?.69f:.46f;
   const UINT side=4/stride;
   const int x=int(std::floor(lo.x/pitch)),z=int(std::floor(lo.z/pitch));
   CoverGrid grid{x,z,side*UINT(int(std::ceil(hi.x/pitch))-x),side*UINT(int(std::ceil(hi.z/pitch))-z),stride,pitch,{}};
@@ -664,8 +671,8 @@ struct Renderer::Impl {
   ctx->VSSetShaderResources(11,1,empty);
  }
  void drawEmitters(const Stream& stream,size_t count,UINT vertices,ID3D11VertexShader* vs,ID3D11PixelShader* ps){if(!count)return;ctx->IASetInputLayout(effectLayout.Get());stream.bind(ctx.Get(),sizeof(Emitter));ctx->VSSetShader(vs,nullptr,0);ctx->PSSetShader(ps,nullptr,0);ctx->DrawInstanced(vertices,static_cast<UINT>(count),0,0);}
- void precipitation(const Game& g,const Footprint& visible,float t){
-  lastWeatherInstances=0;
+ void precipitation(const Game& g,const Footprint& visible,float t,int density){
+  lastWeatherInstances=0;if(!density)return;
   float spacing=g.air.weather==Weather::Clear?4.4f:g.air.weather==Weather::Rain?1.32f:1.69f;
   if(g.air.weather!=Weather::Clear)spacing/=std::sqrt(std::max(.14f,g.air.intensity));
   V2 lo,hi;if(!visible.fieldPrism(float(g.world.size),25,lo,hi))return;
@@ -674,7 +681,7 @@ struct Renderer::Impl {
   // three before switching grids; the survivor's position/phase never jump.
   constexpr float MaxSide=192;
   const float pixel=2*visible.halfH/height,projected=spacing*std::sqrt(cross(visible.right,visible.up).y);
-  const float desired=std::max({1.f,4*pixel/projected,2*std::max(hi.x-lo.x,hi.z-lo.z)/(spacing*(MaxSide-2))});
+  const float desired=std::max({density==1?2.f:1.f,4*pixel/projected,2*std::max(hi.x-lo.x,hi.z-lo.z)/(spacing*(MaxSide-2))});
   const UINT level=UINT(std::ilogb(desired)),stride=1u<<level;
   const float step=spacing*stride;V2 offset=g.air.wind*(t*.62f);
   int x0=int(std::floor((lo.x-offset.x)/step)),z0=int(std::floor((lo.z-offset.z)/step));
@@ -684,7 +691,7 @@ struct Renderer::Impl {
   lastWeatherInstances=cols*rows;ctx->DrawInstanced(6,lastWeatherInstances,0,0);
  }
  void selectionRings(const Game& g,const View& v,const Footprint& visible){
-  if(v.screen!=Screen::Battle||v.cleanView||v.camera.span>=12.f||v.selected.empty())return;
+  if(!v.playing()||v.cleanView||v.camera.span>=12.f||v.selected.empty())return;
   rings.clear();
   const float pixel=v.camera.span/height,radius=std::max(.17f,3.f*pixel);
   for(Id id:v.selected){
@@ -725,9 +732,10 @@ struct Renderer::Impl {
    HRESULT hr;while((hr=ctx->GetData(q,dst,size,0))==S_FALSE)SwitchToThread();check(hr,"Read GPU timestamp");
   };
   collect(frequency.Get(),&clock,sizeof(clock));std::array<double,5> ms{};
-  if(clock.Disjoint || !clock.Frequency){ms.fill(std::numeric_limits<double>::quiet_NaN());return ms;}
-  std::array<UINT64,7> t{};for(size_t i=0;i<t.size();++i)collect(stamps[i].Get(),&t[i],sizeof(t[i]));
+  if(clock.Disjoint || !clock.Frequency){ms.fill(std::numeric_limits<double>::quiet_NaN());nativeTimes.fill(ms[0]);return ms;}
+  std::array<UINT64,8> t{};for(size_t i=0;i<t.size();++i)collect(stamps[i].Get(),&t[i],sizeof(t[i]));
   const double unit=1000./clock.Frequency;
+  nativeTimes={(t[7]-t[2])*unit,(t[3]-t[7])*unit};
   ms={(t[1]-t[0])*unit,(t[2]-t[1])*unit,(t[3]-t[2])*unit,(t[5]-t[4])*unit,((t[4]-t[3])+(t[6]-t[5]))*unit};
   return ms;
  }
@@ -772,15 +780,17 @@ struct Renderer::Impl {
  }
  void render(const Game& g,const View& v,float dt){
   if(profiling){ctx->Begin(frequency.Get());mark(0);}
-  worldTargets(v.sampling);
+  worldTargets(v.sampling);configureGraphics(v);
   const bool changedIntel=g.visionRevision!=visionRevision;
   bool fresh=sync(g);const float simulationTime=g.presentationTime();float t=v.screen==Screen::Setup?v.realTime:simulationTime;float elapsed=fresh?0:v.screen==Screen::Setup?dt:std::max(0.f,t-lastTime);lastTime=t;
   const SolarLight solar=solarAt(simulationTime,g.config.startHour);
-  Footprint visible(v.camera,float(width)/height);const F4 mirrorView=mirrorSettings(v.camera);
+  Footprint visible(v.camera,float(width)/height);
+  const F4 mirrorView=nativeDraw && v.nativeLighting==0?F4{}:mirrorSettings(v.camera);
   models(g,v,t,visible,solar.direction,mirrorView.z>0);effects(g,v,t,elapsed,visible);
   preparePaper(g,v,visible,solar.direction);
   FrameCB f=frame(g,v,t,solar);f.activity=collectActivityLights(g,v,translucent);
   ctx->UpdateSubresource(cb.Get(),0,nullptr,&f,0,0);Buffer* c=cb.Get();ctx->VSSetConstantBuffers(0,1,&c);ctx->PSSetConstantBuffers(0,1,&c);
+  if(nativeDraw)classifyField(g.world.size,c);
   ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);ctx->OMSetBlendState(nullptr,nullptr,~0u);ctx->OMSetDepthStencilState(writeDepth.Get(),0);
   mark(1);
   if(v.shadows&&(!parts.empty()||paperCount)){auto vp=viewport(shadowSize,shadowSize);ctx->RSSetViewports(1,&vp);ctx->OMSetRenderTargets(0,nullptr,sunDepth.Get());ctx->ClearDepthStencilView(sunDepth.Get(),D3D11_CLEAR_DEPTH,1,0);drawParts(castVS.Get(),nullptr);drawPaper(true);}
@@ -819,8 +829,10 @@ struct Renderer::Impl {
   lastSceneBytes=sceneBytes;sceneBytes=0;
   // Both pools were synchronized above, including records allocated by the
   // current edit. Switch BEFORE sampling any row past the small edit bank.
-  auto* rays=terrainLocalBanks(g.world.bricks.size(),payload.prefix,g.world.shellLoss.size(),shellLoss.prefix)?terrainLocalPS.Get():terrainPS.Get();
-  ctx->RSSetState(twoSided.Get());ctx->IASetInputLayout(nullptr);ctx->VSSetShader(fullscreen.Get(),nullptr,0);ctx->PSSetShader(rays,nullptr,0);ctx->Draw(3,0);
+  const bool local=terrainLocalBanks(g.world.bricks.size(),payload.prefix,g.world.shellLoss.size(),shellLoss.prefix);
+  ctx->RSSetState(twoSided.Get());ctx->IASetInputLayout(nullptr);ctx->VSSetShader(fullscreen.Get(),nullptr,0);
+  if(nativeDraw)nativeTerrain(local,v.nativeLighting==0);
+  else {ctx->PSSetShader(local?terrainLocalPS.Get():terrainPS.Get(),nullptr,0);ctx->Draw(3,0);mark(7);}
   mark(3);
   // Start the expensive world trace while the host records the native
   // geometry, resolve and D2D instruments. Flush submits; it does not wait.
@@ -862,7 +874,7 @@ struct Renderer::Impl {
   auto& world=actors.color?actors:terrain;
   target=world.linearTarget.Get();ctx->OMSetRenderTargets(1,&target,world.particleDepth.Get());
   auto* depth=world.depth.Get();ctx->PSSetShaderResources(47,1,&depth);
-  drawEmitters(streaks,shots.size(),6,shotVS.Get(),shotPS.Get());drawEmitters(soft,translucent.size(),6*8,effectVS.Get(),softPS.Get());precipitation(g,visible,t);
+  drawEmitters(streaks,shots.size(),6,shotVS.Get(),shotPS.Get());drawEmitters(soft,translucent.size(),6*8,effectVS.Get(),softPS.Get());precipitation(g,visible,t,v.precipitation);
   depth=nullptr;ctx->PSSetShaderResources(47,1,&depth);
   mark(5);
   // Resolve only the world. D2D text, hit regions and captures share the
@@ -870,10 +882,12 @@ struct Renderer::Impl {
   ctx->OMSetBlendState(nullptr,nullptr,~0u);ctx->OMSetDepthStencilState(noDepth.Get(),0);ctx->RSSetState(twoSided.Get());
   ctx->IASetInputLayout(nullptr);ctx->VSSetShader(fullscreen.Get(),nullptr,0);
   SRV* sources[]={terrain.color.Get(),terrain.depth.Get(),static_cast<SRV*>(nullptr)};ctx->PSSetSamplers(1,1,&filter);
-  if(actors.color){
+  if(actors.color && v.contactShadows){
    vp=viewport(sceneWidth,sceneHeight);ctx->RSSetViewports(1,&vp);target=contactTarget.Get();ctx->OMSetRenderTargets(1,&target,nullptr);
    sources[1]=actors.depth.Get();ctx->PSSetShaderResources(0,2,sources);ctx->PSSetShader(contactPS.Get(),nullptr,0);ctx->Draw(3,0);
    sources[0]=actors.color.Get();sources[2]=contactMask.Get();
+  }else if(actors.color){
+   sources[0]=actors.color.Get();sources[1]=actors.depth.Get();
   }
   vp=viewport(width,height);ctx->RSSetViewports(1,&vp);target=backRTV.Get();ctx->OMSetRenderTargets(1,&target,nullptr);
   ctx->PSSetShaderResources(0,3,sources);ctx->PSSetShader(actors.color?compositePS.Get():resolvePS.Get(),nullptr,0);ctx->Draw(3,0);
@@ -932,4 +946,5 @@ int Renderer::maxSampling()const{return p->warpDevice?0:2;}
 std::pair<int,int> Renderer::worldExtent()const{return {p->samples[0].color?p->sceneWidth/2:p->sceneWidth,p->sceneHeight};}
 void Renderer::startProfile(){p->startProfile();}
 std::array<double,5> Renderer::endProfile(){return p->endProfile();}
+std::array<double,2> Renderer::nativeStages()const{return p->nativeTimes;}
 }

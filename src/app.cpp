@@ -4,6 +4,7 @@
 #include <windowsx.h>
 #include <cwchar>
 #include <exception>
+#include <fstream>
 #include <stdexcept>
 #include <thread>
 
@@ -128,6 +129,8 @@ bool App::open(HINSTANCE instance, int w, int h, int show, std::string& error, b
         ShowWindow(hwnd, show);
         UpdateWindow(hwnd);
     }
+    if (!graphicsFile.empty())
+        loadGraphics();
     prepareField();
     if (quitting)
         return true; // The window closed during preparation; run() will exit normally.
@@ -148,7 +151,8 @@ bool App::open(HINSTANCE instance, int w, int h, int show, std::string& error, b
     pendingW = pendingH = 0;
     if (!renderer.init(fieldWindow, v.width, v.height, error))
         return false;
-    if (!renderer.maxSampling()) v.sampling=0;
+    v.nativeOnly = !renderer.maxSampling();
+    if (v.nativeOnly) v.sampling = 0;
     if (outputSound) {
         soundReady = audio.init(assets.wstring(), soundIssue);
         if (soundReady)
@@ -199,7 +203,7 @@ void App::pan(float right, float up) {
 }
 void App::toggleFullscreen() {
     MONITORINFO monitor{sizeof(MONITORINFO)};
-    if (!fullscreen) {
+    if (!v.fullscreen) {
         if (!GetMonitorInfoW(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&monitor) ||
             !GetWindowPlacement(hwnd,&windowedPlacement)) return;
         windowedStyle=GetWindowLongPtrW(hwnd,GWL_STYLE);
@@ -211,15 +215,84 @@ void App::toggleFullscreen() {
         SetWindowPlacement(hwnd,&windowedPlacement);
         SetWindowPos(hwnd,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);
     }
-    fullscreen=!fullscreen;
+    v.fullscreen=!v.fullscreen;
     hudReady=false;
 }
-void App::cycleSampling() {
-    if (!renderer.maxSampling()) { notify("Native world sampling / software adapter"); return; }
-    constexpr int modes[]={-2,-1,-3,0,1,2};
-    auto it=std::find(std::begin(modes),std::end(modes),v.sampling);
-    v.sampling=it>=std::end(modes)-1?modes[0]:*(it+1);
-    notify(std::string("World sampling: ")+samplingLabel(v.sampling));
+void App::applyGraphics(GraphicsSettings settings) {
+    if (settings.fullscreen != v.fullscreen)
+        toggleFullscreen();
+    settings.fullscreen = v.fullscreen;
+    static_cast<GraphicsSettings&>(v) = settings;
+}
+void App::loadGraphics() {
+    std::ifstream file(graphicsFile);
+    if (!file) return;
+    int version;
+    GraphicsSettings s;
+    auto tier = [](int value) { return value >= 0 && value <= 2; };
+    if (!(file >> version >> s.sampling >> s.nativeLighting >> s.vegetation >> s.precipitation
+               >> s.shadows >> s.contactShadows >> s.verticalSync >> s.fullscreen >> s.showFps >> s.frameLimit)
+        || version != 1 || s.sampling < -3 || s.sampling > 2 || !tier(s.nativeLighting)
+        || !tier(s.vegetation) || !tier(s.precipitation)
+        || std::find(FrameLimits.begin(), FrameLimits.end(), s.frameLimit) == FrameLimits.end()) {
+        notify("Graphics file unreadable. Using default settings.");
+        return;
+    }
+    applyGraphics(s);
+}
+bool App::saveGraphics() const {
+    // Replace only after a complete write. Two game windows must not share a staging file.
+    auto temporary = graphicsFile;
+    temporary += L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
+    std::ofstream file(temporary);
+    if (!file) return false;
+    file << "1\n" << v.sampling << ' ' << v.nativeLighting << ' ' << v.vegetation << ' ' << v.precipitation
+         << '\n' << v.shadows << ' ' << v.contactShadows << ' ' << v.verticalSync << ' ' << v.fullscreen
+         << ' ' << v.showFps << ' ' << v.frameLimit << '\n';
+    file.close();
+    if (file && MoveFileExW(temporary.c_str(), graphicsFile.c_str(), MOVEFILE_REPLACE_EXISTING))
+        return true;
+    DeleteFileW(temporary.c_str());
+    return false;
+}
+bool App::changeGraphics(Intent i) {
+    switch (i.cmd) {
+    case UiCmd::GraphicsDefaults: applyGraphics(PlayerGraphics); break;
+    case UiCmd::PixelMode: v.sampling = i.value; break;
+    case UiCmd::NativeLighting:
+        if (v.sampling != 0) return true;
+        v.nativeLighting = i.value;
+        break;
+    case UiCmd::Vegetation: v.vegetation = i.value; break;
+    case UiCmd::Precipitation: v.precipitation = i.value; break;
+    case UiCmd::Shadows: v.shadows = !v.shadows; break;
+    case UiCmd::ContactShadows: v.contactShadows = !v.contactShadows; break;
+    case UiCmd::ShowFps: v.showFps = !v.showFps; break;
+    case UiCmd::FrameLimit: v.frameLimit = i.value; break;
+    case UiCmd::Fullscreen: toggleFullscreen(); break;
+    case UiCmd::SyncDisplay:
+        v.verticalSync = !v.verticalSync;
+        if (!v.graphics)
+            notify(v.verticalSync ? "Sync to display refresh" : v.frameLimit ? "VSync off / frame limit active" : "Unlocked frame submission");
+        break;
+    case UiCmd::Sampling: {
+        if (v.nativeOnly) {
+            if (!v.graphics) notify("Native world sampling / software adapter");
+            return true;
+        }
+        constexpr int modes[] = {-2,-1,-3,0,1,2};
+        auto it = std::find(std::begin(modes), std::end(modes), v.sampling);
+        v.sampling = it >= std::end(modes)-1 ? modes[0] : *(it+1);
+        if (!v.graphics) notify(std::string("World sampling: ") + samplingLabel(v.sampling));
+        break;
+    }
+    default: return false;
+    }
+    // Never store a mode before its allocations, resize and first Present
+    // have succeeded. A failed mode should not trap the next launch.
+    graphicsPending = !graphicsFile.empty();
+    measuringPlay = false;
+    return true;
 }
 void App::notify(std::string text) {
     v.toast = std::move(text);
@@ -401,7 +474,7 @@ Hit pickField(const Game& game, Ray ray) {
 }
 void App::pickPoint() {
     v.pointValid = false;
-    if (v.screen != Screen::Battle || v.help || v.cursor.x < 0 || v.cursor.y < 0 ||
+    if (!v.playing() || v.cursor.x < 0 || v.cursor.y < 0 ||
         v.cursor.x >= v.width || v.cursor.y >= v.height ||
         (hudReady && ui.hit(v.cursor.x, v.cursor.y).cmd != UiCmd::None))
         return;
@@ -536,6 +609,8 @@ void App::upgrade(Upgrade u) {
     notify(game.issue(0, o).message);
 }
 void App::command(Intent i) {
+    if (changeGraphics(i)) return;
+    if (v.graphics && i.cmd != UiCmd::Graphics) return;
     const Screen oldScreen = v.screen;
     const bool oldHelp = v.help;
     switch (i.cmd) {
@@ -589,8 +664,10 @@ void App::command(Intent i) {
         } else if (!soundIssue.empty())
             notify(soundIssue);
         break;
-    case UiCmd::Shadows:
-        v.shadows = !v.shadows;
+    case UiCmd::Graphics:
+        releaseDrag();
+        v.pointValid = false;
+        v.graphics = !v.graphics;
         break;
     case UiCmd::Help:
         v.help = !v.help;
@@ -637,10 +714,6 @@ void App::command(Intent i) {
         hudReady=false;
         break;
     }
-    case UiCmd::Fullscreen:toggleFullscreen();break;
-    case UiCmd::Sampling:cycleSampling();break;
-    case UiCmd::SyncDisplay:
-        v.verticalSync=!v.verticalSync;notify(v.verticalSync?"Sync to display refresh":"Unlocked frame submission");break;
     case UiCmd::Train:
         train(Kind(i.value));
         break;
@@ -675,7 +748,7 @@ void App::command(Intent i) {
     default:
         break;
     }
-    if (oldScreen != v.screen || oldHelp != v.help) {
+    if (oldScreen != v.screen || oldHelp != v.help || i.cmd == UiCmd::Graphics) {
         std::fill(std::begin(key), std::end(key), false);
         hudReady = false;
     }
@@ -741,10 +814,15 @@ void App::keydown(unsigned k, bool repeat) {
     // canceled follow. Only a fresh physical press can start a gesture.
     if (k > 255 || repeat)
         return;
-    key[k] = v.screen == Screen::Battle && !v.help;
-    if(k==VK_F11){toggleFullscreen();return;}
-    if(k==VK_F4){cycleSampling();return;}
+    key[k] = v.playing();
+    if(k==VK_F11){command({UiCmd::Fullscreen});return;}
+    if(k==VK_F4){command({UiCmd::Sampling});return;}
     if(k==VK_F6){command({UiCmd::SyncDisplay});return;}
+    if ((k == VK_F5 && !v.help && v.screen != Screen::Result) || (k == VK_ESCAPE && v.graphics)) {
+        command({UiCmd::Graphics});
+        return;
+    }
+    if (v.graphics) return;
     if (k == VK_F1) {
         command({UiCmd::Help});
         return;
@@ -956,7 +1034,7 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         return 0;
     }
     case WM_MOUSEWHEEL: {
-        if (v.screen != Screen::Battle || v.help)
+        if (!v.playing() || !hudReady)
             return 0;
         POINT c{GET_X_LPARAM(b), GET_Y_LPARAM(b)};
         ScreenToClient(hwnd, &c);
@@ -985,7 +1063,7 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
     case WM_MBUTTONDOWN:
     case WM_MBUTTONDBLCLK:
         mouse();
-        if (v.screen == Screen::Battle && !v.help && !chartDrag && !leftDown) {
+        if (v.playing() && hudReady && !chartDrag && !leftDown) {
             middleDown = true;
             orbitDrag = (a & MK_CONTROL) != 0 || key[VK_CONTROL];
             lastPan = v.cursor;
@@ -998,9 +1076,11 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         return 0;
     case WM_LBUTTONDOWN: {
         mouse();
+        graphicsClick = v.graphics;
         if (!hudReady || middleDown)
             return 0;
         Intent intent = ui.hit(v.cursor.x, v.cursor.y);
+        if (intent.cmd == UiCmd::Graphics) graphicsClick = true;
         if (intent.cmd != UiCmd::None) {
             if (intent.cmd == UiCmd::MapJump) {
                 chartDrag = true;
@@ -1009,7 +1089,7 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             command(intent);
             return 0;
         }
-        if (v.screen != Screen::Battle || v.help)
+        if (!v.playing())
             return 0;
         if (v.aiming != Action::None) {
             pickPoint();
@@ -1033,11 +1113,12 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
     }
     case WM_LBUTTONDBLCLK: {
         mouse();
-        if (!hudReady || middleDown)
+        // The second half of a double-click can arrive over the field after dismissal.
+        if (graphicsClick || !hudReady || middleDown)
             return 0;
         if (ui.hit(v.cursor.x, v.cursor.y).cmd != UiCmd::None || v.aiming != Action::None)
             return event(WM_LBUTTONDOWN, a, b);
-        if (v.screen != Screen::Battle || v.help)
+        if (!v.playing())
             return 0;
         auto h = pickObject(game,v,v.cursor,PickScope::Player);
         if (const Unit* u = game.unit(h.unit)) {
@@ -1104,13 +1185,13 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
     case WM_RBUTTONDOWN:
     case WM_RBUTTONDBLCLK: {
         mouse();
-        if (v.screen != Screen::Battle || v.help || chartDrag || leftDown || middleDown)
+        if (!v.playing() || !hudReady || chartDrag || leftDown || middleDown)
             return 0;
         if (v.aiming != Action::None) {
             cancel();
             return 0;
         }
-        if (!hudReady || ui.hit(v.cursor.x, v.cursor.y).cmd != UiCmd::None)
+        if (ui.hit(v.cursor.x, v.cursor.y).cmd != UiCmd::None)
             return 0;
         if (!v.selected.empty()) {
             auto t = pickObject(game,v,v.cursor,PickScope::Hostile);
@@ -1157,7 +1238,11 @@ void App::advance(float dt) {
     }
     dt = std::max(dt, 0.f);
     v.realTime += dt;
-    if (dt > 0) {
+    const bool measure = v.showFps && v.playing() && focused;
+    if (!measure || !measuringPlay) {
+        v.fps = fpsDuration = 0;
+        fpsFrames = 0;
+    } else if (dt > 0) {
         fpsDuration += dt;
         ++fpsFrames;
         if (fpsDuration >= .65f) {
@@ -1166,13 +1251,14 @@ void App::advance(float dt) {
             fpsFrames = 0;
         }
     }
+    measuringPlay = measure;
     dt = std::min(dt, .18f);
     if (v.screen == Screen::Setup) {
         game.world.stepPaperPreview(dt,game.air);
         previewTime += dt;
         v.camera.yaw = BriefingYaw + .1f * std::sin(previewTime * .075f);
     }
-    if (v.screen == Screen::Battle && !v.help) {
+    if (v.playing()) {
         if (dt > 0) {
             float speed = v.camera.span * dt * .75f;
             int horizontal = (key[VK_RIGHT] || key['D']) - (key[VK_LEFT] || (key['A'] && v.selected.empty())),
@@ -1211,7 +1297,7 @@ void App::advance(float dt) {
         for (auto& s : game.sounds)
             if (v.screen != Screen::Setup)
                 audio.play(s, v.camera);
-        audio.ambience(game, v.camera, v.screen == Screen::Battle && !v.help && focused ? dt : 0);
+        audio.ambience(game, v.camera, v.playing() && focused ? dt : 0);
     }
     game.sounds.clear();
 }
@@ -1229,7 +1315,12 @@ void App::frame(float dt,bool vsync,const fs::path& capture) {
         captureOk = renderer.capture(capture.wstring());
     if (showFieldOnPresent)
         ShowWindow(fieldWindow, SW_SHOWNA);
-    renderer.present(vsync);
+    if (renderer.present(vsync) && graphicsPending && hudReady) {
+        graphicsPending = false;
+        v.graphicsSaveFailed = !saveGraphics();
+        if (v.graphicsSaveFailed && !v.graphics)
+            notify("Cannot save graphics beside the game. Changes apply this session only.");
+    }
     if (showFieldOnPresent) {
         showFieldOnPresent = false;
         SetWindowTextW(hwnd, WindowTitle);
@@ -1256,7 +1347,25 @@ int App::run() {
             continue;
         }
         auto now = Clock::now();
-        frame(std::chrono::duration<float>(now-prev).count(),v.verticalSync||v.screen!=Screen::Battle||v.help||!focused);
+        const bool active = v.playing() && focused;
+        frame(std::chrono::duration<float>(now-prev).count(), v.verticalSync || !active);
+        if (active && v.frameLimit) {
+            // Present (including VSync) spends part of the budget. Wait only the balance,
+            // without changing timer resolution system-wide or spinning on the game thread.
+            using Tick = std::chrono::duration<LONGLONG, std::ratio<1, 10000000>>;
+            const auto end = now + Tick(10000000 / v.frameLimit);
+            static const std::unique_ptr<void, decltype(&CloseHandle)> timer(
+                CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                       TIMER_MODIFY_STATE | SYNCHRONIZE), CloseHandle);
+            LARGE_INTEGER due{};
+            due.QuadPart = std::chrono::duration_cast<Tick>(Clock::now() - end).count();
+            if (due.QuadPart < 0) {
+                if (timer && SetWaitableTimer(timer.get(), &due, 0, nullptr, nullptr, FALSE))
+                    WaitForSingleObject(timer.get(), INFINITE);
+                else
+                    std::this_thread::sleep_until(end);
+            }
+        }
         prev = now;
     }
     return 0;

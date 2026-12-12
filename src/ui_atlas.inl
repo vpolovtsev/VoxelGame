@@ -2,7 +2,7 @@
 void displayControls(float x,float y,float w,const View& v){
  const bool stack=w<300;const float bw=stack?w:(w-6)*.5f;
  button({x,y,bw,29},Glyph::Shade,print("%s   F4",samplingLabel(v.sampling)),UiCmd::Sampling,0,"Change world sampling; the HUD stays at display resolution");
- button({stack?x:x+bw+6,stack?y+34:y,bw,29},Glyph::Clock,v.verticalSync?"VSync on   F6":"Unlocked   F6",UiCmd::SyncDisplay,0,"Switch between display-synchronized and unlocked play");
+ button({stack?x:x+bw+6,stack?y+34:y,bw,29},Glyph::Clock,v.verticalSync?"VSync on   F6":v.frameLimit?"VSync off   F6":"Unlocked   F6",UiCmd::SyncDisplay,0,"Toggle display sync. Set a separate frame limit in Graphics options.");
  button({x,y+(stack?68.f:34.f),w,29},Glyph::Frame,"Toggle fullscreen   F11",UiCmd::Fullscreen,0,"Switch between borderless fullscreen and your previous window");
 }
 void exitKey(float right,float y){
@@ -19,6 +19,7 @@ void setup(const Game& g,const View& v){
  brackets(view,19,shadow,4,.5f);brackets(view,18,paper,1.5f,.82f);
  const float tape=std::min(318.f,view.w);
  bearingTape({view.x+(view.w-tape)*.5f,y-65,tape,51},v.camera);
+ graphicsLink({rx,y-62,rw,44});
  panel({x,y,pw,ph});
  text({left,y+10,w-36,36},"Skirmish atlas",Title);glyph(Glyph::Atlas,left+w-28,y+15,25,teal);
  text({left,y+45,w,20},"Choose a field and assemble your force.",Body,secondary);
@@ -98,7 +99,7 @@ void setup(const Game& g,const View& v){
  displayControls(a,dy+35,r,v);
 }
 void pause(const Game& g,const View& v){
- const float pw=362,ph=464,x=m,y=(H-ph-76)*.5f+76,a=x+18,w=pw-36;
+ const float pw=362,ph=514,x=m,y=(H-ph-76)*.5f+76,a=x+18,w=pw-36;
  shadeEdge(620);mast(x+6,y-76,"FIELD OPERATIONS   /   PAUSED");panel({x,y,pw,ph},amber);
  text({a,y+11,w-35,40},"Field on hold",Title);glyph(Glyph::Pause,a+w-26,y+18,24,amber);
  text({a,y+52,w-84,20},g.map.title,Body,secondary);text({a+w-80,y+52,80,20},clockText(g.time),Bold,amber,2);
@@ -107,12 +108,13 @@ void pause(const Game& g,const View& v){
  for(int i=0;i<int(BattlePaces.size());++i)chip({a+i*step,y+114,step-3,29},BattlePaces[i].label,UiCmd::Speed,i,v.pace==i);
  text({a,y+153,w,16},"WEATHER",Code,secondary);climates(a,y+173,w,g.config.climate);
  options(a,y+212,w,v);displayControls(a,y+268,w,v);
- button({a,y+344,w,41},Glyph::Play,"Resume field",UiCmd::Resume,0,"P or Esc to resume",true);
- text({a+w-110,y+344,96,41},"P  /  ESC",Code,deep,2);
+ graphicsLink({a,y+342,w,41});
+ button({a,y+394,w,41},Glyph::Play,"Resume field",UiCmd::Resume,0,"P or Esc to resume",true);
+ text({a+w-110,y+394,96,41},"P  /  ESC",Code,deep,2);
  const float bw=(w-6)/2;
- button({a,y+393,bw,30},Glyph::Help,"Field manual",UiCmd::Help);
- button({a+bw+6,y+393,bw,30},Glyph::Atlas,"Skirmish setup",UiCmd::Setup,0,"Leave this operation and return to setup");
- exitKey(a+w,y+429);
+ button({a,y+443,bw,30},Glyph::Help,"Field manual",UiCmd::Help);
+ button({a+bw+6,y+443,bw,30},Glyph::Atlas,"Skirmish setup",UiCmd::Setup,0,"Leave this operation and return to setup");
+ exitKey(a+w,y+479);
 }
 void result(const Game& g,const View&){
  const bool won=g.status==Status::Victory;const Color c=won?teal:amber;
@@ -165,7 +167,7 @@ void manual(const View& v){
  entry(b,8,"F2","Switch sound bank");entry(b,9,"ENTER","Deploy from the skirmish atlas");
  line(a,y+396,a+w,y+396,rule);
  text({a,y+402,w,19},"CAMERA   /   Ctrl + middle drag: orbit and tilt     PgUp / PgDn: tilt     F3: hide HUD",Code,secondary);
- text({a,y+423,w,19},"DISPLAY  /   F4: world sampling   F6: VSync   F11: fullscreen   L: spaceport",Code,secondary);
+ text({a,y+423,w,19},"DISPLAY  /   F4: sampling   F5: graphics   F6: VSync   F11: fullscreen   L: spaceport",Code,secondary);
  line(a,y+449,a+w,y+449,rule);section(a,y+457,Glyph::Atlas,"FIELDCRAFT");
  text({a,y+478,w,20},"Keep ground units, bunkers or trenches inside a site's perimeter to hold it and earn credits.",Body);
  text({a,y+499,w,20},"T: dig a trench. B: build a bunker. Place near a base, outpost or linked squad.",Body);

@@ -36,7 +36,7 @@ Box inset(Box r,float a){return {r.x+a,r.y+a,r.w-a*2,r.h-a*2};}
 template<class... T> std::string print(const char* pattern,T... args){char b[256];int n=std::snprintf(b,sizeof b,pattern,args...);return n<0?std::string():std::string(b,std::min<size_t>(size_t(n),sizeof(b)-1));}
 std::string clockText(float time){int t=std::max(0,int(time));return t>=3600?print("%d:%02d:%02d",t/3600,t/60%60,t%60):print("%02d:%02d",t/60,t%60);}
 enum Face {Micro,Code,Small,Body,Bold,Lead,Title,Display,Notice,FaceCount};
-enum class Glyph {Atlas,Frame,Pointer,Orbit,Engineer,Dice,Next,Help,Exit,Pause,Play,Sound,Shade,Clock,Rifle,Anti,Tank,Arty,Eye,Wing,FPV,Plane,Rotor,Radio,HQ,Tent,Motor,Hangar,Bunker,Trench,Mine,Wire,Trap,Stop,Attack,Ground,Fit,Link,Rally};
+enum class Glyph {Atlas,Frame,Pointer,Orbit,Engineer,Dice,Next,Help,Exit,Pause,Play,Sound,Shade,Clock,Rifle,Anti,Tank,Arty,Eye,Wing,FPV,Plane,Rotor,Radio,HQ,Tent,Motor,Hangar,Bunker,Trench,Mine,Wire,Trap,Stop,Attack,Ground,Fit,Link,Rally,Sliders,Reset};
 Glyph symbol(Kind k){static constexpr Glyph a[]={Glyph::Rifle,Glyph::Anti,Glyph::Tank,Glyph::Arty,Glyph::Eye,Glyph::Wing,Glyph::FPV,Glyph::Plane,Glyph::Rotor,Glyph::Radio};return a[int(k)];}
 Glyph symbol(Build k){static constexpr Glyph a[]={Glyph::HQ,Glyph::Tent,Glyph::Motor,Glyph::Hangar,Glyph::Bunker,Glyph::Trench,Glyph::Mine,Glyph::Wire,Glyph::Trap};return a[int(k)];}
 const char* role(Kind k){static constexpr const char* a[]={"Rifle squad","Anti-armor squad","Armor","Artillery","Recon drone","Loiter drone","FPV drone","Fixed wing","Helicopter","Signal jammer"};return a[int(k)];}
@@ -149,6 +149,8 @@ struct Ui::Impl {
    case Glyph::Shade:box(2,2,12,12);l(3,12,12,3);l(6,13,13,6);l(10,13,13,10);break;
    case Glyph::Rally:l(3,2,3,15);path({{3,3},{13,3},{11,6},{13,9},{3,9}});break;
    case Glyph::Clock:ring(8,8,6);path({{8,4},{8,8},{11,10}});break;
+   case Glyph::Sliders:for(int j=0;j<3;++j){float h=3+j*5.f,p=j==1?11.f:5.f;l(1,h,p-2,h);l(p+2,h,15,h);ring(p,h,1.8f);}break;
+   case Glyph::Reset:path({{2,6},{4,3},{7,2},{10,2},{13,4},{14,7},{14,10},{12,13},{9,14},{6,14},{3,12}});path({{2,1},{2,6},{7,6}});break;
    case Glyph::Rifle:case Glyph::Anti:path({{2,8},{8,3},{14,8}});path({{2,12},{8,7},{14,12}});if(g==Glyph::Anti)l(8,10,8,15);break;
    case Glyph::Tank:case Glyph::Arty:box(1.5f,9,12,4);box(4,6,5,3);if(g==Glyph::Arty)l(8,6,14,1);else l(9,7,15,7);break;
    case Glyph::Eye:path({{1,8},{5,4},{11,4},{15,8},{11,12},{5,12},{1,8}});ring(8,8,2);break;
@@ -225,11 +227,11 @@ struct Ui::Impl {
   else if(enabled)fill({b.x,b.y,b.w,1},edge,.42f);
   if(on)fill({b.x,b.y+b.h-3,b.w,3},teal);
  }
- void chip(Box b,S title,UiCmd cmd,int val,bool on,S hint={}){
-  key(b,on);
+ void chip(Box b,S title,UiCmd cmd,int val,bool on,S hint={},bool enabled=true){
+  key(b,on,enabled);
   const Face face=cmd==UiCmd::Side||cmd==UiCmd::Speed||cmd==UiCmd::Help?Code:Small;
-  text({b.x+1,b.y-(on?1.f:0.f),b.w-2,b.h},title,face,on?teal:paper,1);
-  area(b,cmd,val,hint);
+  text({b.x+1,b.y-(on?1.f:0.f),b.w-2,b.h},title,face,!enabled?secondary:on?teal:paper,1);
+  area(b,enabled?cmd:UiCmd::Consume,val,hint);
  }
  void button(Box b,Glyph g,S title,UiCmd cmd,int val=0,S hint={},bool primary=false){
   if(primary){
@@ -270,6 +272,7 @@ struct Ui::Impl {
   fill(r,deep);outline(inset(r,.5f),teal);
   text({r.x+12,r.y,r.w-24,r.h},a->hint,Notice,paper,1);
  }
+#include "ui_graphics.inl"
 #include "ui_atlas.inl"
 #include "ui_battle.inl"
 #include "ui_chart.inl"
@@ -283,12 +286,13 @@ struct Ui::Impl {
   used=0;if(rt!=target){releaseTarget();rt=target;}
   if(!rt||v.width<1||v.height<1)return;
   lost=false;
-  if(v.screen==Screen::Battle&&v.cleanView&&!v.help){lastHover={};return;}
+  if(v.playing()&&v.cleanView){lastHover={};return;}
   ++frame;rt->BeginDraw();float dx,dy;rt->GetDpi(&dx,&dy);D2D1_MATRIX_3X2_F old;rt->GetTransform(&old);auto aa=rt->GetTextAntialiasMode();
   rt->SetDpi(96,96);scale=std::min({v.width/880.f,v.height/620.f,std::max(.86f,std::min(v.width/1280.f,v.height/800.f))*1.055f});
   W=v.width/scale;H=v.height/scale;cx=v.cursor.x/scale;cy=v.cursor.y/scale;rt->SetTransform(D2D1::Matrix3x2F::Scale(scale,scale));rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
   if(pigment||SUCCEEDED(targetResult(rt->CreateSolidColorBrush(D2D1::ColorF(0.f,0.f,0.f),pigment.GetAddressOf())))){
-   if(v.help)manual(v);
+   if(v.graphics)graphics(v);
+   else if(v.help)manual(v);
    else{
     if(v.screen==Screen::Setup)setup(g,v);else if(v.screen==Screen::Battle)battle(g,v);else if(v.screen==Screen::Pause)pause(g,v);else result(g,v);
     if(v.screen!=Screen::Battle&&v.toastUntil>v.realTime&&!v.toast.empty()){

@@ -18,6 +18,7 @@ Native checks and shaders compile concurrently on a normal build. A full terrain
 
 ![Fieldglass game window: the command house is selected in Alderbrook Parish, with the field chart and construction orders visible.](preview/headquarters.png)
 
+- **Native play:** [4K battle](preview/native-4k.jpg) and [graphics options](preview/graphics.jpg). Press **F5** in the briefing, in play or while paused.
 - **Command display:** [Briefing, battle and compact HUD](preview/field-display.jpg). The heading tape follows the camera, not a selected vehicle. The field chart stays north-up while its view marker turns.
 - **Architecture and characters:** [Before and after](preview/atelier.jpg) compares the same streets, construction site and moving squad. [Inspect the roster](preview/roster-detail.jpg) for close views of the four uniforms and vehicle finishes. The vehicles are game interpretations; some share a donor body rather than matching a specific real-world variant.
 - **Terrain:** [Matched field and verge views](preview/terrain-pairs.jpg) show the transition from grass to worked earth, graded tracks and stone. The [photographic palette](references/field-realism/terrain-plates.jpg) shows the seven wide-area scans behind the fine grass, gravel, asphalt and field surfaces. [Sources and licenses](assets/materials/CREDITS.txt).
@@ -42,7 +43,8 @@ Scroll all the way out for a centered overview of the playable field. It stays f
 | R during placement | Rotate the blueprint; Shift + place repeats construction |
 | Arrow keys / middle drag; Q / E; Ctrl + middle drag; wheel | Pan; rotate; orbit and tilt around the camera target; zoom |
 | Page Up / Page Down; F3 | Tilt between aerial and low oblique views; hide/show the battle HUD |
-| F4; F6; F11 | Cycle world sampling; toggle VSync; toggle borderless fullscreen. Performance, Balanced and Quality reconstruct terrain and draw units and HUD at display resolution. Native, 1.5× and 2× are also available. |
+| F5 | Open or close Graphics. Opening it during play holds the match. |
+| F4; F6; F11 | Cycle world sampling; toggle VSync; toggle borderless fullscreen. |
 | T / B, then click | Dig a trench / construct a bunker. Either can hold a sector after construction. |
 | L | Center on the spaceport and open its operations desk. |
 | Ctrl + 1–9 / 1–9 | Store / recall a control group |
@@ -88,6 +90,16 @@ The five battlefield regions are original layouts, not replicas. Run `build\bin\
 
 Contains data from Asiaq, Greenland Survey — Byortofotos, obtained 2026-12-10. © Asiaq. The cropped Qeqertarsuaq orthophoto is a comparison reference only, not game terrain. See the [aerial imagery credits and terms](references/aerial/CREDITS.txt).
 
+## Graphics
+
+**Native** draws the world, units, effects and controls at the client’s actual pixel dimensions. Each frame traces every terrain pixel, including while panning. There is no lower-resolution field, checkerboard, history fill or automatic resolution change. Use **F11** for your monitor’s full resolution.
+
+Start with **Native** and **High**. For a slower GPU, try **Fast** without changing resolution. It takes fewer material samples, simplifies reflections and lights exposed cuts at physical voxel depth. Direct shadows remain available. **Cinematic** uses the full optical tracer for indirect light, reflections and fine shadow intersections. The cheaper options approximate those effects; they are not visually identical.
+
+The grass and precipitation levels change visible density, not terrain, weather or movement. Contact shading darkens close overlaps independently of the long sun shadows. Use the frame limit or VSync to pace play. Graphics preferences are local to this installation in `build\bin\Fieldglass.graphics`.
+
+**Other sampling choices are optional.** Performance, Balanced and Quality reconstruct the terrain. Units and the HUD stay at display resolution. The 1.5× and 2× settings supersample the world instead. Leave sampling on Native for one-to-one rendering.
+
 ## Local checks
 
 Run the commands below from the project root after building. The raw `captures\` trees and local HTML galleries are not part of a clone. To get new stills at both street and command distance, run `build\bin\FieldglassCheck.exe field-photos captures\current`. To record the two current movement sequences, run `python -B tools\review_habitat.py films captures\current --clip fieldwalk --clip field-photos`. The optional Python review tools use Python 3.11+ and Pillow 10.1+; put FFmpeg on `PATH` for video. None are needed to build or play.
@@ -96,7 +108,9 @@ The film recorder can capture independent scenes at the same time, with a separa
 
 New captures show **this build**. The split-screen and historical galleries also require archived frames or films from the earlier builds; running a check twice today does not reproduce those baselines. For example, `python -B tools\field_photos.py` assembles the field photography gallery from `captures\field-realism\before` and `after` plus the older matched views in `captures\relief`.
 
-The latest visual review opens at `captures\overwatch\index.html` on the developer checkout. Record `journey`, `art`, `siteworks`, `street-study`, `specular-study`, the 4K measurement and all five films under `captures\overwatch\after`. Use the previous build’s corresponding captures as the baseline: `python -B tools\printworks.py --output captures\overwatch --baseline captures\atelier\after --baseline-film captures\atelier\after`. The heading, terrain and motion comparisons use recordings from different builds, not a simulated filter on a single image.
+Open `captures\native-flight\index.html` for the local comparison. Capture `journey`, `art`, `siteworks`, `street-study`, `specular-study`, the native desktop controls, the 4K and smaller measurements and the five films under `captures\native-flight\after`. For inspection cameras, `FIELDGLASS_ART_LIGHTING=high` selects native High instead of the photographic profile. Use the previous build’s `4k-native` recording in `captures\native-flight\before`, and the previous street and motion shoots with `python -B tools\printworks.py --output captures\native-flight --baseline captures\overwatch\after --baseline-film captures\overwatch\after`.
+
+For player-resolution timings, set `FIELDGLASS_PERF_CASE` to `4k-realtime`, `4k-fast`, `1440p-realtime` or `1080p-realtime`, then run `build\bin\FieldglassCheck.exe displayperf captures\current`. `4k-native` retains the full-trace comparison. Keep the benchmark window exposed and focused. The serial timings wait for completion per frame; the continuous rate overlaps work and drains the last frame. Neither measures monitor scanout.
 
 For the architecture and character comparison, record `art`, `siteworks`, `street-study` and `field-photos` on both builds under `captures\atelier\before` and `captures\atelier\after`. Include the previous gait film in `before` and the street study's films, `specular-study` and 4K readings in `after`. Run `python -B tools\printworks.py --output captures\atelier --baseline-film captures\atelier\before`. Open `captures\atelier\index.html` for full-resolution views. The close roster views are staged in the renderer, not pictures of a match.
 

@@ -25,18 +25,10 @@ float4 modelPS(ModelPixel input):SV_Target {
     bool evaluated;
     float3 radiance=lightSurface(coat.base,coat.metalness,coat.f0,coat.rough,coat.ao,N,N0,input.world+N0*.004,direct,
                                 local.openSky,local.bounced,lamps,glossy?1:0,lightCenter.w,surveyed,false,0u,evaluated);
-    // The front of a face and a fold of woven cloth do not roll off like
-    // painted steel. Keep these diffuse lobes under the same sun occlusion.
+    // No extra transport for the textile and skin response.
     [branch] if(coat.skin+coat.fibre>0){
-        float facing=saturate(dot(N,cameraBack.xyz));
-        float edge=1-facing;edge*=edge;
-        float3 illumination=local.openSky*max(0,diffuseSky(N))+local.bounced+
-                            direct*keyIrradiance()*NoL;
-        float3 nap=lerp(coat.base,sqrt(coat.base),.38);
-        radiance+=nap*illumination*(edge*coat.fibre*coat.ao*.28);
-        float wrap=saturate(.47-.47*dot(N,L));
-        radiance+=coat.base*(1-coat.metalness)*float3(.26,.078,.042)*
-                  (solarSky.rgb*local.openSky+direct*keyIrradiance()*NoL)*(coat.skin*wrap*coat.ao);
+        float3 ambient=local.openSky*max(0,diffuseSky(N))+local.bounced+lamps;
+        radiance+=modelScatter(coat,cameraBack.xyz,ambient,direct*keyIrradiance()*NoL,NoL);
     }
     return float4(displayColor(fieldRadiance(radiance,input.world)),1);
 }

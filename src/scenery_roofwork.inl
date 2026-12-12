@@ -16,6 +16,19 @@ void roofDrum(Painter& p,float x,float z,float bottom,float top,float radius,Mat
     });
     p.hull(4,{x,(bottom+top)*.5f,z},{0,(top-bottom)*.5f,0},{0,0,radius},{radius,0,0},m);
 }
+// A flat-ended rolled section on an arbitrary axis. The radial test and
+// both cap cuts are those of the same finite cylinder sent to the index.
+void barrel(Painter& p,V3 c,V3 axis,float half,float radius,Mat m,CivicInk ink=CivicInk::None) {
+    V3 n=norm(axis),u=norm(cross(n,std::abs(n.y)<.9f?V3{0,1,0}:V3{0,0,1}));
+    auto extent=[&](float a){return half*std::abs(a)+radius*std::sqrt(std::max(0.f,1-a*a));};
+    V3 r{extent(n.x),extent(n.y),extent(n.z)};
+    p.volume(c-r,c+r,[&](float x,float y,float z){
+        V3 d=V3{x,y,z}-c;
+        float t=dot(d,n);
+        return t>=-half && t<half && dot(d,d)-t*t<=radius*radius?m:Mat::Air;
+    });
+    p.hull(4,c,n*half,u*radius,cross(n,u)*radius,m,ink);
+}
 
 void potStack(Painter& p,float x,float z,float base,float crown,bool pair) {
     p.box(x-.19f,base,z-.20f,x+.19f,crown,z+.20f,Mat::Brick);
@@ -29,6 +42,19 @@ void roofCistern(Painter& p,float x,float z,float deck) {
     roofDrum(p,x,z,deck+.16f,deck+.72f,.355f,Mat::Steel);
     roofDrum(p,x,z,deck+.72f,deck+.855f,.382f,Mat::RoofSheet);
     roofDrum(p,x+.15f,z,deck+.855f,deck+.99f,.115f,Mat::Steel);
+}
+
+// Small passive roof heater. A tilted glazed collector hangs from the
+// header saddle; its lower end rests on the front rail, leaving air below.
+void roofCollector(Painter& p,float x,float z,float deck) {
+    constexpr Mat frame=Mat::Steel;
+    p.box(x-.48f,deck,z,x+.48f,deck+.46f,z+.18f,frame);
+    p.box(x-.48f,deck,z+.80f,x+.48f,deck+.16f,z+.96f,frame);
+    pitchedPanel(p,x-.43f,z+.09f,x+.43f,z+.90f,deck+.46f,0,-.40f,.146f,Mat::Glass);
+    for(float u:{x-.51f,x+.51f})
+        p.hull(ShellShape::backedBox({.625f,1,1}),{u,deck+.374f,z+.495f},
+               {.08f,0,0},{0,.095f,0},{0,-.162f,.405f},frame);
+    barrel(p,{x,deck+.61f,z+.068f},{1,0,0},.612f,.162f,frame,CivicInk::Enamel);
 }
 
 // A complete strip of a slope, with the centre sheet replaced by glass.
@@ -61,12 +87,12 @@ void eaveDrain(Painter& p,float x,float z,float y,bool across) {
     }
 }
 
-void hippedWing(Painter& p,float x,float z,float h) {
-    const Painter::RoofPlane planes[]={{h+.49f*z,0,.49f},{h+.49f*z,0,-.49f},
+void hippedWing(Painter& p,float x,float z,float h,float pitch,Mat roof) {
+    const Painter::RoofPlane planes[]={{h+pitch*z,0,pitch},{h+pitch*z,0,-pitch},
                                        {h+.67f*x,.67f,0},{h+.67f*x,-.67f,0}};
     p.columns(-x-.20f,-z-.20f,x+.20f,z+.20f,[&](int ix,int iz,float u,float v){
-        float y=h+std::min(.49f*(z-std::abs(v)),.67f*(x-std::abs(u)));
-        p.span(ix,iz,y,y+.18f,Mat::RoofSheet);
+        float y=h+std::min(pitch*(z-std::abs(v)),.67f*(x-std::abs(u)));
+        p.span(ix,iz,y,y+.18f,roof);
     });
-    p.foldedSheet(-x-.20f,-z-.20f,x+.20f,z+.20f,.18f,Mat::RoofSheet,planes);
+    p.foldedSheet(-x-.20f,-z-.20f,x+.20f,z+.20f,.18f,roof,planes);
 }

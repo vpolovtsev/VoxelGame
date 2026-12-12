@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iterator>
@@ -52,6 +53,15 @@ struct CameraRig {
         view.screen = Screen::Setup; // public all-field preview lighting/visibility, without drawing the setup UI
         view.shadows = true;
         view.sampling=renderer.maxSampling()?1:0; // keep atlas plate comparisons at their original photographic setting
+        // The optical studies intentionally select their own sampling. Let
+        // the production art cameras record the exact player profile as well.
+        char tier[16]{};
+        if(GetEnvironmentVariableA("FIELDGLASS_ART_LIGHTING",tier,sizeof(tier))){
+            if(!std::strcmp(tier,"high"))view.nativeLighting=1;
+            else if(!std::strcmp(tier,"fast"))view.nativeLighting=0;
+            else if(std::strcmp(tier,"film"))throw std::runtime_error("FIELDGLASS_ART_LIGHTING expects high, fast or film");
+            view.sampling=0;
+        }
         out << "  Production renderer: " << renderer.adapter() << "; full-field preview, shadows on, no HUD. " << dir << '\n';
     }
     void format(int width, int height) {
@@ -69,6 +79,7 @@ struct CameraRig {
         const Camera& c = view.camera;
         out << "    " << path.filename() << ' ' << view.width << 'x' << view.height << " center XYZ=(" << c.center.x << ','
             << c.center.y << ',' << c.center.z << ") yaw/elevation(rad)=" << c.yaw << '/' << c.elevation
+            << " sampling=" << view.sampling << " lighting=" << view.nativeLighting
             << " span=" << c.span << ", footprint at center height (across x along)=" << c.span * view.width / view.height
             << 'x' << c.span / std::sin(c.elevation) << " map units\n";
     }

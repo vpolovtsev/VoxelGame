@@ -10,6 +10,7 @@ SamplerState sampleField:register(s1);
 cbuffer Framing:register(b0){float4 centerSpan,viewRight,viewUp,viewBack,solarKey;}
 cbuffer History:register(b2){float4 lattice,oldCenter,oldRight,oldUp,oldBack;uint4 rejectedTiles[16];float4 changedLamp[8];}
 cbuffer Resolve:register(b1){float4 resolveSize;} // client dimensions and reciprocals
+cbuffer Graphics : register(b6) { uint highLight,contactShade; uint2 graphicsPad; }
 float3 at(float2 p,float2 inset){return fieldColor.SampleLevel(sampleField,clamp(p,inset,1-inset),0).rgb;}
 float luma(float3 rgb){return dot(rgb,float3(.22,.69,.09));}
 float depthSpan(){return fieldDepthSpan(centerSpan.w,viewBack.y);}
@@ -213,6 +214,7 @@ float3 intensify(float3 color,float2 uv,float2 pixel){
     return color;
 }
 float4 compositePS(float4 pixel:SV_Position):SV_Target {
+    if(!contactShade)return float4(intensify(fieldColor.Load(int3(int2(pixel.xy),0)).rgb,pixel.xy*resolveSize.zw,pixel.xy),1);
     uint w,h;contactMask.GetDimensions(w,h);float2 uv=pixel.xy*resolveSize.zw;
     float z=sceneDepth.Load(int3(int2(pixel.xy),0));
     float2 q=uv*float2(w,h),quad=(floor(q-.5)+1)/float2(w,h);
@@ -257,6 +259,6 @@ float4 resolvePS(float4 pixel:SV_Position):SV_Target {
             result=lerp(c,.5*(at(uv-axis,inset)+at(uv+axis,inset)),.67*diag*edge);
         }
     }
-    result=saturate(result*contactLight(int2(uv*float2(w,h)),int2(w,h)));
+    [branch] if(contactShade)result=saturate(result*contactLight(int2(uv*float2(w,h)),int2(w,h)));
     return float4(intensify(result,uv,pixel.xy),1); // hardware sRGB encode
 }

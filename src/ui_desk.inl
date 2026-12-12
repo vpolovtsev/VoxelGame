@@ -149,6 +149,13 @@ void messages(const View& v){
 }
 void battle(const Game& g,const View& v){
  const auto s=field(g,v);marker(g,v);drag(v);topRail(g,v);
+ if(v.showFps){
+  Box rate{m,m+portOffset+36,portKeys,26};
+  fill(rate,deep,.94f);fill({m,rate.y,3,rate.h},teal);
+  text({m+11,rate.y,94,rate.h},v.fps>0?print("%.0f FPS",v.fps):"Measuring",Bold);
+  if(v.fps>0)text({m+106,rate.y,portKeys-116,rate.h},print("%.2f ms",1000.f/v.fps),Code,teal,2);
+  area(rate,UiCmd::Consume,0,"Average frame rate and time per frame  /  F5 graphics");
+ }
  const float bottom=H-m,mw=std::clamp(W*.15f,172.f,186.f),ew=std::clamp(W*.235f,260.f,282.f);
  const float cw=std::min(445.f,W-2*m-mw-ew-18),x=W-m-cw;
  chart(g,v,{m,bottom-mw-36,mw,mw+36});

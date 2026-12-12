@@ -22,7 +22,9 @@ float4 mirrorPS(ModelPixel p):SV_Target {
     // A grazing rough coat is not a perfect mirror. Use the donor's mapped
     // normal, finish and cavity mask without launching secondary scene rays.
     float3 f=coat.f0+(max(1-coat.rough,coat.f0)-coat.f0)*pow(1-saturate(dot(n,v)),5);
-    float3 diffuse=(1-coat.metalness)*coat.base*(1-f)*(max(0,diffuseSky(n))*coat.ao+keyIrradiance()*noL*visibility);
+    float3 ambient=max(0,diffuseSky(n)),direct=keyIrradiance()*noL*visibility;
+    float3 diffuse=(1-coat.metalness)*coat.base*(1-f)*(ambient*coat.ao+direct);
+    [branch] if(coat.skin+coat.fibre>0)diffuse+=modelScatter(coat,v,ambient,direct,noL);
     float3 sky=solarEnvironment(reflect(-v,n),coat.rough)*f*lerp(.60,1,coat.ao);
     return float4(diffuse+sky,dot(p.world-centerSpan.xyz,mirrorForward()));
 }

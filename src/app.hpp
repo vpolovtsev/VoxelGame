@@ -14,6 +14,7 @@ float overviewSpan(const View&, int fieldEdge);
 class App {
   public:
     App() = default;
+    explicit App(std::filesystem::path preferences) : graphicsFile(std::move(preferences)) {}
     ~App();
     App(const App&) = delete;
     App& operator=(const App&) = delete;
@@ -42,10 +43,10 @@ class App {
     Ui ui;
     Audio audio;
     Game game;
-    View v;
+    View v{PlayerGraphics};
     bool ready = false, quitting = false, soundReady = false, captureOk = false,
          focused = false, leftDown = false, middleDown = false, hudReady = false;
-    bool orbitDrag = false, chartDrag = false, fullscreen = false;
+    bool orbitDrag = false, chartDrag = false, graphicsClick = false;
     LONG_PTR windowedStyle = 0;
     WINDOWPLACEMENT windowedPlacement{sizeof(WINDOWPLACEMENT)};
     float zoomLimit = 0;
@@ -56,8 +57,9 @@ class App {
     std::array<Id, 9> groupBuildings{};
     float fpsDuration = 0, previewTime = 0;
     unsigned fpsFrames = 0;
+    bool graphicsPending = false, measuringPlay = false;
     std::string soundIssue;
-    std::filesystem::path assets;
+    std::filesystem::path assets, graphicsFile;
     int pendingW = 0, pendingH = 0;
     static LRESULT CALLBACK procedure(HWND, UINT, WPARAM, LPARAM);
     LRESULT event(UINT, WPARAM, LPARAM);
@@ -73,7 +75,10 @@ class App {
     void refitZoomLimit();
     void pickPoint();
     void toggleFullscreen();
-    void cycleSampling();
+    void applyGraphics(GraphicsSettings);
+    bool changeGraphics(Intent);
+    void loadGraphics();
+    bool saveGraphics() const;
     void notify(std::string);
     void releaseDrag();
     void cancel();

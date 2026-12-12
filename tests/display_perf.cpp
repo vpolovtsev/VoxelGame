@@ -135,6 +135,7 @@ V2 deploy(Game& g, View& v) {
 struct Sample {
     double full=0,sim=0,world=0,hud=0,present=0,finish=0,gpu=0;
     std::array<double,5> pass{};float clock=0;size_t units=0,shots=0,fx=0,edits=0;
+    std::array<double,2> native{};
     uint64_t sceneBytes=0;
 };
 struct Stats { double median,p95,worst;int samples,within; };
@@ -144,10 +145,12 @@ template<class Rows,class F> Stats stats(const Rows& rows,F metric) {
     need(n!=0,"No valid GPU clock interval after warm-up");std::sort(a.begin(),a.begin()+n);
     return {(.5*a[(n-1)/2]+.5*a[n/2]),a[size_t(std::ceil(.95*n))-1],a[n-1],n,within};
 }
-struct Tier { int w,h,sampling;const char* name; };
+struct Tier { int w,h,sampling;const char* name;int lighting=2; };
 constexpr Tier cases[]={{3840,2160,0,"4k-native"},{3840,2160,-1,"4k-balanced"},{3840,2160,-2,"4k-performance"},
                         {2560,1440,-1,"1440p-balanced"},{2560,1440,-2,"1440p-performance"},
-                        {1920,1080,-1,"1080p-balanced"},{1920,1080,-2,"1080p-performance"},{3840,2160,-3,"4k-quality"}};
+                        {1920,1080,-1,"1080p-balanced"},{1920,1080,-2,"1080p-performance"},{3840,2160,-3,"4k-quality"},
+                        {3840,2160,0,"4k-realtime",1},{3840,2160,0,"4k-fast",0},
+                        {2560,1440,0,"1440p-realtime",1},{1920,1080,0,"1080p-realtime",1}};
 std::string setting(const char* name) {
     char value[80];DWORD n=GetEnvironmentVariableA(name,value,sizeof(value));
     need(n<sizeof(value),"Display benchmark selector too long");return std::string(value,n);
@@ -169,8 +172,8 @@ void captions(std::ostream& out,int halfWidth,int height,const char* rightTitle)
 }
 // A 1:1 crop of the same central engagement. Write rows directly; don't
 // allocate two 32 MB images or rescale one side to make the difference vanish.
-std::string compare4k(const fs::path& dir,const Tier& reconstructed) {
-    constexpr int width=768,height=480,strip=24;const std::string tier=reconstructed.name;
+std::string compare4k(const fs::path& dir,const Tier& comparison) {
+    constexpr int width=768,height=480,strip=24;const std::string tier=comparison.name;
     const std::string fileName="4k-detail-native-"+tier.substr(3)+".bmp";
     std::ifstream input[2]={std::ifstream(dir/"4k-native.bmp",std::ios::binary),std::ifstream(dir/(tier+".bmp"),std::ios::binary)};
     std::ofstream output(dir/fileName,std::ios::binary);
@@ -191,13 +194,13 @@ std::string compare4k(const fs::path& dir,const Tier& reconstructed) {
         output.write(reinterpret_cast<const char*>(row.data()),row.size());
     }
     output.close();need(bool(output),"Writing 4K comparison crop");std::ostringstream text;
-    text<<"  "<<fileName<<": same "<<width<<'x'<<height<<" battle crop at 1:1, native on left, "<<tier<<" on right; RGB RMS delta "
+    text<<"  "<<fileName<<": same "<<width<<'x'<<height<<" battle crop at 1:1, native full trace on left, "<<tier<<" on right; RGB RMS delta "
         <<std::fixed<<std::setprecision(2)<<std::sqrt(error/(width*height*3))<<" code values (0..255), not a perceptual quality grade.\n";return text.str();
 }
 struct RunResult { bool valid,meetsBudget; };
 RunResult record(const Tier& tier,int frameCount,Renderer& renderer,Ui& ui,Window& win,Game& g,const fs::path& dir,std::ostream& csv,std::ostream& report,const std::string& bank) {
     ui.releaseTarget();win.extent(tier.w,tier.h);std::string error;if(!renderer.resize(tier.w,tier.h,error))throw std::runtime_error(error);
-    View v;v.width=tier.w;v.height=tier.h;v.sampling=tier.sampling;
+    View v;v.width=tier.w;v.height=tier.h;v.sampling=tier.sampling;v.nativeLighting=tier.lighting;
     std::unique_ptr<Audio> mix;
     if(bank!="off"){
         mix=std::make_unique<Audio>();if(!mix->init((App::executableDir()/L"assets").wstring(),error))throw std::runtime_error("Benchmark audio endpoint: "+error);
@@ -247,6 +250,7 @@ RunResult record(const Tier& tier,int frameCount,Renderer& renderer,Ui& ui,Windo
         housekeeping();renderer.waitCompletion();const auto end=Clock::now();
         if (probe || frame==Warm-1) row.pass=renderer.endProfile();
         if (!probe) continue;
+        if(tier.lighting<2)row.native=renderer.nativeStages();
         strict.occluded+=!submitted;
         row.full=ms(a,end);row.sim=ms(a,b);row.world=ms(b,c);row.hud=ms(c,d);row.present=ms(d,presented);row.finish=ms(presented,end);
         row.gpu=std::accumulate(row.pass.begin(),row.pass.end(),0.);rows[frame-Warm]=row;
@@ -268,7 +272,7 @@ RunResult record(const Tier& tier,int frameCount,Renderer& renderer,Ui& ui,Windo
     need(visibleDamage,"No terrain change at the observed impact");
     const bool staggered=tier.sampling==-1||tier.sampling==-2;const int gridWidth=extent.first*(staggered?2:1);
     for(size_t i=0;i<rows.size();++i){const auto& r=rows[i];csv<<tier.name<<','<<tier.w<<','<<tier.h<<','<<extent.first<<','<<extent.second<<','<<gridWidth<<','<<extent.second<<','<<(staggered?"two_phase_checkerboard":"full_grid")<<','<<i<<','<<r.clock<<','<<r.units<<','<<r.shots<<','<<r.fx<<','<<r.edits<<','<<r.full<<','<<r.sim<<','<<r.world<<','<<r.hud<<','<<r.present<<','<<r.finish<<','<<r.gpu;
-        for(auto v:r.pass)csv<<','<<v;csv<<','<<r.sceneBytes<<'\n';}
+        for(auto v:r.pass)csv<<','<<v;csv<<','<<r.sceneBytes<<','<<r.native[0]<<','<<r.native[1]<<'\n';}
     Stats all=stats(rows,[](const auto& r){return r.full;});auto gpu=stats(rows,[](const auto& r){return r.gpu;});
     const auto metric=[&](auto field){auto s=stats(rows,field);report<<s.median<<'/'<<s.p95;};
     report<<tier.name<<": output/actors/HUD "<<tier.w<<'x'<<tier.h<<", traced terrain input "<<extent.first<<'x'<<extent.second;
@@ -281,6 +285,10 @@ RunResult record(const Tier& tier,int frameCount,Renderer& renderer,Ui& ui,Windo
     metric([](const auto& r){return r.sceneBytes/(1024.*1024.);});report<<" MiB. End-of-route memory snapshot: "<<renderer.adapter()<<".\n"
           <<"  GPU world median/p95 "<<gpu.median<<'/'<<gpu.p95<<" ms ("<<gpu.samples<<" valid). Uploads / sun+reflected meshes / rays / actors+cover+effects / reconstruction+resolve median/p95 ms: ";
     for(size_t i=0;i<rows.front().pass.size();++i){if(i)report<<", ";metric([i](const auto& r){return r.pass[i];});}
+    if(tier.lighting<2){
+        report<<".\n  Full-resolution visibility / material + lighting median/p95 ms: ";
+        metric([](const auto& r){return r.native[0];});report<<", ";metric([](const auto& r){return r.native[1];});
+    }
     report<<".\n  Host stage median/p95 ms: step+pick ";metric([](const auto& r){return r.sim;});report<<", draw submission ";metric([](const auto& r){return r.world;});report<<", UI ";metric([](const auto& r){return r.hud;});report<<", present ";metric([](const auto& r){return r.present;});report<<", housekeeping+completion ";metric([](const auto& r){return r.finish;});report<<".\n";
     need(hidden && g.status==Status::Running && minVisible>=12 && motion && worldEvents,"Missing live visibility, movement, damage or on-screen formations in display case");
     need(minFriendly>0 && minOpposing>0 && visibleCombat,"Both teams and active combat must be observed on screen, not merely present on the map");
@@ -329,7 +337,7 @@ bool displayPerf(const std::filesystem::path& captures,std::ostream& out) {
     auto dir=captures/"display-perf";if(count!=Frames)dir/="micro";else if(selected)dir/="single";
     if(selected)dir/=selected->name;std::filesystem::create_directories(dir);
     std::ofstream csv(dir/"frames.csv"),summary(dir/"summary.txt");need(csv&&summary,"Open display performance logs");
-    csv<<std::fixed<<std::setprecision(5)<<"case,out_w,out_h,terrain_traced_w,terrain_traced_h,terrain_grid_w,terrain_grid_h,terrain_pattern,frame,game_s,units,projectiles,effect_events,dirty_bricks_and_words,full_completed_ms,step_pick_ms,draw_submit_ms,hud_submit_ms,present_ms,housekeeping_completion_ms,world_gpu_ms,upload_gpu_ms,sun_gpu_ms,raytrace_gpu_ms,actors_fx_gpu_ms,reconstruct_resolve_gpu_ms,scene_cpu_upload_bytes\n";
+    csv<<std::fixed<<std::setprecision(5)<<"case,out_w,out_h,terrain_traced_w,terrain_traced_h,terrain_grid_w,terrain_grid_h,terrain_pattern,frame,game_s,units,projectiles,effect_events,dirty_bricks_and_words,full_completed_ms,step_pick_ms,draw_submit_ms,hud_submit_ms,present_ms,housekeeping_completion_ms,world_gpu_ms,upload_gpu_ms,sun_gpu_ms,raytrace_gpu_ms,actors_fx_gpu_ms,reconstruct_resolve_gpu_ms,scene_cpu_upload_bytes,native_visibility_ms,native_shading_ms\n";
     std::ostringstream settings;settings<<adapter<<" | "<<sizeof(void*)*8<<"-bit";
     DEVMODEA mode{};mode.dmSize=sizeof(mode);const auto& m=win.monitor;
     settings<<" | "<<m.szDevice<<" monitor ["<<m.rcMonitor.left<<','<<m.rcMonitor.top<<".."<<m.rcMonitor.right<<','<<m.rcMonitor.bottom<<']';
@@ -352,6 +360,7 @@ bool displayPerf(const std::filesystem::path& captures,std::ostream& out) {
     // Native reference is a measurement, not a promise that a fully native ray pass takes 8 ms.
     run(cases[0]);
     auto comparison=[&](const Tier& t){const auto text=compare4k(dir,t);out<<text;summary<<text;};
+    run(cases[8]);comparison(cases[8]);
     bool at4k=run(cases[1]);comparison(cases[1]);
     if (!at4k){at4k=run(cases[2]);comparison(cases[2]);}
     bool at1440=run(cases[3]);if (!at1440) at1440=run(cases[4]);

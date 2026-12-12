@@ -221,7 +221,7 @@ void roadsideCar(Painter& painter,bool wreck,uint32_t seed) {
 void busStop(Painter& p,uint32_t seed) {
     constexpr Mat steel=Mat::Steel,blue=Mat::MarkBlue;
     for(float x:{-1.025f,1.025f}) {
-        p.box(x-.145f,-.25f,-.55f,x+.145f,.12f,-.24f,Mat::Concrete);
+        p.box(x-.145f,-.25f,-.55f,x+.145f,Pitch,-.24f,Mat::Concrete);
         formedBar(p,{x,.87f,-.395f},{.10f,.79f,.10f},{.5f,1,.5f},steel);
         civilPanel(p,{x,1.52f,-.0075f},{.092f,0,0},{0,.080f,0},{0,.21f,.3875f},
                    steel,CivicInk::None,{.5625f,.625f,1});
@@ -232,8 +232,21 @@ void busStop(Painter& p,uint32_t seed) {
     formedBar(p,{0,1.50f,-.397f},{1.085f,.081f,.088f},{1,.5625f,.625f},steel);
     // Sloping sheet drains behind the bench. Header and separate route flag
     // face the kerb; leave enough headroom and a genuinely open boarding side.
-    civilPanel(p,{0,1.72f,-.005f},{1.17f,0,0},{0,.078f,0},{0,.085f,.60f},Mat::RoofSheet,
-               CivicInk::None,{1,.6875f,1});
+    // Refurbished stops have a pair of wired glass lights in place of
+    // part of the corrugation. The drain, fascia and boarding opening stay
+    // in the same place on either canopy.
+    auto roof=[&](float l,float r,Mat m){
+        civilPanel(p,{(l+r)*.5f,1.72f,-.005f},{(r-l)*.5f,0,0},{0,.078f,0},{0,.085f,.60f},
+                   m,CivicInk::None,{1,.6875f,1});
+    };
+    if(mix(seed+5)&1u) {
+        roof(-1.17f,-.805f,Mat::RoofSheet);
+        roof(-.805f,.805f,Mat::Glass);
+        roof(.805f,1.17f,Mat::RoofSheet);
+        for(float u:{-.805f,0.f,.805f})
+            civilPanel(p,{u,1.798f,-.005f},{.083f,0,0},{0,.078f,0},{0,.085f,.60f},
+                       steel,CivicInk::None,{.625f,.5f,1});
+    }else roof(-1.17f,1.17f,Mat::RoofSheet);
     // Folded rear gutter; runoff is behind the bench, not over the reader.
     formedBar(p,{0,1.625f,-.603f},{1.17f,.085f,.082f},{1,.8125f,.8125f},steel);
     p.hull(ShellShape::backedBox({1,1,.25f}),{0,1.71f,.602f},{1.17f,0,0},
@@ -272,21 +285,38 @@ void refuse(Painter& p,Dice& rng) {
     // slump against it rather than being scattered uniformly down a street.
     for(float x:{-.40f,-.07f})p.ellipse({x,.085f,-.16f},{.09f,.125f,.12f},Mat::Char);
     p.box(-.46f,-.13f,-.18f,-.015f,.52f,.22f,bin);
-    p.box(-.51f,.23f,-.235f,.04f,.64f,.255f,bin);
+    p.box(-.51f,.23f,-.235f,.04f,.64f,.255f,bin,CivicInk::Enamel);
     p.box(-.54f,.61f,-.27f,.075f,.76f,.285f,Mat::Char);
-    p.ellipse({.345f,.178f,.075f},{.31f,.30f,.265f},Mat::Char);
-    p.ellipse({.40f,.428f,.10f},{.135f,.10f,.112f},Mat::Fabric);
-    if(rng.next()<.52f)p.ellipse({.17f,.095f,-.245f},{.235f,.205f,.207f},Mat::Fabric);
+    // Rolled hinge and stiffening ribs on the lid. The front label is let
+    // into the upper moulding rather than projecting into the footway.
+    barrel(p,{-.23f,.754f,-.177f},{1,0,0},.265f,.087f,bin,CivicInk::Enamel);
+    for(float x:{-.435f,-.035f})
+        formedBar(p,{x,.778f,.081f},{.078f,.073f,.182f},{.5f,.5f,1},Mat::Char);
+    p.box(-.345f,.37f,.105f,-.115f,.522f,.255f,Mat::Steel,CivicInk::Enamel);
+    const bool bundle=rng.next()<.52f;
+    float h=bundle?.257f:.301f,lean=.036f*rng.sym();
+    p.ellipse({.345f,h-.1f,.075f},{.31f,h,.265f},Mat::Char);
+    p.ellipse({.38f+lean,2*h-.123f,.107f},{.095f,.087f,.087f},Mat::Fabric);
+    civilPanel(p,{.40f+lean,2*h-.033f,.109f},{.119f,-.027f,0},{.035f,.084f,0},{0,0,.079f},
+               Mat::Fabric,CivicInk::None,{1,.5f,.5625f});
+    if(bundle)p.ellipse({.17f,.095f,-.245f},{.235f,.205f,.207f},Mat::Fabric);
 }
 void crateStack(Painter& p,Dice& rng) {
     // Open produce crate, carried on skids. A second, smaller box is set down
     // against the end, under the rim, leaving the top unmistakably hollow.
     for(float z:{-.23f,.22f})p.box(-.62f,-.20f,z-.08f,.23f,.125f,z+.08f,Mat::Wood);
     p.box(-.61f,.105f,-.33f,.22f,.24f,.33f,Mat::Wood);
-    for(float z:{-.27f,.27f})p.box(-.61f,.235f,z-.07f,.22f,.54f,z+.07f,Mat::Wood);
-    for(float x:{-.55f,.16f})p.box(x-.072f,.235f,-.20f,x+.072f,.49f,.20f,Mat::Wood);
-    float h=.30f+.13f*rng.next();p.box(.24f,-.13f,-.28f,.69f,h,.21f,Mat::Fabric);
-    p.box(.41f,h-.04f,-.29f,.55f,h+.091f,.22f,Mat::Wood);
+    for(float z:{-.265f,.255f})for(float y:{.307f,.478f})
+        formedBar(p,{-.195f,y,z},{.415f,.079f,.075f},{1,.8125f,.5625f},Mat::Wood);
+    for(float x:{-.55f,.16f})p.box(x-.072f,.235f,-.20f,x+.072f,.54f,.20f,Mat::Wood);
+    float h=.30f+.13f*rng.next();
+    p.box(.24f,-.13f,-.28f,.69f,h,.21f,Mat::Fabric);
+    formedBar(p,{.48f,h+.017f,-.035f},{.078f,.073f,.252f},{.625f,.625f,1},Mat::Wood);
+    if(rng.next()<.5f) {
+        // Two bundled rolls on the crate floor, one standing a little proud.
+        for(float x:{-.348f,-.089f})
+            roofDrum(p,x,-.01f,.24f,x<-.2f?.607f:.49f,.123f,Mat::Fabric);
+    }
 }
 
 // A live twig is much thinner than the cells which let it burn, snap and

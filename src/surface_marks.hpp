@@ -4,6 +4,19 @@
 #include <unordered_map>
 
 namespace vf {
+namespace gait {
+// Shoe coordinates are relative to the strike station. The fixed tick
+// uses fitted dimensions even without an atlas. Presentation supplies
+// the actual garment bounds and the rotation about its curved outsole.
+struct Shoe {V3 pivot,center,half;float bottom;};
+struct Roll {float c=1,s=0,dy=0,dz=0;};
+struct Footing {
+    V3 ankle,x{1,0,0},y{0,1,0},z{0,0,1};
+    float level=0;
+    V3 dir(V3 p)const{return x*p.x+y*p.y+z*p.z;}
+};
+Footing constrainedStrike(const World*,V3 station,V2 forward,const Shoe&,V3 shift,float splay,Roll);
+}
 enum class ContactKind : uint8_t { LeftBoot, RightBoot, Tread, Tire };
 struct SurfaceMark {
     V2 pos;
@@ -26,7 +39,7 @@ class SurfaceMarks {
     float exposure=0,nextSweep=8;
     static uint32_t key(int x,int z){return unsigned(x)|(unsigned(z)<<16);}
     static float lifetime(ContactKind kind){return kind==ContactKind::Tread?480.f:kind==ContactKind::Tire?300.f:140.f;}
-    bool press(World&,ContactKind,V2,float yaw,float halfWidth,float halfLength,float loadY,float born);
+    void press(World&,ContactKind,V2,float yaw,float halfWidth,float halfLength,float loadY,float born);
 public:
     void step(float dt,const Atmos& air);
     void memberStep(World&,Id,Kind,int identity,const MemberPose& from,const MemberPose& to,float start,float dt);

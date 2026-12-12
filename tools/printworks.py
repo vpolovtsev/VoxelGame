@@ -117,7 +117,17 @@ def assemble(out, previous, publish, baseline=None):
     display = atelier and (before/'01-briefing.bmp').is_file() and (after/'01-briefing.bmp').is_file()
     cockpit = ''
     if display:
-        cockpit = '<h2 id="console">Command display</h2>'
+        native = after/'display-perf/single/4k-realtime/4k-realtime.bmp'
+        if native.is_file():
+            cockpit += '<h2 id="native">One ray per output pixel</h2>'
+            cockpit += '<p>3840 × 2160 · moving camera, forest rain, five commanders a side. Matched frames at the same point in the battle. Select either for the full image.</p>'
+            cockpit += pair(photo(out/'before/display-perf/single/4k-native/4k-native.bmp', 'Previous native renderer · full trace'),
+                            photo(native, 'Native High · current default'))
+            cockpit += pair(photo(after/'console/native-controls.bmp', 'Player window · F5 for graphics options'),
+                            photo(after/'console/compact-controls.bmp', 'Same controls · 960 × 600'))
+            cockpit += pair(photo(after/'console/02-command.bmp', 'Deployed headquarters · native 4K'),
+                            photo(after/'console/03-heading.bmp', 'Camera pan and tilt · native 4K'))
+        cockpit += '<h2 id="console">Command display</h2>'
         for case, label in [('01-briefing','Deployment'),('04-command','Selected building'),('05-compact','Compact · 960 × 600')]:
             cockpit += pair(photo(before/(case+'.bmp'), label+' · before'), photo(after/(case+'.bmp'), label+' · current'))
         cockpit += '<h2 id="terrain">Field surface</h2>'
@@ -148,7 +158,13 @@ def assemble(out, previous, publish, baseline=None):
     if (previous/'running-gear.mp4').is_file():
         footage += movie(split('running-gear'), 'Same yard and orders. Before on the left, current on the right.')
     footage += pair(movie(after/'running-gear.mp4', 'Controlled yard: tank and helicopter, each resting, moving, turning and stopping.'), movie(after/'squad-on-the-street.mp4', 'Played 1v1: select, issue a Move, orbit and pause.'))
-    links = [('Original artwork and typography', ref/'printshop/CREDITS.md'), ('Real shelter and storefront photographs', ref/'streetfabric/SOURCES.md'), ('Track and rotor footage', ref/'motion/CREDITS.md'), ('Loaded-walk reference', ref/'gait-study/CREDITS.txt'), ('4K measurement', after/'perf-4k-performance.txt')]
+    links = [('Original artwork and typography', ref/'printshop/CREDITS.md'), ('Real shelter and storefront photographs', ref/'streetfabric/SOURCES.md'), ('Track and rotor footage', ref/'motion/CREDITS.md'), ('Loaded-walk reference', ref/'gait-study/CREDITS.txt')]
+    if (after/'perf-4k-realtime.txt').is_file():
+        links.append(('Previous native 4K', out/'before/perf-4k-native.txt'))
+        for title, case in [('4K High', '4k-realtime'), ('4K Fast', '4k-fast'), ('1440p High', '1440p-realtime'), ('1080p High', '1080p-realtime')]:
+            links.append((title, after/f'perf-{case}.txt'))
+    else:
+        links.append(('4K measurement', after/'perf-4k-performance.txt'))
     links = ' · '.join(f'<a href="{url(p)}">{escape(text)}</a>' for text,p in links)
     css = '''html{color-scheme:dark;background:#07111f}
 body{max-width:1340px;margin:1.5rem auto;padding:0 18px 3rem;font:16px/1.5 system-ui;color:#eef7ff}
@@ -161,12 +177,14 @@ figcaption{margin-top:.35rem;color:#bed2e4}.pair{display:grid;grid-template-colu
 a{color:#81defa}@media(max-width:720px){.pair{grid-template-columns:1fr}}'''
     sections = ([('console','Display'),('terrain','Terrain')] if display else []) + [
         ('motion','Motion'),('street','Street and roster'),('optics','Reflections'),('sources','Sources')]
+    if 'id="native"' in cockpit:
+        sections.insert(0, ('native','Native 4K'))
     navigation = '<nav>'+''.join(f'<a href="#{key}">{name}</a>' for key,name in sections)+'</nav>'
     page = ('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Fieldglass · Visual review</title><style>'+css+'</style><main><h1>FIELDGLASS</h1>'+navigation+
-            '<p>Native game frames. Select a still for full resolution. No grading, sharpening or retiming after capture.</p>'+
+            '<p>Game captures. Select a still for full resolution. No grading, sharpening or retiming after capture. The optical study uses the full-trace profile.</p>'+
             cockpit+'<h2 id="motion">Motion</h2>'+footage+'<h2 id="street">On the street</h2>'+street+
-            '<h2 id="optics">Reflections</h2>'+optics+'<h2 id="sources">Sources and measurements</h2>'+links+'</main></html>')
+            '<h2 id="optics">Reflections · full trace</h2>'+optics+'<h2 id="sources">Sources and measurements</h2>'+links+'</main></html>')
     (out/'index.html').write_text(page, encoding='utf-8')
     if publish:
         if atelier:
@@ -175,6 +193,9 @@ a{color:#81defa}@media(max-width:720px){.pair{grid-template-columns:1fr}}'''
         if display:
             for name in ('field-display.jpg','terrain-pairs.jpg'):
                 shutil.copyfile(media/name, ROOT/'preview'/name)
+            if native.is_file():
+                jpeg(native, ROOT/'preview/native-4k.jpg')
+                jpeg(after/'console/native-controls.bmp', ROOT/'preview/graphics.jpg', (1920,1080))
         for frame in ('section-at-play-distance','wreck-711'):
             jpeg(after/'field-photos'/(frame+'.bmp'), ROOT/'preview'/(frame+'-after.jpg'))
         jpeg(hero, ROOT/'preview/printworks-4k.jpg')
