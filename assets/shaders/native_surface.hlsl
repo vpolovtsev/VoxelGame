@@ -33,6 +33,7 @@ SurfaceResponse nativeStock(Receiver r,Cover c,Footprint f,float macro,float var
         f.exposed=f.land && (c.exposed || (id&FreshStock)!=0);
         f.wheelway=(id&RoadStock)!=0;
         SurfaceResponse layer=nativeFabric(id&127u,r.p,r.n,f,macro,var,roof,bark,stem,highLight!=0);
+        if(w==1 && total==0 && area==0)return layer;
         if(f.land && !f.exposed && w<.999 && looseCoat(id&127u)){
             float rim=4*w*(1-w);
             float clod=saturate((layer.ao-.83)*2.7+.47*smoothstep(.037,.19,luminanceOf(layer.base))+.26*length(layer.bump));
@@ -52,10 +53,9 @@ SurfaceResponse nativeStock(Receiver r,Cover c,Footprint f,float macro,float var
     if(area>0)result=mixResponse(result,shoulder,area/(total+area));
     return result;
 }
-Traced nativeSurfacePS(float4 pixel:SV_Position){
-    uint4 record=receivers.Load(int3(int2(pixel.xy),0));
-    Traced outp;
-    [branch] if(!record.x){outp.depth=1;outp.color=float4(displayColor(solarEnvironment(-cameraBack.xyz,.75)),1);return outp;}
+float4 shadePixel(float2 pixel){
+    uint4 record=receivers.Load(int3(int2(pixel),0));
+    [branch] if(!record.x)return float4(displayColor(solarEnvironment(-cameraBack.xyz,.75)),1);
     Receiver r=loadReceiver(pixel.xy,record);
     float3 p=r.p;float macro=.68*noise2(p.xz*.105+p.y*.024)+.32*noise2(p.xz*.247+float2(5,13));
     float var=noise2(p.xz*.331+float2(.23,-.36)*p.y+float2(3,9));
@@ -128,6 +128,10 @@ Traced nativeSurfacePS(float4 pixel:SV_Position){
     }
     Condition c=weatherSurface(p,r.n,r.mat,f,macro,var,deposit,r.ground,pavement,r.surveyed,coat);
     float3 lit=nativeLighting(r,coat,c,canopy)+float3(1.0,.61,.29)*room;
-    outp.depth=saturate(depthOf(p));outp.color=float4(surveyAir(displayColor(fieldRadiance(lit,p)),fog,farHaze),1);
-    return outp;
+    return float4(surveyAir(displayColor(fieldRadiance(lit,p)),fog,farHaze),1);
+}
+RWTexture2D<unorm float4> fieldColor:register(u0);
+[numthreads(8,8,1)]
+void nativeSurfaceCS(uint3 id:SV_DispatchThreadID){
+    if(all(id.xy<nativeSize))fieldColor[id.xy]=shadePixel(float2(id.xy)+.5);
 }

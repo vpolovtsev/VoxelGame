@@ -6,9 +6,9 @@ from infantry_finish import clamp, facing, unit
 # The donor already has separate, matching outlines here. Cutting through the
 # collar and deltoids with planes instead leaves slivers of shoulder on the head
 # and a row of little wedges across the top of a turning sleeve.
-PORTRAIT = ((458,527,608,778),(608,527,675,729),(1,594,121,817),(1,930,41,992),
-            (915,919,977,1024),(121,594,175,709),(774,865,802,955),
-            (771,606,802,860),(444,283,451,315))
+COVER = ((458,527,608,778),(608,527,675,729))
+PORTRAIT = COVER+((1,594,121,817),(1,930,41,992),(915,919,977,1024),
+                  (121,594,175,709),(774,865,802,955),(771,606,802,860),(444,283,451,315))
 SLEEVE = {-1: ((1,315,155,594),(701,1,820,289)),
            1: ((553,1,701,280),(679,317,806,605))}
 GLOVE = {-1: ((292,842,396,954),(806,874,900,990)),
@@ -51,9 +51,37 @@ def lining(edges,tip,axis,roll=False):
     return facing(out)
 
 
+def _sleeve_cap(tris,side):
+    """A full shoulder at the crown, pressed flat over the sewn label seat.
+    Work on both shirtsleeves in rest space. Leave the armhole, inside of the
+    arm and elbow cut alone; the game supplies the actual team marking."""
+    p,n = tris[:,:,:3],tris[:,:,3:6]
+    x,y,z = side*p[:,:,0],p[:,:,1],p[:,:,2]
+    free = clamp((x-.879)*5)*clamp((y-6.57)*4)*clamp((1.78-x)*5)
+    across = np.array([side*.654,.757,0])
+    radial = ((x-.99)*.654+(y-7.22)*.757+.063)[:,:,None]*across
+    radial[:,:,2] = z+.18
+    radial /= np.maximum(np.linalg.norm(radial,axis=2,keepdims=True),.16)
+    crown = free*(.066+.043*clamp((y-7.1)*3))
+    p += crown[:,:,None]*radial
+    n += (3*crown)[:,:,None]*radial
+
+    # The shallow oblique facing is on the front quarter, not the lateral
+    # extreme. Round back into the sleeve beyond the sides of the patch.
+    normal = unit(np.array([side*.511,.443,.7367]))
+    along = unit(np.array([side*.95,-.82,-.21]))
+    cross = unit(np.cross(normal,along))
+    d = p-[side*1.418,7.082,-.073]
+    u,v,r = d@along,d@cross,d@normal
+    seat = free*clamp((.54-abs(u))*7)*clamp((.42-abs(v))*8)*clamp((r+.18)*7)
+    p -= (seat*(r+.012+.19*v*v))[:,:,None]*normal
+    n += (.72*seat)[:,:,None]*(normal-n)
+
+
 def sleeve_ease(tris,side,elbow,wrist):
     """Let out the lower sleeve. Tension runs diagonally from the bent elbow
     and dissipates on the inside. Keep both the armhole and wrist seam fixed."""
+    _sleeve_cap(tris,side)
     p = tris[:,:,:3]
     axis = unit(wrist-elbow)
     across = unit(np.array([-side*axis[1],abs(axis[0]),0.]))

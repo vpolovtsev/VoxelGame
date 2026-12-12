@@ -52,8 +52,15 @@ bool fieldPhotos(const std::filesystem::path& output,std::ostream& out){
     c.span=16;c.elevation=.82f;rig.shoot(g,"section-at-play-distance");
     // Final paired exposure: same light, backing and camera. Remove one
     // patch through normal damage; no art swap or cinematic particle layer.
-    const V2 target=vehicles[0]+V2{std::cos(wreckYaw),-std::sin(wreckYaw)}*.16f;
-    Ray down{{target.x,WorldHeight-.1f,target.z},{0,-1,0}};auto& w=g.world;
+    // This shell has lost the sheet above the front seats. Verify the
+    // opening, then cut the surviving bay behind the centre pillar.
+    const V2 front=vehicles[0]+V2{std::cos(wreckYaw),-std::sin(wreckYaw)}*.16f;
+    auto& w=g.world;
+    Ray down{{front.x,WorldHeight-.1f,front.z},{0,-1,0}};
+    const auto peeled=w.cast(down,WorldHeight);
+    if(!peeled.hit||peeled.point.y>=w.ground(front)+.60f)throw std::runtime_error("Wreck roof opening has invisible backing");
+    const V2 target=front-V2{std::sin(wreckYaw),std::cos(wreckYaw)}*.425f;
+    down.origin={target.x,WorldHeight-.1f,target.z};
     const auto intact=w.cast(down,WorldHeight);
     if(!intact.hit||intact.point.y<w.ground(target)+.60f)throw std::runtime_error("No roof backing at the study cut");
     v.screen=Screen::Setup;c.center={vehicles[0].x,w.ground(vehicles[0])+.41f,vehicles[0].z};

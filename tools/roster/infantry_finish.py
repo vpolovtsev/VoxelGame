@@ -77,8 +77,9 @@ def brow(tris,faction):
     for i,p in enumerate(contour):
         n = unit((p-[.016,0,.20])*[1,0,.83])
         row = []
-        for h,r,k,v in ((-.016,-.061,-1,1),(-.019,.012,-.48,.76),
-                        (.024,.018,.1,.25),(.074,-.014,.7,0)):
+        # The donor now supplies the full underturn. Only the soft piping
+        # needs an exterior contour, with the two edges buried in the cloth.
+        for h,r,k,v in ((-.022,-.048,-1,1),(.002,.026,-.18,.49),(.068,-.019,.84,0)):
             row.append(vertex(p+n*r+UP*h,n+UP*k,'welt',i/(len(contour)-1),v))
         rows.append(row)
     stitch(tris,rows)
@@ -152,20 +153,23 @@ def glasses(tris):
 def shoulder(tris,s):
     # Outer line and pitch across the garment. Each cross-section leans down
     # the deltoid; the turned edges tuck into the shirt rather than hovering.
-    path = [(.735,6.32,.780,.56),(.712,6.61,.808,.56),(.668,6.86,.849,.46),
-            (.66,7.14,.751,.37),(.65,7.38,.646,.36),(.643,7.57,.512,.29),
-            (.646,7.715,.395,.36),(.651,7.815,.243,.42),(.657,7.876,.082,.47),
-            (.666,7.934,-.125,.67),(.668,7.931,-.30,.47),(.655,7.882,-.461,.38),
-            (.625,7.715,-.612,.44),(.596,7.52,-.719,.4),(.576,7.17,-.764,.24)]
+    path = [(.716,6.59,.786,.56),(.676,6.915,.86,.49),(.634,7.118,.771,.39),
+            (.614,7.35,.669,.33),(.609,7.569,.532,.29),(.642,7.715,.405,.37),
+            (.683,7.837,.245,.43),(.706,7.906,.071,.52),(.696,7.951,-.175,.62),
+            (.654,7.892,-.447,.38),(.625,7.728,-.611,.44),
+            (.596,7.52,-.719,.4),(.576,7.17,-.764,.24)]
     rows = []
     for i,(x,y,z,pitch) in enumerate(path):
         delta = np.subtract(path[min(i+1,len(path)-1)],path[max(i-1,0)])
         n = unit(np.array([0,-delta[2],delta[1]]))
         across = np.array([s,0,0])
+        # Padded at the top, then cinched as it feeds behind the flap.
+        width = .246+.121*stroke(i-7,5)+.046*stroke(i-2,1.4)
+        roll = .034*stroke(i-3,1.2)+.024*stroke(i-7,3)
         row = []
         for u,r,k in ((0,-.102,-1),(.11,0,-.29),(.89,0,.29),(1,-.132,1)):
-            w = (u-.5)*(.26 if i<3 else .302)
-            p = [s*x,y,z]+w*across+(r-pitch*w)*n
+            w = (u-.5)*width
+            p = [s*x,y,z]+w*across+(r+roll-pitch*w)*n
             row.append(vertex(p,n+across*(k+pitch),'strap',u,1-i/(len(path)-1)))
         rows.append(row)
     stitch(tris,rows)
@@ -185,7 +189,10 @@ def side_pocket(tris,s,faction):
         row = []
         for x,z in loop:
             w = x*width*(.352 if s<0 else .303)
-            p = base+across*(w+h*dip)+UP*(h-.16*w*s)+front*(z*.221*depth)
+            # Let the gusset swell against the belt. The folded-over lip
+            # drops at the front, where the fabric is unsupported.
+            sag = max(z,0)*(.048+.054*stroke(v-.326,.18))*(1-.44*x*x)
+            p = base+across*(w+h*dip)+UP*(h-.16*w*s-sag)+front*(z*.221*depth)
             u = .5+x*(.61 if z==1 else .5)
             row.append(vertex(p,across*x*.62+front*z+UP*tilt,'gusset',u,v))
         rows.append(row)
@@ -206,40 +213,49 @@ def front_pockets(tris,faction):
     for slot in (-1,0,1):
         rows = []
         rise = cuts[slot+1]
-        for h,d,tilt,v in ((5.732,-.119,-1,1),(5.817,.025,-.19,.91),(6.266,.043,-.18,.417),
-                           (6.304,.097,-.46,.334),(6.401,.092,-.036,.27),
-                           (6.802,.063,.27,.086),(6.865,.003,.81,.029),(6.836,-.192,1,0)):
+        for h,d,tilt,v in ((5.741,-.126,-1,1),(5.819,.042,-.32,.91),(6.237,.034,-.23,.415),
+                           (6.281,.126,-.63,.334),(6.403,.112,.04,.245),
+                           (6.788,.058,.36,.086),(6.851,-.012,.87,.029),(6.792,-.194,1,0)):
             row = []
             for u in (0,.12,.5,.88,1):
                 x = .016+slot*.526+(u-.5)*(.533 if slot else .508)
                 edge = u==0 or u==1
                 lip = stroke(v-.333,.115)
                 fold = pitch*(u-.5) if faction=='Iran' else pitch*slot*(u-.5)
+                # A stuffed belly below each free lip. The top falls back
+                # against the chest; the two outer flaps wrap around it.
+                belly = 1-4*(u-.5)**2
+                pull = (.045+.038*slot*(u-.5))*belly
                 z = (1.089 if not slot else 1.16-abs(x)*.235)+d
-                z -= .114 if edge else .092*(u-.5)**2
-                p = [x,h+(rise+fold)*(1-v)+lip*(.18*(u-.5)**2-.04),z]
-                row.append(vertex(p,[(u-.5)*(2.3 if edge else .67)+.23*slot,tilt,1],'flap',u,v))
+                z += .058*belly*stroke(v-.71,.42)-(.126 if edge else .14*(u-.5)**2)
+                y = h+(rise+fold)*(1-v)-pull*(.68+lip)
+                p = [x+.057*slot*v*(1-v),y,z]
+                row.append(vertex(p,[(u-.5)*(2.3 if edge else .78)+.23*slot,tilt,1],'flap',u,v))
             rows.append(row)
         stitch(tris,rows)
 
 
 def collar(tris,faction):
-    radius,rise,dip,twist = {'NATO':(.614,.034,.247,.057),'China':(.558,.109,.227,-.025),
-                            'Russia':(.646,.173,.189,.011),'Iran':(.667,.113,.183,-.143)}[faction]
+    # An open neckline folded across itself. The loose end sweeps down and
+    # forward, while the other end rises from underneath near the jaw. Leave
+    # room for the face to turn; no part of the collar rides on the head.
+    radius,rise,dip,twist,lap = {
+        'NATO':  (.606,.013,.304,.073,.24), 'China':(.537,.102,.283,-.048,.19),
+        'Russia':(.637,.176,.239,.037,.32), 'Iran': (.663,.091,.254,-.137,.45)}[faction]
     rows = []
-    for i,a in enumerate(np.linspace(-.076,2*np.pi+.091,17)):
+    for i,a in enumerate(np.linspace(-lap,2*np.pi+.18,17)):
         n = np.array([np.sin(a),0,np.cos(a)])
-        # Offset the closure at the throat so that it laps, not two matching
-        # sharp corners. Two crests wrap the neck and cast onto one another.
         fall = max(n[2],0)**3
-        sweep = -dip*fall+twist*n[0]+.035*np.sin(3*a+1.1)
+        sweep = -dip*fall+twist*n[0]+.056*np.sin(3*a+.43)
+        wrap = stroke(i,2.6)-stroke(16-i,2.3)
         row = []
-        for h,r,k,v in ((7.407,-.064,-.6,1),(7.566,.092,-.18,.816),
-                        (7.715,-.012,.12,.658),(7.749,.048,-.37,.587),
-                        (7.837,.069,.31,.388),(7.944,-.023,.7,.11),(7.917,-.198,1,0)):
-            width = radius+r+(i==0)*.055
-            p = [0,h+sweep+rise*(1-v),-.045]+n*[width,0,width+.137]
-            row.append(vertex(p,n+k*UP,'collar',i/16,v))
+        for h,r,k,v in ((7.392,-.081,-.63,1),(7.547,.065,-.19,.816),
+                        (7.714,-.042,.13,.658),(7.759,.027,-.42,.587),
+                        (7.831,.063,.26,.388),(7.959,-.046,.71,.11),(7.897,-.211,1,0)):
+            width = radius+r+.085*wrap+.036*np.sin(a*4+v*5)
+            tuck = (1-v)*(.15*wrap+rise)-.054*np.cos(a*2+v*4)
+            p = [0,h+sweep+tuck,-.045]+n*[width,0,width+.137+.047*fall]
+            row.append(vertex(p,n+UP*k,'collar',i/16,v))
         rows.append(row)
     stitch(tris,rows)
 
@@ -399,8 +415,16 @@ def accessories(faction):
             dark = .48*yoke+.29*welt+.23*seam+.26*band+.39*stroke(fastener,.088)+.22*pinch
             raised = .31*thread+.18*welt+.28*tab+.22*stroke(f+.096,.086)
             raised += .38*stroke(fastener-.056,.016)+.15*stroke(dart+.069,.06)*(v>.36)
-            height[tile] = .9*band+raised*3-1.14*dark+.62*clamp(-17*f)-.81*pinch
             base = mix(tape,shell,.25+.55*clamp(-28*f)+.14*np.sin(6*v+7*u))
+            if name=='flap':
+                # Broad relief survives the page reduction: tucked sides,
+                # a turned edge, and a darker recess below the hanging flap.
+                gusset = clamp((a-.253)*5)*clamp((v-.32)*9)
+                under = stroke(f-.074,.122)*clamp(29*f)
+                lip = stroke(f+.048,.045)*(1-.9*a)
+                dark += .32*gusset+.34*under
+                raised += .23*lip+.139*stroke(dart-.079,.094)*clamp((v-.38)*12)
+            height[tile] = .9*band+raised*3-1.14*dark+.62*clamp(-17*f)-.81*pinch
             tint = print_dye(faction,u.ravel(),v.ravel()*1.15,(u+.3*v).ravel())
             base += (.25 if name=='flap' else .51)*tint.reshape(base.shape)
             orm[tile][:,:,1] = 210-108*clamp((.061-fastener)*95)
@@ -437,12 +461,12 @@ def accessories(faction):
         elif name=='lens':
             # Broad cool reflection above a dark ground gradient; a narrow
             # rolled highlight stays readable after minification at play scale.
-            horizon = v-.476-.10*u+.16*u*u
-            sky = clamp(.48-6*horizon)*(.70+.30*np.cos(u*4))
-            glint = stroke(u+v*.36-.426,.085)*stroke(v-.276,.31)
-            rgb[tile] = mix(np.array([24,26,27]),np.array([122,151,164]),sky)
-            rgb[tile] += glint[:,:,None]*91+stroke(horizon+.102,.056)[:,:,None]*31
-            orm[tile] = [253,53,43]
+            horizon = v-.53-.13*u+.24*u*u
+            sky = clamp(.48-6*horizon)*(.82+.18*np.cos(u*4))*clamp(.35+v*4)
+            glint = stroke(u+v*.34-.397,.116)*stroke(v-.29,.32)
+            rgb[tile] = mix(np.array([23,25,26]),np.array([134,154,159]),sky)
+            rgb[tile] += glint[:,:,None]*86+stroke(horizon+.101,.072)[:,:,None]*42
+            orm[tile] = [253,58,38]
             continue
         else:
             base = np.array([39,37,34])
@@ -573,42 +597,64 @@ def outfit(faction,source,layout):
     cap = panels((458,527,608,778))
     x,y,z = coords(cap)
     a = abs(x-.016)
-    crown = a-.237-.142*(9.144-y)+.043*(z-.2)**2
-    seam = stroke(crown,.027)
-    thread = stroke(abs(crown)-.036,.014)*(np.sin(83*(z+y*.42))>-.21)
+    # The cover is cut from three panels. Shape the wide central panel over
+    # the crown; draw the side panels into broad gathers at the binding.
+    bias = {'NATO':.04,'China':-.046,'Russia':.076,'Iran':-.09}[faction]
+    crown = a-.221-.215*(9.144-y)+.153*(z-.2)**2+bias*(z-.22)
+    seam = stroke(crown,.031)
+    thread = stroke(abs(crown)-.041,.015)*(np.sin(83*(z+y*.42))>-.21)
+    dart = z-.19+.29*x+.073*np.sin(11*x)
+    turnback = clamp((a-.24)*6)*clamp((y-8.54)*5)
+    gathers = turnback*(stroke(dart-.223,.067)+stroke(dart+.213,.077))
+    ridges = turnback*(stroke(dart-.304,.106)+stroke(dart+.12,.094))
     band = y-8.687+.062*z
     stripe = stroke(band,.079)
     turn = stroke(abs(band)-.063,.016)
     tuck = y-8.434+.058*np.sin(13*x)+.23*(z-.12)
     rear = clamp((.23-z)*2.5)
     fold = stroke(tuck,.043)*rear
-    dark = .41*seam+.33*stripe+.27*turn+.31*fold+.21*clamp((8.512-y)*3.2)
-    light = .28*thread+.19*stroke(crown-.033,.036)+.18*stroke(tuck-.06,.055)*rear
+    dark = .34*seam+.33*stripe+.27*turn+.31*fold+.21*clamp((8.512-y)*3.2)+.24*gathers
+    light = .24*thread+.17*stroke(crown-.044,.05)+.18*stroke(tuck-.06,.055)*rear+.17*ridges
     paint(cap,shell+print_dye(faction,x,y,z)*.92,dark,light,
-          .87*stripe+.63*thread-1.04*seam-.53*turn-.89*fold,216-35*stripe,.55)
+          .87*stripe+.63*thread-.98*seam-.53*turn-.89*fold+.94*ridges-.91*gathers,216-35*stripe,.55)
 
     # Shade on the face belongs to the brow and frame, not a baked key light.
     x,y,z = coords(face)
     a = abs(x-.016)
-    shade = .37*clamp((y-8.234)*4.7)+.14*clamp((.37-z)*5)
-    beard = clamp((8.161-y+.18*a)*8)*clamp((z-.18)*6)
-    lips = stroke(y-8.103+.69*a*a,.019)*clamp((.155-a)*37)
-    cheeks = stroke(y-8.232,.118)*stroke(a-.207,.139)
-    nose = stroke(a,.083)*stroke(y-8.251,.112)
+    shade = .34*clamp((y-8.251)*5.1)+.14*clamp((.37-z)*5)
+    beard = clamp((8.158-y+.16*a)*9)*clamp((z-.18)*6)
+    mouth = y-8.105+.74*a*a
+    lips = stroke(mouth,.026)*clamp((.168-a)*31)
+    chin = stroke(mouth+.042,.036)*stroke(a,.129)
+    cheeks = stroke(y-8.219,.112)*stroke(a-.202,.14)
+    nose = stroke(a,.082)*stroke(y-8.25,.096)
     nostril = np.hypot((a-.053)*.81,y-8.194)
-    laugh = stroke(a-.088+.63*(y-8.189),.026)*stroke(y-8.148,.076)
+    laugh = stroke(a-.088+.63*(y-8.189),.036)*stroke(y-8.148,.086)
     philtrum = stroke(a,.027)*stroke(y-8.153,.036)
-    color = skin+cheeks[:,None]*[19,-6,-8]+lips[:,None]*[1,-28,-21]
-    color -= beard[:,None]*[22,14,8]
-    shade += .49*stroke(nostril,.021)+.18*laugh+.153*philtrum+.31*lips
-    paint(face,color,shade,.139*cheeks+.18*nose,.45*cheeks+.7*nose-.69*lips-.34*laugh,
-          160+36*beard-17*nose,.61)
+    # A softer modelling plane above the cheek and a short shadow beneath
+    # the spectacles. Leave the eye line and ink-driven stubble on the rig.
+    frame = stroke(y-8.299+.027*np.cos(15*a),.059)*clamp((a-.061)*16)
+    color = skin+cheeks[:,None]*[15,-4,-6]+lips[:,None]*[1,-25,-18]
+    color -= beard[:,None]*[21,14,9]
+    shade += .57*stroke(nostril,.027)+.2*laugh+.127*philtrum+.39*lips+.28*frame
+    paint(face,color,shade,.125*cheeks+.201*nose+.148*chin,
+          .47*cheeks+.72*nose-.86*lips-.37*laugh+.44*chin,162+34*beard-23*nose,.61)
     x,y,z = coords(neck)
     paint(neck,skin,.21+.2*clamp((7.88-y)*2.4),0,0,186,.7)
     chin = panels((774,865,802,955),(771,606,802,860),(1,930,41,992),(444,283,451,315))
     x,y,z = coords(chin)
     turn = stroke(y-8.114-.17*z,.045)
     paint(chin,tape*.81,.25*turn,.19*stroke(y-8.164-.17*z,.026),-.87*turn,195,.41)
+
+    # The inside neckline is visible above the parted lap. Follow the
+    # original front placket and both rear yoke charts up behind the neck.
+    lining = panels((592,779,668,923),(915,797,983,918),(821,210,902,304))
+    x,y,z = coords(lining)
+    fall = y-7.765+.18*z-.095*abs(x)
+    seam = stroke(fall+.122,.058)
+    light = stroke(fall+.041,.064)
+    shade = .2+.19*clamp((8.13-y)*2)+.24*seam
+    paint(lining,mix(tape,shell,.38),shade,.15*light,.86*light-.93*seam,220,.45)
 
     sleeve = panels((1,315,155,594),(553,1,701,280),(679,317,806,605),(701,1,820,289))
     x,y,z = coords(sleeve)
@@ -631,10 +677,17 @@ def outfit(faction,source,layout):
     draw = along-1.674-.41*across+.081*np.sin(10*z)
     crease += stroke(draw,.055)*clamp((z+.32)*4)
     roll += stroke(draw-.069,.068)*clamp((z+.32)*4)
-    dark = .34*piping+.35*hem+.29*crease+.25*cuff+.36*seam+.28*elbow_welt
-    light = .235*roll+.36*thread+.19*stroke(panel-.059,.041)
-    paint(sleeve,shell+print_dye(faction,x,y,z),dark,light,
-          1.11*roll-crease-.86*piping+.68*thread-.62*hem-.85*seam-.93*elbow_welt,214-24*cuff)
+    # Bias-cut reinforcement over the upper arm, with long folds running
+    # away from the stitched sides rather than across the team's label.
+    ease = along-.219+.41*z+.27*across
+    head = clamp((.903-along)*4)*clamp((along+.232)*6)
+    valley = head*(stroke(ease-.13,.081)+stroke(ease+.29,.072))
+    crest = head*(stroke(ease-.219,.096)+stroke(ease+.204,.075))
+    dark = .29*piping+.26*hem+.29*crease+.25*cuff+.34*seam+.28*elbow_welt+.25*valley
+    light = .235*roll+.31*thread+.19*stroke(panel-.059,.041)+.21*crest
+    cloth = mix(shell+print_dye(faction,x,y,z),tape,.29*outside*clamp((1-pocket)*8))
+    bump = 1.11*roll-crease-.86*piping+.68*thread-.62*hem-.85*seam-.93*elbow_welt
+    paint(sleeve,cloth,dark,light,bump+1.06*crest-1.18*valley,214-24*cuff)
 
     leg = panels((1,1,182,315),(182,1,361,317),(361,1,552,283),(182,317,457,509))
     x,y,z = coords(leg)
@@ -659,7 +712,12 @@ def outfit(faction,source,layout):
     tucks = stroke(y-3.744+.537*z+.29*(a-.6),.061)*clamp((a-.35)*3)
     base = trouser+.92*print_dye(faction,x,y,z)
     base = mix(base,.78*tape,clamp((.021-hem)*19))
-    paint(leg,base,.4*cord+.265*pinch+grime+.32*turn+.16*tucks,
+    # Compression beneath the side pocket and at the inseam. Keep the
+    # broad contact tones on the trousers, not projected onto the boots.
+    inset = clamp((a-.723)*4)*clamp((.614-abs(z-.16))*6)
+    shadow = .221*stroke(y-3.336-.114*z,.182)*inset
+    shadow += .134*clamp((.529-a)*3)*clamp((y-2.84)*1.23)
+    paint(leg,base,.4*cord+.265*pinch+grime+.32*turn+.16*tucks+shadow,
           .32*thread+.205*raised+.24*stroke(hem-.077,.061),
           raised-pinch-.82*cord+.58*thread-1.17*turn-.73*tucks,213+38*grime)
 
@@ -681,16 +739,23 @@ def outfit(faction,source,layout):
 
     jacket = panels((458,317,679,527),(182,509,399,705),(898,317,990,430),(898,431,988,544))
     x,y,z = coords(jacket)
-    tuck = y+.072*z-.025*abs(x)
-    rib = stroke(abs((tuck-5.54)%.22-.11)-.065,.028)
-    tape_edge = stroke(abs(x)-.646,.166)*clamp((y-6.25)*2)
+    # Topstitched channels under the front tapes. Treat the centre closure
+    # as a broad folded placket, not another horizontal stripe in the ribs.
+    a = abs(x)
+    tuck = y+.072*z-.058*a+.029*np.sin(x*8)
+    rib = stroke(abs((tuck-5.54)%.22-.11)-.065,.033)
+    tape_edge = stroke(a-.627,.212)*clamp((y-6.25)*2)
     thread = stroke((tuck-5.54)%.22-.088,.018)*(np.cos(79*(x+.55*z))>-.23)
-    yoke = stroke(y-7.217+.226*abs(x),.045)
-    clasp = np.maximum(abs(x)/.332,abs(y-7.059)/.107)
-    throat = clamp((z-.58)*11)
-    tab = stroke(clasp-.91,.189)*throat
-    paint(jacket,tape+.45*print_dye(faction,x,y,z),.231*rib+.33*tape_edge+.34*yoke+.35*tab,
-          .284*thread+.16*stroke(clasp-.68,.14)*throat,-.76*rib+.35*thread-.81*yoke-.86*tab,208,.68)
+    yoke = stroke(y-7.25+.29*a,.051)
+    throat = clamp((z-.56)*10)
+    clasp = np.maximum(abs(x+.027)/.339,abs(y-7.048+.059*x)/.128)
+    border = stroke(clasp-1,.198)*throat
+    inset = clamp((1-clasp)*8)*throat
+    lap = stroke(clasp-.69,.147)*throat
+    pleat = stroke(a-.422,.042)*throat*clamp((y-6.39)*3)
+    canvas = mix(tape+.45*print_dye(faction,x,y,z),shell,.74*inset)
+    paint(jacket,canvas,.17*rib+.34*tape_edge+.32*yoke+.44*border+.23*pleat,
+          .21*thread+.19*lap,-.67*rib+.38*thread-.74*yoke-.8*border+.86*inset-.91*pleat,208,.62)
 
     belt = panels((806,317,898,656),(821,1,904,210))
     x,y,z = coords(belt)

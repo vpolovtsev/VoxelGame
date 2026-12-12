@@ -190,30 +190,53 @@ void tower(Painter& p) {
     p.pole({-.60f,4.22f,.29f},{-.60f,5.19f,.29f},.097f,steel);
 }
 
+float localGrade(const Painter& p,float x,float z) {return p.w.ground(p.f.world(x,z))-p.floor;}
+
 void streetLamp(Painter& p) {
-    Mat steel=Mat::Steel;
-    p.box(-.21f,-.33f,-.21f,.21f,.24f,.21f,Mat::Concrete);
-    p.pole({0,.18f,0},{.015f,2.67f,.015f},.108f,steel);
-    p.pole({.015f,2.62f,.015f},{.015f,2.96f,.39f},.099f,steel);
-    p.pole({.015f,2.96f,.39f},{.015f,2.98f,.82f},.098f,steel);
-    p.box(-.16f,2.85f,.67f,.16f,3.02f,1.08f,steel);
-    p.box(-.13f,2.73f,.75f,.13f,2.88f,1.04f,Mat::Glass);
+    constexpr Mat steel=Mat::Steel;
+    // The heavy socket dies into a much slimmer column. The two folds of
+    // the outreach meet the underside of a sloping, overhanging shade.
+    p.box(-.21f,-.33f,-.21f,.21f,.155f,.21f,Mat::Concrete);
+    roofDrum(p,0,0,.14f,.49f,.123f,steel);
+    formedBar(p,{0,1.54f,0},{.10f,1.14f,.10f},{.5625f,1,.5625f},steel);
+    auto arm=[&](V3 a,V3 b){
+        p.hull(ShellShape::backedBox({.5f,.625f,1}),(a+b)*.5f,
+               {.095f,0,0},{0,.094f,0},(b-a)*.5f,steel);
+    };
+    constexpr V3 bend{0,2.893f,.335f};
+    arm({0,2.605f,0},bend);
+    arm(bend,{0,2.942f,.734f});
+    p.ellipse({0,2.839f,.867f},{.138f,.109f,.184f},Mat::Glass);
+    p.hull(ShellShape::backedBox({1,.625f,1}),{0,2.937f,.839f},
+           {.16f,0,0},{0,.078f,0},{0,-.027f,.241f},steel);
 }
 
 void utilityBox(Painter& p) {
-    p.box(-.46f,-.22f,-.28f,.46f,.16f,.28f,Mat::Concrete);
-    p.box(-.41f,.13f,-.23f,.41f,.82f,.21f,Mat::Steel);
-    for(float x:{-.21f,.21f})p.box(x-.15f,.22f,.18f,x+.15f,.76f,.30f,Mat::Steel);
-    p.box(-.46f,.80f,-.27f,.46f,.95f,.31f,Mat::Steel);
-    p.box(.05f,.43f,.27f,.18f,.62f,.37f,Mat::Steel);
-    p.box(-.38f,.32f,.28f,-.12f,.47f,.38f,Mat::Steel);
+    constexpr Mat steel=Mat::Steel;
+    p.box(-.46f,-.22f,-.28f,.46f,.14f,.28f,Mat::Concrete);
+    p.box(-.39f,.125f,-.22f,.39f,.83f,.18f,steel);
+    // A dark reveal between two flush enamel leaves, with the catch on
+    // one leaf and downward-facing louvres on the other.
+    for(float x:{-.202f,.202f})
+        p.hull(ShellShape::backedBox({1,1,.6875f}),{x,.503f,.217f},
+               {.188f,0,0},{0,.302f,0},{0,0,.082f},steel,CivicInk::Enamel);
+    pitchedPanel(p,-.46f,-.27f,.46f,.31f,.757f,0,.105f,.132f,steel);
+    formedBar(p,{.100f,.54f,.294f},{.075f,.113f,.075f},{.375f,1,.625f},steel);
+    for(float h:{.352f,.51f})
+        p.hull(ShellShape::backedBox({1,.375f,1}),{-.201f,h,.286f},
+               {.141f,0,0},{0,.074f,0},{0,-.041f,.084f},steel);
 }
 
 void fence(Painter& p) {
-    for(float x:{-1.77f,0.f,1.77f})p.box(x-.105f,-.31f,-.11f,x+.105f,.68f,.11f,Mat::Wood);
-    for(float y:{.20f,.48f}) {
-        p.box(-1.85f,y,.035f,.10f,y+.15f,.20f,Mat::Wood);
-        p.box(-.10f,y,-.20f,1.85f,y+.15f,-.035f,Mat::Wood);
+    // Each run lands on its own pair of posts, even across a bank.
+    float g=localGrade(p,-1.77f,0);
+    for(int i=-1;i<=1;++i) {
+        float x=i*1.77f,next=i<0?g:localGrade(p,x,0);
+        p.box(x-.105f,next-.31f,-.11f,x+.105f,next+.68f,.11f,Mat::Wood);
+        if(i>=0)for(float y:{.275f,.555f})
+            p.hull(ShellShape::backedBox({1,.6875f,.5625f}),{x-.885f,(g+next)*.5f+y,i?-.119f:.119f},
+                   {.885f,(next-g)*.5f,0},{0,.075f,0},{0,0,.081f},Mat::Wood);
+        g=next;
     }
 }
 

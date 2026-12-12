@@ -103,6 +103,27 @@ void stoppedLoad(Game& g,std::ostream& out){
     require(lowest>.14f&&worstGap<.001f,"Late opening step collapsed a hip or separated a boot from its cuff");
     out<<"  Interrupted loaded opening: minimum hip above ankle "<<lowest<<", cuff error "<<worstGap<<".\n";
 }
+// Compare opposite changes of pace at the same speed and phase. A bag
+// swinging backwards on braking is easy to miss in the pitching body frame.
+void loadTransfer(Game& g,Kind kind,const RosterMount& shirt,const RosterMount& bag,const RosterMount& shoe){
+    Casualty c;c.kind=kind;c.faction=Faction::China;c.loss.actor=3;c.loss.member=0;
+    const float stride=gait::stride(0,kind==Kind::AntiTank);
+    const float strike=(3-gait::memberOffset(gait::actorOffset(c.loss.actor),0))*stride;
+    MemberPose p{{6,6},2,0,strike+.16f*stride,.5f,0};
+    p.soles[1]={{6,6-.16f*stride},0,strike};
+    std::vector<Part> frame;
+    auto sample=[&](float from,float to){
+        c.loss.previous.speed=from;c.loss.current.speed=to;
+        frame.clear();afx::departingMember(g,c,p,1,frame);
+        const auto& chest=piece(frame,shirt);const auto& pack=piece(frame,bag);
+        return relative(chest,pack,-pack.half.y).z-relative(chest,pack,pack.half.y).z;
+    };
+    const float push=sample(0,1);
+    const auto planted=piece(frame,shoe);
+    const float arrest=sample(1,0);
+    require(arrest>push+.01f,"Bag bottom did not swing forward relative to its straps on a hard stop");
+    require(len(piece(frame,shoe).center-planted.center)<.0001f,"Change of pace pulled the flat supporting boot");
+}
 // Sample actual outsole vertices through heel strike, flat support and
 // toe-off. A box can appear grounded while the rounded leather floats.
 void rollingContact(Game& g,const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices,
@@ -317,6 +338,7 @@ bool gaitStudy(std::ostream& out){
             if(m.joint==J::Spine){if(!bag||m.center.z<bag->center.z)bag=&m;if(!shirt||m.center.z>shirt->center.z)shirt=&m;}
         }
         require(boots[0]&&boots[1]&&shirt&&shirt!=bag,"Missing fitted pair of boots, shirt or bag");
+        loadTransfer(g,k,*shirt,*bag,*boots[1]);
         for(Id id:{3u,41u})for(int i=0;i<(k==Kind::Rifle?5:3);++i){
             Unit u;u.kind=k;u.members=1;u.id=id;u.pos={6,6};u.y=2;
             auto& w=u.squadState.walk;w.anchor=u.pos;w.kind=k;w.count=1;

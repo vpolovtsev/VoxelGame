@@ -2,4 +2,5 @@
 #define FIELD_QUICK_PRIMARY
 #include "native_hit.hlsl"
 
-uint4 nativeQuickHitPS(float4 pixel:SV_Position):SV_Target { return nativeHitPS(pixel); }
+[numthreads(8,8,1)]
+void nativeQuickHitCS(uint3 id:SV_DispatchThreadID){nativeHitCS(id);}

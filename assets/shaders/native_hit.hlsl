@@ -4,10 +4,8 @@
 #include "native_quick_trace.hlsli"
 #endif
 
-// Visibility is a separate short program. The material library, the lighting
-// lobes and their texture coordinates cannot stay live across the ray march.
-uint4 nativeHitPS(float4 pixel:SV_Position):SV_Target {
-    float3 o=rayOrigin(pixel.xy),d=-cameraBack.xyz;
+uint4 nativeHit(float2 pixel){
+    float3 o=rayOrigin(pixel),d=-cameraBack.xyz;
     Receiver r=(Receiver)0;
 #ifdef FIELD_QUICK_PRIMARY
     Contact h=quickTrace(o,d,CameraDepthRange,r.src,r.mode,r.printed);
@@ -48,4 +46,20 @@ uint4 nativeHitPS(float4 pixel:SV_Position):SV_Target {
     r.ground=r.ground || r.mode==2;
     r.p=mad(d,t,o);
     return saveReceiver(r,t);
+}
+
+// Adjacent rays stay together as the wave enters a tree or window.
+// A compute thread is one actual client pixel, including edge tiles.
+RWTexture2D<uint4> hits:register(u0);
+[numthreads(8,8,1)]
+void nativeHitCS(uint3 id:SV_DispatchThreadID){
+    if(all(id.xy<nativeSize))hits[id.xy]=nativeHit(float2(id.xy)+.5);
+}
+
+// D3D11 cannot bind a depth-stencil texture for unordered writes. Transfer
+// the recorded distance without resolving or sampling adjacent pixels.
+Texture2D<uint4> cameraHits:register(t48);
+float nativeDepthPS(float4 pixel:SV_Position):SV_Depth {
+    uint bits=cameraHits.Load(int3(int2(pixel.xy),0)).x;
+    return bits ? saturate(depthOf(mad(-cameraBack.xyz,asfloat(bits),rayOrigin(pixel.xy)))) : 1;
 }

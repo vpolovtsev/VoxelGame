@@ -58,6 +58,17 @@ def plates(before, after, media):
         ), (864, 540))
 
     forces = ('nato', 'china', 'russia', 'iran')
+    if (before/'art/detail-nato-0.bmp').is_file():
+        # Native crops: don't shrink a whole inspection yard over the detail.
+        comparison('model-pairs.jpg', (
+            ('Cloth, helmet and shoulder fit', 'art/detail-nato-0', (478, 248, 1258, 684)),
+            ('Field packs and helmet backs', 'art/reverse-iran-0', (472, 140, 1252, 576)),
+            ('Cab, wheel arches and glazing', 'art/detail-china-9', (503, 416, 1283, 852)),
+            ('Survey airframe', 'art/detail-nato-4', (390, 331, 1170, 767)),
+            ('Wing fabric and markings', 'art/detail-nato-5', (355, 262, 1135, 698)),
+            ('Canopy and panel finish', 'art/detail-russia-7', (473, 483, 1253, 919)),
+            ('Rotary wing · cockpit', 'art/detail-iran-8', (495, 477, 1275, 913)),
+        ), (780, 436))
     lineup = ((0, 'Field team'), (9, 'Communications'), (4, 'Survey'), (7, 'Fixed wing'), (8, 'Rotary wing'))
     w, h = 548, 365
     canvas = Image.new('RGB', (4*(w+10)+22, 72+len(lineup)*(h+43)), bg)
@@ -69,7 +80,8 @@ def plates(before, after, media):
             y = 55+j*(h+43)
             if not i:
                 pen.text((x, y), name, font=small, fill=label)
-            put(canvas, after/f'art/detail-{force}-{kind}.bmp', (x, y+30), (w, h))
+            crop = (391, 104, 1405, 780) if kind==9 else (206, 47, 1586, 967)
+            put(canvas, after/f'art/detail-{force}-{kind}.bmp', (x, y+30), (w, h), crop)
     canvas.save(media/'roster-detail.jpg', quality=95, subsampling=0)
 
 
@@ -116,12 +128,15 @@ def assemble(out, previous, publish, baseline=None):
     atelier = (after/'art/detail-nato-0.bmp').is_file() and (before/'siteworks/06-handover.bmp').is_file()
     display = atelier and (before/'01-briefing.bmp').is_file() and (after/'01-briefing.bmp').is_file()
     cockpit = ''
+    prior_high = before/'display-perf/single/4k-realtime/4k-realtime.bmp'
     if display:
         native = after/'display-perf/single/4k-realtime/4k-realtime.bmp'
         if native.is_file():
-            cockpit += '<h2 id="native">One ray per output pixel</h2>'
+            cockpit += '<h2 id="native">Full-resolution visibility</h2>'
             cockpit += '<p>3840 × 2160 · moving camera, forest rain, five commanders a side. Matched frames at the same point in the battle. Select either for the full image.</p>'
-            cockpit += pair(photo(out/'before/display-perf/single/4k-native/4k-native.bmp', 'Previous native renderer · full trace'),
+            prior = (prior_high, 'Previous build · Native High') if prior_high.is_file() else (
+                out/'before/display-perf/single/4k-native/4k-native.bmp', 'Previous native renderer · full trace')
+            cockpit += pair(photo(*prior),
                             photo(native, 'Native High · current default'))
             cockpit += pair(photo(after/'console/native-controls.bmp', 'Player window · F5 for graphics options'),
                             photo(after/'console/compact-controls.bmp', 'Same controls · 960 × 600'))
@@ -144,12 +159,20 @@ def assemble(out, previous, publish, baseline=None):
                        photo(after/'street-study/curb-reverse.bmp', 'Van at the far end of the block.'))
         street += pair(photo(after/'siteworks/command-house.bmp', 'Command house at deployment.'),
                        photo(after/'siteworks/barracks.bmp', 'Barracks at deployment.'))
+        street += '<h2 id="roster">Model inspection</h2><p>Staged in the same city yard, using the game renderer. Select a faction to see each fitted rig from both sides.</p>'
+        if (before/'art/detail-nato-0.bmp').is_file():
+            street += photo(media/'model-pairs.jpg', 'Matched crops · previous and current. Select to inspect at 1:1.')
+        roles = ('Squad', 'Loaded team', 'Armor', 'Support', 'Survey', 'Loiter', 'FPV', 'Fixed wing', 'Rotary wing', 'Communications')
         for force in ('nato', 'china', 'russia', 'iran'):
             street += '<details><summary>'+force.upper()+' · Full resolution</summary>'
-            cards = [photo(after/f'art/detail-{force}-{i}.bmp', title) for i, title in enumerate(
-                ('Squad', '', 'Armor', 'Support', 'Survey', 'Loiter', 'FPV', 'Fixed wing', 'Rotary wing', 'Communications')) if title]
-            cards.extend(photo(after/f'art/reverse-{force}-{i}.bmp', name) for i, name in ((0, 'Packs'), (9, 'Cargo')))
-            street += pair(*cards)+'</details>'
+            for i, title in enumerate(roles):
+                front = after/f'art/detail-{force}-{i}.bmp'
+                back = after/f'art/reverse-{force}-{i}.bmp'
+                if not front.is_file() and i == 1:
+                    continue  # First-generation sheets combined the infantry roles.
+                card = photo(front, title)
+                street += pair(card, photo(back, title+' · reverse')) if back.is_file() else card
+            street += '</details>'
     optics = f'<p><a href="{url(ref/"field-realism/optics/SOURCES.md")}">Real thaw-road photograph and rights</a> · <a href="{url(after/"specular-study.txt")}">Optical experiment and measured pixels</a>.</p>'
     study = after/'specular-study'
     optics += pair(photo(study/'02-water-intact.bmp', 'Water reflects a red wall outside the camera view.'), photo(study/'03-water-through-cut.bmp', 'Same water, same camera. The cut now reveals blue backing.'))
@@ -160,7 +183,10 @@ def assemble(out, previous, publish, baseline=None):
     footage += pair(movie(after/'running-gear.mp4', 'Controlled yard: tank and helicopter, each resting, moving, turning and stopping.'), movie(after/'squad-on-the-street.mp4', 'Played 1v1: select, issue a Move, orbit and pause.'))
     links = [('Original artwork and typography', ref/'printshop/CREDITS.md'), ('Real shelter and storefront photographs', ref/'streetfabric/SOURCES.md'), ('Track and rotor footage', ref/'motion/CREDITS.md'), ('Loaded-walk reference', ref/'gait-study/CREDITS.txt')]
     if (after/'perf-4k-realtime.txt').is_file():
-        links.append(('Previous native 4K', out/'before/perf-4k-native.txt'))
+        if prior_high.is_file():
+            links.extend((('Previous 4K High', before/'perf-4k-realtime.txt'), ('Previous 4K Fast', before/'perf-4k-fast.txt')))
+        else:
+            links.append(('Previous native 4K', out/'before/perf-4k-native.txt'))
         for title, case in [('4K High', '4k-realtime'), ('4K Fast', '4k-fast'), ('1440p High', '1440p-realtime'), ('1080p High', '1080p-realtime')]:
             links.append((title, after/f'perf-{case}.txt'))
     else:
@@ -176,7 +202,9 @@ figure{margin:4px 0 1.2rem}img,video{display:block;width:100%;height:auto}
 figcaption{margin-top:.35rem;color:#bed2e4}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 a{color:#81defa}@media(max-width:720px){.pair{grid-template-columns:1fr}}'''
     sections = ([('console','Display'),('terrain','Terrain')] if display else []) + [
-        ('motion','Motion'),('street','Street and roster'),('optics','Reflections'),('sources','Sources')]
+        ('motion','Motion'),('street','Street'),('optics','Reflections'),('sources','Sources')]
+    if atelier:
+        sections.insert(0, ('roster','3D models'))
     if 'id="native"' in cockpit:
         sections.insert(0, ('native','Native 4K'))
     navigation = '<nav>'+''.join(f'<a href="#{key}">{name}</a>' for key,name in sections)+'</nav>'
@@ -190,6 +218,8 @@ a{color:#81defa}@media(max-width:720px){.pair{grid-template-columns:1fr}}'''
         if atelier:
             for name in ('atelier.jpg', 'roster-detail.jpg'):
                 shutil.copyfile(media/name, ROOT/'preview'/name)
+            if (before/'art/detail-nato-0.bmp').is_file():
+                shutil.copyfile(media/'model-pairs.jpg', ROOT/'preview/model-pairs.jpg')
         if display:
             for name in ('field-display.jpg','terrain-pairs.jpg'):
                 shutil.copyfile(media/name, ROOT/'preview'/name)

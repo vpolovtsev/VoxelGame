@@ -103,12 +103,16 @@ def split(tris,normal,at,bulge):
                 bag.extend(((a,b,c),(b,d,c),(c,d,tip)))
     return np.asarray(positive),np.asarray(negative)
 
-def tailor(t,donor):
+def tailor(row,tri,donor):
     chunks = {}
-    # Leave the donor's small lip, nose and cheek planes at full resolution.
-    # Trim never contracts the outline of a UV panel, so these edges still fit.
-    face = ((608,527,675,729),)
-    t = np.concatenate((t[~drape.panels(t,face)],donor[drape.panels(donor,face)]))
+    # Keep the original whole-body reduction for the fitted lower body. The
+    # dome's folded return and the face planes need their original contours;
+    # give each sleeve its own allowance rather than losing the shoulder to
+    # dense wrist detail. The contractions never move a panel's shared edge.
+    t = trim(row,tri,2450)
+    recut = drape.COVER+drape.SLEEVE[-1]+drape.SLEEVE[1]
+    sleeves = [trim(row,tri[drape.panels(donor,boxes)],174) for boxes in drape.SLEEVE.values()]
+    t = np.concatenate((t[~drape.panels(t,recut)],donor[drape.panels(donor,drape.COVER)],*sleeves))
     head,t,neck = drape.unpick(t,drape.PORTRAIT)
     chunks['head',0] = np.concatenate((head,drape.lining(neck,[0,7.55,.10],[0,-1,0],True)))
     chest,below = split(t,[0,1,0],SOCKET['spine'],.34)
@@ -200,7 +204,7 @@ def main():
     g,b = parse(raw)
     p,tri = mesh(g,b,4)
     donor = p[tri]
-    pieces = tailor(trim(p,tri,2450),donor)
+    pieces = tailor(p,tri,donor)
     rows = []
     layout = finish.project(donor)
     # The crests, collar and lenses use the author's coordinates, not game

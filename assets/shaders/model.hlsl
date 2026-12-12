@@ -6,6 +6,7 @@
 #include "pbr.hlsli"
 #include "model_surface.hlsli"
 float4 castVS(Vertex v,Model m):SV_Position{return sunProject(modelPoint(v.pos,m));}
+float4 modelDepthVS(Vertex v,Model m):SV_Position{return project(modelPoint(v.pos,m));}
 float4 modelPS(ModelPixel input):SV_Target {
     uint finish=input.finish&65535u;bool glass=finish==3;
     ModelCoat coat=modelCoat(input);
@@ -13,8 +14,15 @@ float4 modelPS(ModelPixel input):SV_Target {
     float NoL=saturate(dot(N,L)),direct=1;
     bool surveyed=!columnKnown(clamp((int2)floor(input.world.xz),0,(int)bounds.x-1));
     [branch] if(sun.w!=0 && NoL>0){
-        float3 start=input.world+N0*.012+L*.001;Contact blocker=smoothTraceWorld(start,L,sunRayReach(start),surveyed);
-        direct=(blocker.mat==0?1:blocker.mat==11?.32:.045)*(surveyed?1:modelLight(input.world+N0*.012));
+        // An opaque actor shadow already closes the direct leg. Partial PCF
+        // coverage still needs the full world trace, even on a thin edge.
+        float3 origin=input.world+N0*.012;
+        [branch] if(!surveyed)direct=modelLight(origin);
+        [branch] if(direct>0){
+            float3 start=origin+L*.001;
+            Contact blocker=smoothTraceWorld(start,L,sunRayReach(start),surveyed);
+            direct*=blocker.mat==0?1:blocker.mat==11?.32:.045;
+        }
     }
     LocalIrradiance local=localIrradiance(input.world,N0,surveyed);
     float3 lamps=0;if(!surveyed)lamps=activityIrradiance(input.world,N0);

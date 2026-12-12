@@ -35,7 +35,9 @@ struct Builder {
                  current==Shape::Blade || current==Shape::Sleeve || current==Shape::Trouser)q=1;
         else if(current==Shape::Hub || current==Shape::Sprocket){q=2;a.u=.5f+.5f*a.p.z;a.v=.5f-.5f*a.p.y;}
         else if(current==Shape::Fin || current==Shape::Tailfin || current==Shape::Jerkin || current==Shape::Helmet || grouped(Shape::HelmetB,Shape::HelmetD))q=2;
-        else if(current==Shape::Bedroll || current==Shape::Pack || current==Shape::Stow || current==Shape::Tailplane || current==Shape::Droop || current==Shape::Canard || current==Shape::Strake)q=3;
+        else if(current==Shape::Roundel || current==Shape::SleevePatch){q=2;a.u=.5f+.5f*a.p.x;a.v=.5f-.5f*a.p.z;}
+        else if(current==Shape::Bedroll){q=2;a.v=.5f+.5f*a.p.x;} // keep the end spirals out of the straps
+        else if(current==Shape::Pack || current==Shape::Stow || current==Shape::Tailplane || current==Shape::Droop || current==Shape::Canard || current==Shape::Strake)q=3;
         else if(current==Shape::SkirtPanel){q=3;a.u=.5f+.5f*a.p.z;a.v=.5f-.5f*a.p.y;}
         else if(current==Shape::Dish || current==Shape::ArrayPanel){q=3;a.u=.5f+.5f*a.p.x;a.v=.5f-.5f*a.p.y;}
         a.u=((q&1)+.012f+.976f*sat(a.u))*.5f;a.v=((q>>1)+.012f+.976f*sat(a.v))*.5f;

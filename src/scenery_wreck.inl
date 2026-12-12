@@ -99,8 +99,9 @@ void burntRoadsideShell(Painter& p,uint32_t seed) {
     const float roofRear=model==0?-.70f:model==1?-1.00f:-.50f;
     const float roofFront=model==2?.105f:.155f,peak=model==0?.823f:model==1?.869f:.807f;
     const float bank=((seed>>3)&1u)?.048f:-.036f;
-    const float roof0=roofRear-.035f,roof1=roofFront+.044f,crease=roof0+.58f*(roof1-roof0);
-    const float tailY=peak-.046f,crownY=peak-.007f,headerY=peak-.064f;
+    const bool peeled=(seed&4u)!=0;
+    const float roof0=roofRear-.035f,roof1=roofFront+.044f,crease=roof0+(peeled?.49f:.58f)*(roof1-roof0);
+    const float tailY=peak-.036f,crownY=peak-(peeled?.080f:model==1?.068f:.007f),headerY=peak-.053f;
     auto roofY=[&](float z){return z<crease?
         tailY+(crownY-tailY)*(z-roof0)/(crease-roof0):crownY+(headerY-crownY)*(z-crease)/(roof1-crease);};
     float contact[2][2],radius[2][2];bool rotor[2][2];
@@ -145,27 +146,37 @@ void burntRoadsideShell(Painter& p,uint32_t seed) {
     for(int side=0;side<2;++side){
         const int s=2*side-1;const float x=s*(w-.081f);
         b.box({x-.078f,.113f,rear+.26f},{x+.078f,.255f,front-.26f},steel);
-        auto door=[&](float z0,float z1,float top,float cant){
-            b.panel({s*(w-.044f),(top+.195f)*.5f,(z0+z1)*.5f},{.074f,0,0},
-                    {s*.025f,(top-.195f)*.5f,0},{s*cant,0,(z1-z0)*.5f},steel,{.3125f,1,1});
+        // One loose skin hangs from the front jamb. Turn the thickness as
+        // well as the face, leaving a wedge of daylight above the rocker.
+        auto door=[&](float z0,float z1,bool loose){
+            const float swing=loose?.326f:0.f,run=loose?.9454f:1.f;
+            const V3 hinge{s*(w-.044f),.3405f,z1},leaf=V3{s*swing,0,-run}*(z1-z0);
+            const V3 latch=hinge+leaf-V3{0,loose?.045f:0.f,0};
+            b.panel((hinge+latch)*.5f,{.074f*run,0,s*.074f*swing},{s*.025f,.1455f,0},
+                    (hinge-latch)*.5f,steel,{.3125f,1,1});
         };
-        door(rear+.287f,split-.010f,belt,0);
-        // A stripped door shell sometimes stays off its latch, without ever
-        // swinging into the road reservation. Its window is still empty.
-        bool unlatched=side==int(seed&1u) && (seed&4u);
-        door(split+.010f,front-.284f,belt+.004f,unlatched?-.044f:0);
+        door(rear+.287f,split-.010f,false);
+        door(split+.010f,front-.284f,side==int(seed&1u) && (seed&4u));
         auto pillar=[&](float a,float z,float depth,float gauge){
-            b.post({s*(w-.046f),belt-.028f,a},{s*.333f,roofY(z)+s*.333f*bank-.017f,z},
+            b.post({s*(w-.046f),belt-.028f,a},{s*.333f,roofY(z)+s*.333f*bank-.009f,z},
                    .072f,depth,steel,{.4375f,1,gauge});
         };
         pillar(scuttle,roofFront-.010f,.071f,.4375f);
         pillar(heel,roofRear+.013f,.079f,.625f);
         pillar(split,split-.021f,.068f,.4375f);
     }
-    // Door waist stays light against the empty glass band. The continuous
-    // crimped roof sits *on* the post ends and narrows into the windscreen.
-    b.roofBay(roof0,crease+.012f,tailY,roofY(crease+.012f),.377f,bank);
-    b.roofBay(crease-.012f,roof1,roofY(crease-.012f),headerY,.377f,bank);
+    // A sagging estate roof or, on a peeled shell, a turned-up lip with
+    // open sky over the front seats. The gutters still land on the header.
+    b.roofBay(roof0,crease,tailY,crownY,.377f,bank);
+    if(peeled) {
+        b.roofBay(crease,crease+.133f,crownY,peak-.011f,.377f,bank);
+        b.panel({0,headerY-.016f,roof1-.038f},{.377f,.377f*bank,0},{0,.078f,0},
+                {0,0,.081f},steel,{1,.3125f,.5f});
+        for(int s:{-1,1})
+            b.panel({s*.334f,(crownY+headerY)*.5f+s*.334f*bank-.014f,(crease+roof1)*.5f},
+                    {.079f,0,0},{0,.076f,0},{0,(headerY-crownY)*.5f,(roof1-crease)*.5f},
+                    steel,{.5f,.3125f,1});
+    }else b.roofBay(crease,roof1,crownY,headerY,.377f,bank);
     b.deck(tail,heel+.085f,.421f,.470f,.414f,.510f,.018f,0);
     // A recessed stamping across the boot, with lamp boxes set back into the
     // corners. The far lamp and the underside of the deck are visible through
@@ -184,9 +195,11 @@ void burntRoadsideShell(Painter& p,uint32_t seed) {
     // Two stripped seat frames, raked back from the pressed pan. The top
     // member is shared by the two ears; no fabric cuboids in the windscreen.
     for(int s:{-1,1}){
-        const float x=s*.188f,z=s*.037f-.052f,h=s<0?.512f:.473f;
+        const float x=s*.188f,z=s*.037f-.052f,h=s<0?.574f:.521f;
+        const float lean=s<0?.058f:.133f;
         b.panel({x,.246f,z+.086f},{.143f,0,0},{0,.072f,0},{0,.019f,.128f},steel,{1,.375f,1});
-        for(int e:{-1,1})b.post({x+e*.103f,.198f,z+.061f},{x+e*.103f,h-.039f,z-.056f},.060f,.072f,steel,{.4375f,1,.4375f});
-        b.box({x-.151f,h-.116f,z-.12f},{x+.151f,h+.015f,z+.023f},steel,{1,.3125f,.4375f});
+        for(int e:{-1,1})b.post({x+e*.110f,.198f,z+.061f},{x+e*.087f,h-.021f,z-lean},
+                                .069f,.072f,steel,{.375f,1,.375f});
+        b.panel({x,h-.038f,z-lean},{.118f,s*.023f,0},{0,.074f,0},{0,0,.076f},steel,{1,.3125f,.4375f});
     }
 }

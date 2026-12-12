@@ -18,22 +18,31 @@ struct RigidPose {
         r.t=pivot-r.dir(pivot);return r;
     }
     void put(const Frame& f,uint16_t mesh,V3 q,V3 size,Ink ink,F finish)const{
+        // Built-in fittings on a posed mesh use the same chart as Frame::put.
+        // Imported parts bring their own material with the mesh range.
+        const uint16_t tile=mesh<uint16_t(S::Count)?surfaceTile(S(mesh),finish,f.family,f.role):0;
         if(z.y==0 && x.y==0 && y.y==1){
-            f.out.push_back({f.world(point(q)),size*.5f,f.yaw+(z.x==0&&z.z==1?0.f:std::atan2(z.x,z.z)),0,0,ink,mesh,finish});
+            f.out.push_back({f.world(point(q)),size*.5f,f.yaw+(z.x==0&&z.z==1?0.f:std::atan2(z.x,z.z)),0,0,ink,mesh,finish,tile});
             return;
         }
         const float flat=std::sqrt(z.x*z.x+z.z*z.z);
         f.out.push_back({f.world(point(q)),size*.5f,
             f.yaw+(flat>.00001f?std::atan2(z.x,z.z):std::atan2(-x.z,x.x)),
-            std::atan2(-z.y,flat),flat>.00001f?std::atan2(x.y,y.y):0.f,ink,mesh,finish});
+            std::atan2(-z.y,flat),flat>.00001f?std::atan2(x.y,y.y):0.f,ink,mesh,finish,tile});
     }
+};
+
+using RailPair=std::array<RigidPose,2>;
+struct RailTravel {
+    struct Run {float pitch=0,drop=0;};
+    Run side[2];
 };
 
 // Support comes from the terrain the assembly actually spans, not the centre
 // of its selection ring. Sample ground (not roofs/foliage). Six points fit a
 // load-bearing plane, with the highest residual holding the rigid track clear
 // on convex crests. The body and every attached socket share its rotation.
-template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset,float compression=0){
+template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset,float compression=0,RailTravel* rails=nullptr){
     const float left=low.x,right=high.x,rear=low.z,front=high.z;
     if(left==right||rear==front)return {};
     const float mid=(rear+front)*.5f;
@@ -44,8 +53,11 @@ template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset,f
     }
     const float a=((support[1][0]-support[0][0])+(support[1][1]-support[0][1])+(support[1][2]-support[0][2]))/(3*(right-left));
     const float b=((support[0][2]-support[0][0])+(support[1][2]-support[1][0]))/(2*(front-rear));
-    if(a==0 && b==0 && compression==0){
-        RigidPose level;level.t.y=std::max({support[0][0],support[0][1],support[0][2],support[1][0],support[1][1],support[1][2]});return level;
+    if(a==0 && b==0){
+        const auto extremes=std::minmax({support[0][0],support[0][1],support[0][2],support[1][0],support[1][1],support[1][2]});
+        if(extremes.first==extremes.second||(!rails&&compression==0)){
+            RigidPose level;level.t.y=extremes.second;return level;
+        }
     }
     const float pitch=-std::atan(b),roll=std::atan(a*std::cos(pitch));
     auto grade=RigidPose::hinge({}, {1,0,0},pitch).then(RigidPose::hinge({}, {0,0,1},roll));
@@ -53,6 +65,23 @@ template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset,f
     for(int i=0;i<2;++i)for(int j=0;j<3;++j){
         const float x=i?right:left,z=j==0?rear:j==1?mid:front;
         h=std::max(h,support[i][j]-a*x-b*z);
+    }
+    if(rails){
+        // Keep one rigid loop and all its axles together. On a twisted road
+        // the two runs can rock in opposite directions below the common deck.
+        // Work in the plane's normal, and stop at the highest of the three
+        // contacts on each side, or at the end of the suspension's travel.
+        const float half=(front-rear)*.5f;
+        for(int i=0;i<2;++i){
+            const float base=h+a*(i?right:left);
+            const float back=(support[i][0]-base-b*rear)*grade.y.y;
+            const float centre=(support[i][1]-base-b*mid)*grade.y.y;
+            const float nose=(support[i][2]-base-b*front)*grade.y.y;
+            const float pitchDelta=std::clamp((back-nose)/(front-rear),-.055f,.055f);
+            const float drop=std::max({-.042f,back-pitchDelta*half,centre,nose+pitchDelta*half});
+            if(std::abs(pitchDelta)+std::abs(drop)<.00001f)continue;
+            rails->side[i]={pitchDelta,drop};
+        }
     }
     if(compression>0){
         // A tire can rise into its arch. Carry the cab on the average of
@@ -62,10 +91,41 @@ template<class Sample>RigidPose contactPlane(V2 low,V2 high,Sample floorOffset,f
     }
     grade.t.y=h;return grade;
 }
-RigidPose roadPlane(const World& w,V3 root,float c,float s,V2 low,V2 high,float compression=0){
+RigidPose roadPlane(const World& w,V3 root,float c,float s,V2 low,V2 high,float compression=0,RailTravel* rails=nullptr){
     return contactPlane(low,high,[&](float x,float z){
         return figureSupportHeight(w,{root.x+c*x+s*z,root.z-s*x+c*z})-root.y;
-    },compression);
+    },compression,rails);
+}
+// A rut can lower all three probes on one side while the ground between
+// them is still intact. Limit the entire rigid correction at the first
+// loaded wheel that would touch, never the wheel independently of its belt.
+template<class Mount,class Joint>
+void seatRails(const World& world,const Frame& f,const RigidPose& grade,V2 low,V2 high,
+               const std::vector<Mount>& mounts,Joint wheel,const RailTravel& travel,RailPair& rails){
+    const auto& runs=travel.side;
+    if(!runs[0].pitch&&!runs[0].drop&&!runs[1].pitch&&!runs[1].drop)return;
+    const float mid=.5f*(low.z+high.z);
+    float bottom=1.e5f;
+    for(const auto& m:mounts)if(m.joint==wheel)bottom=std::min(bottom,m.center.y-.5f*m.size.y);
+    float allowed[2]={1,1};
+    for(const auto& m:mounts){
+        if(m.joint!=wheel||m.center.y-.5f*m.size.y>bottom+.05f*m.size.y)continue;
+        const int i=m.side>0;
+        const float x=m.pivot.x,z=m.pivot.z;
+        if(x==(i?high.x:low.x)&&(z==low.z||z==mid||z==high.z))continue;
+        const float descent=runs[i].pitch*(z-mid)-runs[i].drop;
+        // One grain of slack in the stop itself. An axle just crossing
+        // this threshold must not snap the rest of the run back to level.
+        constexpr float slack=1.f/1024;
+        if(descent*allowed[i]<=slack)continue;
+        const float floor=figureSupportHeight(world,xz(f.world({x,0,z})));
+        const float clearance=(f.p.y+grade.t.y-floor)*grade.y.y-x*grade.y.x-z*grade.y.z;
+        allowed[i]=std::min(allowed[i],(std::max(0.f,clearance)+slack)/descent);
+    }
+    for(int i=0;i<2;++i){
+        rails[i]=RigidPose::hinge({0,0,mid},{1,0,0},runs[i].pitch*allowed[i]);
+        rails[i].t.y+=runs[i].drop*allowed[i];
+    }
 }
 constexpr float tireCompression(float speed){return .042f*speed;}
 
@@ -107,7 +167,7 @@ struct RigSample {
     Ride springs{};
     bool wreck=false;
     float secondary=0,secondaryPitch=0,secondarySlide=0;
-    V3 load{};
+    VehicleFlex flex{};
     V2 tread{},steerTravel{},discDrive{};
 };
 RigSample driveSample(const Vehicle& u,float time,float clock){
@@ -116,56 +176,100 @@ RigSample driveSample(const Vehicle& u,float time,float clock){
         carrier(u.kind)?ride(u,time,u.kind==Kind::Jammer?1.1f:.86f,age<0?1.f:ease((age-.30f)/.18f)):Ride{}};
     s.secondary=u.secondaryYaw-u.yaw;s.secondaryPitch=u.secondaryPitch;
     s.secondarySlide=u.kind==Kind::Tank?.032f*kick(time-u.secondaryFiredAt,.125f):0;
-    s.load=u.flex.load;s.tread=u.tread;s.steerTravel=u.steerTravel;s.discDrive=u.discDrive;return s;
+    s.flex=u.flex;s.tread=u.tread;s.steerTravel=u.steerTravel;s.discDrive=u.discDrive;return s;
 }
-bool beltFrame(float distance,const RosterMount& m){
+template<class Mount>bool beltFrame(float distance,const Mount& m){
     if(m.frames<=1)return true;
     float loops=distance/m.cycle;
     return m.frame==std::min<int>(m.frames-1,int((loops-std::floor(loops))*m.frames));
 }
+// A studio wheel can be mirrored and its paint can be off-centre. Keep
+// the axle in road space. On level roads send its spin straight through
+// instead of decomposing a rotation matrix for every wheel on both sides.
+void rollingWheel(const Frame& f,const RigidPose& road,uint16_t mesh,V3 centre,V3 size,V3 pivot,float yaw,float spin,Ink ink,F finish){
+    const auto mount=RigidPose::hinge(centre,{0,1,0},yaw);
+    const auto turn=RigidPose::hinge(pivot,mount.x,spin);
+    if(road.z.y==0&&road.x.y==0&&road.y.y==1){
+        const float steer=road.z.x==0&&road.z.z==1?0.f:std::atan2(road.z.x,road.z.z);
+        f.out.push_back({f.world(road.point(turn.point(centre))),size*.5f,f.yaw+steer+yaw,spin,0,ink,mesh,finish});
+    }else road.then(turn).then(mount).put(f,mesh,centre,size,ink,finish);
+}
+V2 localDrive(V2 v,float c,float s){return {c*v.x-s*v.z,s*v.x+c*v.z};}
+
 struct AirAngles {float pitch,bank;};
-AirAngles airAngles(Kind kind,float speed,float turn,V3 load){
-    // The fast turn envelope starts the roll. The lagging load carries it
-    // through roll-out. Only actual changes of altitude contribute to climb.
-    const float bend=turn*speed,climb=load.y*speed;
+AirAngles airAngles(Kind kind,float speed,float turn,const VehicleFlex& flex,V2 drive){
+    // Use the same continuous loads as the road springs. Roll builds as the
+    // wing takes the turn; the rate term checks it as steering comes off.
+    const auto& load=flex.load;const auto& rate=flex.rate;
+    const float bend=turn*speed,bank=load.x+.18f*rate.x;
+    const float climb=(load.y+.14f*rate.y)*speed,thrust=load.z+.12f*rate.z;
     switch(kind){
-    case Kind::Plane:return {-.045f*std::abs(bend)-.17f*climb-.055f*load.z,-.36f*bend-.235f*load.x};
-    case Kind::Heli:return {.125f*speed+.19f*load.z-.038f*climb,-.10f*bend-.125f*load.x};
-    case Kind::FPV:return {.23f*speed+.31f*load.z-.065f*climb,-.21f*bend-.16f*load.x};
-    case Kind::Recon:case Kind::Loiter:return {-.14f*climb,-.32f*bend-.18f*load.x};
+    case Kind::Plane:return {-.064f*std::abs(bank)-.20f*climb-.062f*thrust,-.355f*bend-.335f*bank};
+    case Kind::Heli:case Kind::FPV:{
+        // The cabin can be translating across or even backwards through
+        // its heading. Redirect the lean until the yaw catches up. Preserve
+        // the slower nose-up braking response as translation dies away.
+        const bool quad=kind==Kind::FPV;
+        const float lean=(quad?.275f:.14f)*speed+(quad?.38f:.225f)*thrust;
+        const float forward=lean*(1.f+drive.z-len(drive)),side=lean*drive.x;
+        if(quad)return {forward-.075f*climb,-.19f*bend-.23f*bank-side};
+        return {forward-.043f*climb,-.10f*bend-.155f*bank-side};
+    }
+    case Kind::Recon:return {-.043f*std::abs(bank)-.18f*climb-.058f*thrust,-.28f*bend-.26f*bank};
+    case Kind::Loiter:return {-.073f*std::abs(bank)-.21f*climb-.095f*thrust,-.41f*bend-.34f*bank};
     default:return {};
     }
 }
-RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,V3 load){
-    const auto a=airAngles(kind,speed,turn,load);
+RigidPose airAttitude(Kind kind,V3 centre,float speed,float turn,const VehicleFlex& flex,V2 drive){
+    const auto a=airAngles(kind,speed,turn,flex,drive);
     return RigidPose::hinge(centre,{1,0,0},a.pitch).then(RigidPose::hinge(centre,{0,0,1},a.bank));
 }
-V2 discLead(const Frame& f,V2 drive,float turn,V3 load){
+V2 discLead(V2 drive,float turn,V3 load){
     // The disc checks the cabin as it brakes and unloads as the bank catches up.
-    V2 lead{f.c*drive.x-f.s*drive.z+.25f*(turn-load.x),f.s*drive.x+f.c*drive.z+.74f*load.z};
+    const float push=.74f*load.z;
+    V2 lead{drive.x*(1.f+push)+.25f*(turn-load.x),drive.z+push*(1.f+drive.z-len(drive))};
     const float mag2=dot(lead,lead);
     return mag2>1?lead*(1/std::sqrt(mag2)):lead;
+}
+// These are displayed phases, not physical RPM. The five-blade silhouette
+// repeats sooner, so give it a slower sweep to resist temporal aliasing.
+float headPhase(float clock,Faction f){return clock*(f==Faction::Russia?12.45f:13.3f);}
+float tailPhase(float clock,Faction f){return clock*(f==Faction::Russia?21.9f:17.45f);}
+float propPhase(float clock,Kind k){return clock*(k==Kind::Recon?23.7f:26.1f);}
+float quadPhase(float clock,int side,int end,float speed,float turn){
+    // Each corner has its own start and trim. The authored axes already
+    // counter-rotate adjacent pairs; the diagonals must not stay locked.
+    return clock*(20.4f+.32f*side+.19f*end)+side*(.43f-.22f*turn)+end*(.19f-.30f*speed);
 }
 void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigSample& s,const World* world=nullptr){
     constexpr Ink neutral=0x8c8c8c,scorch=0x898682;
     const Ink train=blend(neutral,0xd99444,s.mud);
-    RigidPose grade,body;
+    RigidPose grade,body;RailPair rails;
     const bool independentTires=world&&carrier(f.role)&&!rig.tracked;
     const V3 span=rig.hi-rig.lo,centre=(rig.lo+rig.hi)*.5f;
-    if(world&&carrier(f.role))grade=roadPlane(*world,f.p,f.c,f.s,rig.supportMin,rig.supportMax,independentTires?tireCompression(s.speed):0.f);
+    if(world&&carrier(f.role)){
+        RailTravel travel;
+        grade=roadPlane(*world,f.p,f.c,f.s,rig.supportMin,rig.supportMax,
+                        independentTires?tireCompression(s.speed):0.f,rig.tracked?&travel:nullptr);
+        if(rig.tracked){
+            seatRails(*world,f,grade,rig.supportMin,rig.supportMax,rig.mounts,RJ::Wheel,travel,rails);
+            for(auto& rail:rails)rail=grade.then(rail);
+        }
+    }
+    const auto drive=localDrive(s.discDrive,f.c,f.s);
     if(carrier(f.role)){
         const bool tank=f.role==Kind::Tank;
         const V3 springCentre=tank?roofSeat(roofs[p.index],s.turret):V3{centre.x,rig.lo.y+span.y*.27f,0};
         body=RigidPose::hinge(springCentre,{1,0,0},s.springs.pitch).then(RigidPose::hinge(springCentre,{0,0,1},s.springs.roll));
         if(!tank)body.t.y+=s.springs.heave-.012f*s.kick;
-    }else body=airAttitude(f.role,centre,s.speed,s.turn,s.load);
+    }else body=airAttitude(f.role,centre,s.speed,s.turn,s.flex,drive);
     body=grade.then(body);
     RigidPose disc;
     if(f.role==Kind::Heli&&!s.wreck){
         // The moving mast neck and all blade materials use one bearing, not
         // their individual mesh centres. Tip toward accepted translation, even
         // while the nose is still slewing across it. Tail fan and gear stay on body.
-        const V2 lead=discLead(f,s.discDrive,s.turn,s.load);
+        const V2 lead=discLead(drive,s.turn,s.flex.load);
         // The second donor's radial head runs under a fixed cap. Take up a
         // little shaft insertion and use its narrower free cone above the cowl.
         constexpr float swing[]={.065f,.025f,.053f,.065f};
@@ -189,7 +293,7 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
         switch(m.joint){
         case RJ::Wheel:case RJ::Steer:{
             if(!carrier(f.role))break; // landing wheels are fixed to an airborne fuselage
-            socket=grade;
+            socket=rig.tracked?rails[m.side>0]:grade;
             if(!s.wreck){
                 if(independentTires){
                     // Each tire has its own road elevation. A short spring can
@@ -200,14 +304,18 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
                 if(m.joint==RJ::Steer)socket=socket.then(RigidPose::hinge(m.pivot,{0,1,0},
                     steering(s.turn,m.pivot.x,rig.supportMax.z-rig.supportMin.z)));
                 const auto travel=m.joint==RJ::Steer?s.steerTravel:s.tread;
-                angle=(m.axis.x<0?-1.f:1.f)*(m.side<0?travel.x:travel.z)/m.radius;
-                ink=train;finish=F::Rubber;
+                const float spin=(m.side<0?travel.x:travel.z)/m.radius;
+                if(m.axis.y==0&&m.axis.z==0){
+                    rollingWheel(f,socket,m.mesh,m.center,m.size,m.pivot,0,spin,train,F::Rubber);
+                    continue;
+                }
+                angle=m.axis.x<0?-spin:spin;ink=train;finish=F::Rubber;
             }
             break;
         }
         case RJ::Track:
             if(!beltFrame(m.side<0?s.tread.x:s.tread.z,m))continue;
-            socket=grade;if(!s.wreck){ink=train;finish=F::Rubber;}break;
+            socket=rails[m.side>0];if(!s.wreck){ink=train;finish=F::Rubber;}break;
         case RJ::Turret:socket=turret;break;
         case RJ::Bearing:socket=bearing;break;
         case RJ::Secondary:socket=secondary;break;
@@ -228,14 +336,20 @@ void fittedVehicle(const Frame& f,const Paint& p,const RosterRig& rig,const RigS
                 if(p.f==Faction::China)disc.t.y+=.0075f;
                 socket=body.then(disc);
             }
-            angle=s.time*(f.role==Kind::FPV?26.f:17.5f);if(!s.wreck)finish=F::Blade;break;
-        case RJ::TailRotor:angle=s.time*31.4f;if(!s.wreck)finish=F::Blade;break;
-        case RJ::Prop:angle=s.time*24.1f;if(!s.wreck)finish=F::Blade;break;
+            angle=f.role==Kind::FPV?quadPhase(s.time,m.side,m.pivot.z>centre.z?1:-1,s.speed,s.turn):headPhase(s.time,p.f);
+            if(!s.wreck)finish=F::Blade;break;
+        case RJ::TailRotor:angle=tailPhase(s.time,p.f);if(!s.wreck)finish=F::Blade;break;
+        case RJ::Prop:angle=propPhase(s.time,f.role);if(!s.wreck)finish=F::Blade;break;
         case RJ::Dish:angle=s.wreck?.69f:s.time*.53f;break;
         case RJ::Control:{
-            // Steer into roll-in, then ease back and counter on roll-out.
-            const float demand=s.turn*s.speed;
-            angle=s.wreck?.25f*m.side:(m.side?m.side*(.18f*demand-.12f*s.load.x):.08f*std::abs(demand))+.055f*s.load.y;
+            // Differential deflection rolls in then counters on roll-out.
+            // Common trim carries the bank and climb; the forward pair
+            // pitches the aircraft from the opposite end of the fuselage.
+            const auto& load=s.flex.load;
+            const float differential=.235f*s.turn*s.speed-.20f*load.x-.04f*s.flex.rate.x;
+            float trim=.096f*load.y+.073f*std::abs(load.x)+.065f*load.z;
+            if(m.pivot.z>centre.z)trim=-trim;
+            angle=s.wreck?.25f*m.side:m.side*differential+trim;
             break;
         }
         default:break;

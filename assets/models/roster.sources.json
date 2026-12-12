@@ -1,14 +1,14 @@
 {
   "format": "FGR2",
-  "sha256": "d887299df396a7769724d8c7b905561414103fb61cd708653640b1e359013544",
+  "sha256": "971aff26423f738244b5f5ff2608ce31c61ede4d0ea10335565847ae282c4341",
   "resources": {
     "rigs": 35,
     "mounts": 377,
     "ranges": 348,
-    "vertices": 388847,
-    "indices": 875631,
+    "vertices": 389099,
+    "indices": 877071,
     "material_pages": 26,
-    "bytes": 62536510
+    "bytes": 62543422
   },
   "recipe": "python -B tools/roster/cook.py",
   "changes": "Fitted and quantized the articulated parts, preserving outward-facing creases. Tailored sleeve, collar and trouser geometry, fitted portrait and pack finishes, weathered chassis and aircraft surfaces, and separate operator liveries on shared airframes. These are fictional game depictions, not exact replicas. The Russian tank and NATO helicopter use editable Blender workshop exteriors.",
@@ -25,7 +25,7 @@
       "asset": "references/asset-library/roster/infantry/nato-field.glb",
       "rig": 31,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "Rifle",
@@ -38,7 +38,7 @@
       "asset": "references/asset-library/roster/infantry/china-field.glb",
       "rig": 32,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "Rifle",
@@ -51,7 +51,7 @@
       "asset": "references/asset-library/roster/infantry/russia-field.glb",
       "rig": 33,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "Rifle",
@@ -64,7 +64,7 @@
       "asset": "references/asset-library/roster/infantry/iran-field.glb",
       "rig": 34,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "AntiTank",
@@ -77,7 +77,7 @@
       "asset": "references/asset-library/roster/infantry/nato-field.glb",
       "rig": 31,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "AntiTank",
@@ -90,7 +90,7 @@
       "asset": "references/asset-library/roster/infantry/china-field.glb",
       "rig": 32,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "AntiTank",
@@ -103,7 +103,7 @@
       "asset": "references/asset-library/roster/infantry/russia-field.glb",
       "rig": 33,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "AntiTank",
@@ -116,7 +116,7 @@
       "asset": "references/asset-library/roster/infantry/iran-field.glb",
       "rig": 34,
       "parts": 17,
-      "rest_triangles": 7787
+      "rest_triangles": 7933
     },
     {
       "kind": "Tank",
@@ -1104,15 +1104,15 @@
     "references/asset-library/roster/drones/fpv-ember.glb": "807f1aba84d0c2ee3e41d97ba443481ce01a5092bca3ee9b2e533a57ca543117",
     "references/asset-library/roster/infantry/rigs.json": "d1ea2f61a41a5cfb780ac767294cc79a02e544a2fb02f0e2aa26a0a8b91360ee",
     "references/asset-library/roster/infantry/sources.json": "78f7a15a57d20d27444fd2b72dfb65862e57adcce4cd774cd5448337010cae8f",
-    "references/asset-library/roster/infantry/nato-field.glb": "93b76b12063245959adac088f267f6908385b3ae6077fbe5dcc3997f2b12be9e",
-    "references/asset-library/roster/infantry/china-field.glb": "cafeabfa71beb9f14f8d2e1f3190e8b6d0968d84add5e86b95bdd013a46ef99f",
-    "references/asset-library/roster/infantry/russia-field.glb": "c39838cc9dfc89e4b57304d738155c5ac17d1d834a785635164e12c9ac7f3261",
-    "references/asset-library/roster/infantry/iran-field.glb": "87b5c5beaba97912671bbe49a4c476ea6959e9c6516b4ba609688535c2d4a692",
-    "references/asset-library/roster/infantry/field.receipt.json": "0c01289c9d49b1e031a43448c3db5682efb6bbc4abec0924df9c959a9cf38b96",
-    "tools/roster/infantry_cook.py": "fcd394eb7e33fa67a53695be2426065463184718b38122a49a010cb1b8e56647",
-    "tools/roster/infantry_drape.py": "3f2adc1119ed41a18ddd1116af2995494f56263b792675b1a320086ff032a918",
-    "tools/roster/infantry_finish.py": "6e4f897479b4cde52d8a85365cbd0f151734a99a856e0860aeb484ae1ac6e35e",
-    "tools/roster/ground_finish.py": "05c4a1608d0c8c7d78d86800aaaa2e0a37af5b2aebd4a37496016eb46182cbe5",
-    "tools/roster/air_finish.py": "ede3d3bb316002eeb4110d5a53f91eafbec67208a1e5e589b13f3ecfeecaf8eb"
+    "references/asset-library/roster/infantry/nato-field.glb": "8c7366f75c4b6797a975518db57a326a428f64270ee8e1f6c15fded4186b19f8",
+    "references/asset-library/roster/infantry/china-field.glb": "711b7e383a2393536a03bde4cd032c722481771255c7814c919455beca4b52a1",
+    "references/asset-library/roster/infantry/russia-field.glb": "14c0dcf93e80cffda820acf28a387fcc215d63e2e59e9a218231a0aaa6af5244",
+    "references/asset-library/roster/infantry/iran-field.glb": "e9a82ffa71aeec3797a69b03afa566aee3c0f5e7d6e7ae89f77f525217d5e7c1",
+    "references/asset-library/roster/infantry/field.receipt.json": "4b1767552580b3415ee1b53f4ecab23f53e37b28e5829a1780fb478464bc6249",
+    "tools/roster/infantry_cook.py": "5f2cf4684eec94c2e034c21da266ddc314d2226c5a5b6675973a3767fa920c1b",
+    "tools/roster/infantry_drape.py": "38f80c4bb86ec7d1657734e1d0c8216d86d9b2c564ac0b0058e8c24e6ad9717c",
+    "tools/roster/infantry_finish.py": "0401340c159c09a0cb14a5c6f8482e4e8c91b5401e8a93e7510c2399724532cd",
+    "tools/roster/ground_finish.py": "89251c34496d99cd2dcad46e62ae0ce8591aa99527e44ef3164facb62d7c3b8d",
+    "tools/roster/air_finish.py": "e1f61992d028d930f09f3ec7e0663ed8247b9e845536f250d8d23848333c8dbf"
   }
 }

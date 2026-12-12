@@ -6,7 +6,7 @@ enum class Chart : int {
     WingA,WingB,WingC,WingD, JetA,JetB,JetC,JetD, HeliA,HeliB,HeliC,HeliD,
     Deck,Apron,Turret,Cheek,House,HouseSide,TruckRoof,TruckSide,Fin,Stabilizer,
     Rotor,Skirt,Pack,Helmet,Uniform,Sleeve,Glider,Rim,Stow,Screen,CarrierDeck,
-    FinB,FinC,FinD,Nacelle,Spine,Vest,Count
+    FinB,FinC,FinD,Nacelle,Spine,Vest,Transfer,Tab,Roll,Embroidery,Count
 };
 namespace paint {
 constexpr int edge=256;
@@ -91,7 +91,7 @@ void groundCoat(Sheet& s,int id) {
     auto chart=Chart(id);
     bool air=id<12 || chart==Chart::Fin || chart==Chart::Stabilizer || chart==Chart::Glider ||
              (chart>=Chart::FinB && chart<=Chart::Spine);
-    bool cloth=(id>=24 && id<=27) || chart==Chart::Vest || chart==Chart::Stow;
+    bool cloth=(id>=24 && id<=27) || chart==Chart::Vest || chart==Chart::Stow || chart==Chart::Roll || chart==Chart::Embroidery;
     bool darkMetal=id==22 || id==29 || id==31;
     for(int y=0;y<edge;++y)for(int x=0;x<edge;++x) {
         float u=(x+.5f)/edge,v=(y+.5f)/edge;
@@ -214,6 +214,53 @@ void armored(Sheet& s,Chart chart) {
         else {for(int j=1;j<4;++j)s.seam(64.f*j,24,64.f*j-4,217,1.8f);s.text(78,95,"GF",2.8f,3.8f,ink(0xc8c8b8));}
     }
 }
+void bindings(Sheet& s){
+    // The roll winds around U. Folded selvages run along its length;
+    // compress the webbing into the same two grooves as the loft.
+    for(float x:{29.f,63.f,137.f,197.f})s.seam(x,0,x+3,256,2.1f);
+    for(float y:{14.f,242.f})s.seam(0,y,256,y,3.f);
+    for(float y:{51.f,203.f}){
+        s.rect(0,y-11,256,22,ink(0x383b34,.99f),.64f);
+        s.rect(0,y-7,256,14,ink(0x656457,.93f));
+        for(float d:{-5.f,5.f})for(int x=0;x<256;x+=7)
+            s.rect(float(x),y+d,5,1.4f,ink(0xb4af99,.9f));
+        s.rect(37,y-10,24,20,ink(0x444841,.53f));
+        s.frame(37,y-10,24,20,2,2.8f);
+        s.rect(41,y-6,16,12,ink(0x888272,.88f));
+        s.line(49,y-8,49,y+8,3,ink(0xc0bdaa,.47f));
+    }
+}
+
+void identification(Sheet& s,Chart part){
+    // Multipliers over the owner's dye. The large ring is open geometry;
+    // the compact stencil keeps its field of colour under minification.
+    const bool sewn=part==Chart::Embroidery;
+    if(part==Chart::Transfer){
+        s.rect(0,0,256,256,ink(0x91948c,.74f),.63f);
+        for(float x:{50.f,186.f})s.seam(x,0,x+4,256,1.6f);
+        s.wear(7,5,243,247,53,440);
+        return;
+    }
+    s.rect(0,0,256,256,ink(0x494e49,.92f),.78f);
+    s.oval(128,128,112,111,ink(0xb9b8a8,.83f),.82f);
+    s.oval(128,128,100,99,ink(0x696f6b,.85f),.96f);
+    s.oval(128,128,90,89,ink(0x989b91,.81f),.90f);
+    if(sewn){
+        for(int j=0;j<64;++j){
+            float a=j*(2*Pi/64),x=std::cos(a),y=std::sin(a);
+            s.line(128+101*x,128+101*y,128+112*x,128+112*y,4,ink(0x61665b,.95f));
+        }
+        for(float y:{75.f,131.f}){
+            s.line(71,y+35,128,y,22,ink(0x4a5048,.94f));
+            s.line(128,y,185,y+35,22,ink(0x4a5048,.94f));
+        }
+    }else{
+        s.oval(128,128,71,70,ink(0x525650,.79f));
+        s.line(70,128,186,128,17,ink(0xc2c0ae));
+        s.line(128,68,128,188,17,ink(0xc2c0ae));
+        s.wear(14,10,227,234,79,300);
+    }
+}
 void equipment(Sheet& s,Chart part) {
     if(part==Chart::Fin || (part>=Chart::FinB && part<=Chart::FinD) || part==Chart::Stabilizer || part==Chart::Glider){
         if(part==Chart::Stabilizer || part==Chart::Glider){wing(s,2,true);if(part==Chart::Glider){roundel(s,64,109,9,21,0);s.text(181,95,"SV",2.1f,3.4f,ink(0x656f72));}return;}
@@ -246,7 +293,9 @@ void equipment(Sheet& s,Chart part) {
             }
         }
         s.frame(49,54,41,24,4,2);s.text(55,59,"FG",2.1f,2.8f,ink(0xd8cfb3));
-    }else if(part==Chart::Rotor){
+    }else if(part==Chart::Roll)bindings(s);
+    else if(part==Chart::Transfer || part==Chart::Tab || part==Chart::Embroidery)identification(s,part);
+    else if(part==Chart::Rotor){
         s.rect(0,0,256,38,ink(0x777d78,.43f));s.rect(0,223,256,14,ink(0xc9b98e,.74f));s.rect(0,237,256,20,ink(0x91938f));
         s.seam(0,40,255,40,2);s.seam(83,0,83,256,2);s.seam(0,201,255,201,1);
     }else if(part==Chart::Pack || part==Chart::Stow){
@@ -274,8 +323,9 @@ void unitMaterialTiles(uint32_t& edge,std::vector<uint8_t>& rgba) {
     using namespace art;using namespace paint;
     constexpr int layouts[16][4]={{0,4,20,21},{1,5,33,21},{2,6,34,21},{3,7,35,21},
         {8,22,31,21},{9,22,31,21},{10,22,31,21},{11,22,31,21},
-        {12,13,29,23},{14,15,29,30},{32,13,29,23},{16,17,29,30},
-        {18,19,29,31},{26,27,25,24},{28,5,20,21},{36,37,38,24}};
+        {12,13,29,23},{14,15,int(Chart::Transfer),30},{32,13,int(Chart::Tab),23},
+        {16,17,int(Chart::Roll),30},{18,19,int(Chart::Embroidery),31},
+        {26,27,25,24},{28,5,20,21},{36,37,38,24}};
     edge=2*paint::edge;size_t stride=size_t(edge)*edge*4;rgba.resize(stride*16);
     std::vector<uint8_t> brush(paint::edge*paint::edge*4);
     for(int i=0;i<int(Chart::Count);++i){

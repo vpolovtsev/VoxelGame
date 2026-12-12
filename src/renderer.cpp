@@ -210,6 +210,7 @@ struct Renderer::Impl {
  struct Layer {
   ComPtr<ID3D11RenderTargetView> colorTarget,linearTarget;ComPtr<SRV> color,depth;
   ComPtr<ID3D11DepthStencilView> depthTarget,particleDepth;
+  ComPtr<ID3D11UnorderedAccessView> fieldColor;
  };
  Layer terrain,actors;ComPtr<ID3D11RenderTargetView> contactTarget;ComPtr<SRV> contactMask;UINT swapFlags=0;
  std::array<Layer,2> samples;HistoryCB history{};FrameCB previous{};ComPtr<Buffer> historyCB;ComPtr<ID3D11PixelShader> prepareTerrainPS;
@@ -220,7 +221,7 @@ struct Renderer::Impl {
  ComPtr<ID3D11DepthStencilState> replaceDepth;
  ComPtr<ID3D11BlendState> blend;ComPtr<Buffer> cb,weatherCB,resolveCB,vertices,indices;
  ComPtr<IDXGIDevice2> completionQueue;HANDLE completed=nullptr;
- ComPtr<ID3D11VertexShader> fullscreen,modelVS,castVS,fragmentVS,effectVS,shotVS,weatherVS;ComPtr<ID3D11PixelShader> terrainPS,terrainLocalPS,modelPS,fragmentPS,softPS,shotPS,resolvePS,contactPS;
+ ComPtr<ID3D11VertexShader> fullscreen,modelVS,modelDepthVS,castVS,fragmentVS,effectVS,shotVS,weatherVS;ComPtr<ID3D11PixelShader> terrainPS,terrainLocalPS,modelPS,fragmentPS,softPS,shotPS,resolvePS,contactPS;
  ComPtr<ID3D11PixelShader> terrainResolvePS,compositePS;
  ComPtr<ID3D11VertexShader> selectionVS;ComPtr<ID3D11PixelShader> selectionPS;
  ComPtr<ID3D11InputLayout> selectionLayout;Stream selectionStream;std::vector<SelectionRing> rings;
@@ -272,10 +273,14 @@ struct Renderer::Impl {
   auto vs=[&](const char* name,ComPtr<ID3D11VertexShader>& shader){auto b=shaderCode(name);check(dev->CreateVertexShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&shader),name);return b;};
   auto ps=[&](const char* name,ComPtr<ID3D11PixelShader>& shader){auto b=shaderCode(name);check(dev->CreatePixelShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&shader),name);};
   vs("screenVS",fullscreen);ps("terrainPS",terrainPS);ps("terrainLocalPS",terrainLocalPS);ps("resolvePS",resolvePS);ps("contactPS",contactPS);
-  ps("nativeLocalHitPS",hitLocal);ps("nativeHitPS",hitAll);
-  ps("nativeLocalSurfacePS",coatLocal);ps("nativeSurfacePS",coatAll);
-  ps("nativeQuickHitPS",hitFast);ps("nativeQuickAllPS",hitFastAll);ps("nativeQuickSurfacePS",coatFast);
-  {auto b=shaderCode("nativeFieldCS");check(dev->CreateComputeShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&fieldCS),"nativeFieldCS");}
+  auto cs=[&](const char* entry,ComPtr<ID3D11ComputeShader>& result){
+   auto b=shaderCode(entry);check(dev->CreateComputeShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&result),entry);
+  };
+  cs("nativeLocalHitCS",hitLocal);cs("nativeHitCS",hitAll);
+  cs("nativeLocalSurfaceCS",coatLocal);cs("nativeSurfaceCS",coatAll);
+  cs("nativeQuickHitCS",hitFast);cs("nativeQuickAllCS",hitFastAll);cs("nativeQuickSurfaceCS",coatFast);
+  ps("nativeDepthPS",nativeDepth);
+  cs("nativeFieldCS",fieldCS);
   graphicsCB=constants(dev.Get(),16);
   ps("terrainResolvePS",terrainResolvePS);ps("compositePS",compositePS);
   auto selection=vs("selectionVS",selectionVS);ps("selectionPS",selectionPS);
@@ -287,9 +292,9 @@ struct Renderer::Impl {
   check(dev->CreateInputLayout(leafFields,UINT(std::size(leafFields)),newspaper->GetBufferPointer(),newspaper->GetBufferSize(),&paperLayout),"Create loose paper layout");
   ps("prepareTerrainPS",prepareTerrainPS);historyCB=constants(dev.Get(),sizeof(HistoryCB));
   vs("coverVS",coverVS);ps("coverPS",coverPS);
-  {auto b=shaderCode("coverCS");check(dev->CreateComputeShader(b->GetBufferPointer(),b->GetBufferSize(),nullptr,&coverCS),"coverCS");}
+  cs("coverCS",coverCS);
   createSurfaceFill();
-  auto model=vs("modelVS",modelVS);vs("castVS",castVS);ps("modelPS",modelPS);
+  auto model=vs("modelVS",modelVS);vs("modelDepthVS",modelDepthVS);vs("castVS",castVS);ps("modelPS",modelPS);
   vs("mirrorVS",mirrorVS);ps("mirrorPS",mirrorPS);mirrorCB=constants(dev.Get(),sizeof(F4));
   D3D11_INPUT_ELEMENT_DESC modelFields[]={
    vertex("POSITION",DXGI_FORMAT_R32G32B32_FLOAT,0),vertex("NORMAL",DXGI_FORMAT_R32G32B32_FLOAT,12),vertex("TEXCOORD",DXGI_FORMAT_R32G32_FLOAT,24),vertex("OCCLUSION",DXGI_FORMAT_R32_FLOAT,32),
@@ -365,13 +370,18 @@ struct Renderer::Impl {
   restoreOverlay();width=w;height=h;
   const F4 dims{float(w),float(h),1.f/w,1.f/h};ctx->UpdateSubresource(resolveCB.Get(),0,nullptr,&dims,0,0);
  }
- Layer makeLayer(int w,int h,bool linearView,bool particles=false){
+ Layer makeLayer(int w,int h,bool linearView,bool particles=false,bool nativeColor=false){
   Layer layer;D3D11_TEXTURE2D_DESC d{};d.Width=w;d.Height=h;d.MipLevels=d.ArraySize=d.SampleDesc.Count=1;
-  d.Format=DXGI_FORMAT_B8G8R8A8_TYPELESS;d.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
+  d.Format=DXGI_FORMAT_R8G8B8A8_TYPELESS;d.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
+  if(nativeColor)d.BindFlags|=D3D11_BIND_UNORDERED_ACCESS;
   ComPtr<ID3D11Texture2D> color,z;check(dev->CreateTexture2D(&d,nullptr,&color),"Allocate world color");
-  D3D11_RENDER_TARGET_VIEW_DESC rt{};rt.Format=DXGI_FORMAT_B8G8R8A8_UNORM;rt.ViewDimension=D3D11_RTV_DIMENSION_TEXTURE2D;
+  D3D11_RENDER_TARGET_VIEW_DESC rt{};rt.Format=DXGI_FORMAT_R8G8B8A8_UNORM;rt.ViewDimension=D3D11_RTV_DIMENSION_TEXTURE2D;
+  if(nativeColor){
+   D3D11_UNORDERED_ACCESS_VIEW_DESC u{};u.ViewDimension=D3D11_UAV_DIMENSION_TEXTURE2D;u.Format=rt.Format;
+   check(dev->CreateUnorderedAccessView(color.Get(),&u,&layer.fieldColor),"Create native color writer");
+  }
   check(dev->CreateRenderTargetView(color.Get(),&rt,&layer.colorTarget),"Create display-encoded world target");
-  D3D11_SHADER_RESOURCE_VIEW_DESC sr{};sr.Format=DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;sr.ViewDimension=D3D11_SRV_DIMENSION_TEXTURE2D;sr.Texture2D.MipLevels=1;
+  D3D11_SHADER_RESOURCE_VIEW_DESC sr{};sr.Format=DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;sr.ViewDimension=D3D11_SRV_DIMENSION_TEXTURE2D;sr.Texture2D.MipLevels=1;
   check(dev->CreateShaderResourceView(color.Get(),&sr,&layer.color),"Create linear-light world source");
   if(linearView||particles){rt.Format=sr.Format;check(dev->CreateRenderTargetView(color.Get(),&rt,&layer.linearTarget),"Create sRGB world target");}
   d.Format=DXGI_FORMAT_R32_TYPELESS;d.BindFlags=D3D11_BIND_DEPTH_STENCIL|D3D11_BIND_SHADER_RESOURCE;check(dev->CreateTexture2D(&d,nullptr,&z),"Allocate world depth");
@@ -399,7 +409,7 @@ struct Renderer::Impl {
   if(w!=sceneWidth||h!=sceneHeight||checker!=bool(samples[0].color)){
    native={};samples={};historyReady=false;phase=0;
    const bool reconstruct=w<width||h<height;
-   terrain=makeLayer(w,h,checker,!reconstruct);contactTarget.Reset();contactMask.Reset();
+   terrain=makeLayer(w,h,checker,!reconstruct,w==width&&h==height);contactTarget.Reset();contactMask.Reset();
    if(checker)for(auto& s:samples)s=makeLayer(w/2,h,false);
    if(reconstruct){
     if(!actors.color)actors=makeLayer(width,height,true,true);
@@ -823,16 +833,19 @@ struct Renderer::Impl {
   }
   Buffer* sampling=checker?historyCB.Get():nullptr;ctx->PSSetConstantBuffers(2,1,&sampling);
   auto& raw=checker?samples[phase]:terrain;auto vp=viewport(checker?sceneWidth/2:sceneWidth,sceneHeight);
-  ctx->RSSetViewports(1,&vp);auto* target=raw.colorTarget.Get();ctx->OMSetRenderTargets(1,&target,raw.depthTarget.Get());
+  ctx->RSSetViewports(1,&vp);auto* target=raw.colorTarget.Get();
   ctx->OMSetDepthStencilState(replaceDepth.Get(),0);
-  bindImprints(g,v,visible,t);
+  bindImprints(g,v,visible,t,views);
   lastSceneBytes=sceneBytes;sceneBytes=0;
   // Both pools were synchronized above, including records allocated by the
   // current edit. Switch BEFORE sampling any row past the small edit bank.
   const bool local=terrainLocalBanks(g.world.bricks.size(),payload.prefix,g.world.shellLoss.size(),shellLoss.prefix);
   ctx->RSSetState(twoSided.Get());ctx->IASetInputLayout(nullptr);ctx->VSSetShader(fullscreen.Get(),nullptr,0);
-  if(nativeDraw)nativeTerrain(local,v.nativeLighting==0);
-  else {ctx->PSSetShader(local?terrainLocalPS.Get():terrainPS.Get(),nullptr,0);ctx->Draw(3,0);mark(7);}
+  if(nativeDraw)nativeTerrain(local,v.nativeLighting==0,views,samplers);
+  else {
+   ctx->OMSetRenderTargets(1,&target,raw.depthTarget.Get());
+   ctx->PSSetShader(local?terrainLocalPS.Get():terrainPS.Get(),nullptr,0);ctx->Draw(3,0);mark(7);
+  }
   mark(3);
   // Start the expensive world trace while the host records the native
   // geometry, resolve and D2D instruments. Flush submits; it does not wait.
@@ -861,7 +874,7 @@ struct Renderer::Impl {
    // overlapping part. Both passes project identical vertices; <= retains
    // the authored draw order for coincident decals.
    auto* depthTarget=actors.color?actors.depthTarget.Get():terrain.depthTarget.Get();
-   ctx->OMSetRenderTargets(0,nullptr,depthTarget);drawParts(modelVS.Get(),nullptr);
+   ctx->OMSetRenderTargets(0,nullptr,depthTarget);drawParts(modelDepthVS.Get(),nullptr);
    ctx->OMSetRenderTargets(1,&target,depthTarget);ctx->OMSetDepthStencilState(readDepth.Get(),0);
    drawParts(modelVS.Get(),modelPS.Get());ctx->OMSetDepthStencilState(writeDepth.Get(),0);
   }

@@ -45,6 +45,10 @@ uint16_t surfaceTile(S s,F finish,int family,Kind kind){
     case S::SkirtPanel:case S::Hub:case S::Sprocket:return 9;
     case S::Cheek:return 10;
     case S::Spine:case S::Nacelle:case S::Jerkin:return 16;
+    // Shared livery sheets, quadrant two: the identity marks are painted
+    // on an airframe but stitched onto the cloth of a fitted sleeve.
+    case S::Roundel:return 10;
+    case S::SleevePatch:return kind==Kind::Rifle||kind==Kind::AntiTank?13:11;
     case S::Bedroll:return 12;
     case S::Cab:case S::Shelter:case S::Dish:case S::ArrayPanel:return 13;
     case S::Body:case S::Sleeve:case S::Trouser:case S::Helmet:
@@ -136,20 +140,24 @@ struct Vehicle {
         tread{p.travelPhase+p.treadBias.x,p.travelPhase+p.treadBias.z},
         steerTravel{p.travelPhase+p.steerBias.x,p.travelPhase+p.steerBias.z},discDrive(p.discDrive){}
 };
+// The low half is independent of the high bits used for actorOffset.
+float motorTrim(Id id){return float((id*2654435761u)&65535u)*(1.f/32768.f)-1.f;}
 struct Ride {float heave,pitch,roll,whip;};
 Ride ride(const Vehicle& u,float time,float scale,float settled=1.f){
-    const float rest=(1.f-u.motion)*settled,t=time+float(u.id%31)*.263f;
-    const float motor=spring(rest,12.4f*t);
+    const float rest=1.f-u.motion,t=time*(1.f+.037f*motorTrim(u.id))+float(u.id%31)*.263f;
+    const float motor=spring(rest,12.4f*t),sway=spring(rest,5.2f*t);
     const auto& load=u.flex.load;const auto& rate=u.flex.rate;
     const bool truck=u.kind==Kind::Jammer;
-    // Steering leads the sprung mass. A change of grade takes up spring
-    // travel, but a steady gradient or a smooth straight road is not a bump.
-    const float corner=.32f*u.turnBlend*u.motion+.68f*load.x;
-    const float squat=(truck?.016f:.009f)*std::abs(load.z)+(truck?.024f:.014f)*rate.y;
-    return {scale*(.0028f*motor-squat)*settled,
-            scale*(.004f*motor-(truck?.078f:.054f)*load.z+.017f*rate.y)*settled,
-            scale*((truck?.084f:.047f)*corner+.002f*motor)*settled,
-            .031f*spring(rest,5.2f*t)-.088f*corner-.105f*load.z-.043f*(rate.x+rate.z)};
+    // Tire forces arrive before the body takes a set. A little of the
+    // continuous spring velocity catches the lurch, then releases the load
+    // on rebound. No new road motion from a clock or a destination.
+    const float corner=.27f*u.turnBlend*u.motion+.73f*load.x+.16f*rate.x;
+    const float thrust=load.z+.18f*rate.z;
+    const float squat=(truck?.018f:.010f)*std::abs(thrust)+(truck?.029f:.017f)*rate.y;
+    const float pitch=.0044f*motor-(truck?.093f:.068f)*thrust+.022f*rate.y;
+    const float roll=(truck?.101f:.062f)*corner+.0032f*sway;
+    return {scale*(.0035f*motor-squat)*settled,scale*pitch*settled,scale*roll*settled,
+            .035f*sway*settled-.098f*corner-.11f*load.z-.061f*(rate.x+rate.z)};
 }
 void aerialWhip(const Frame& a,V3 base,V3 tip,float flex,float width){
     V3 elbow=base+(tip-base)*.55f+V3{flex*.17f,0,0};
@@ -220,7 +228,7 @@ V3 yawed(V3 v,float yaw){
 }
 #include "roster_motion.inl"
 #include "figure_pose.inl"
-void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const StudioTankRig& rig){
+void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const StudioTankRig& rig,const RailPair& rails){
     using J=StudioJoint;
     const float age=clock-u.firedAt,recoil=kick(age,.30f);
     const Ride rideState=ride(u,clock,.85f,age<0?1.f:ease((age-.30f)/.18f));
@@ -234,18 +242,12 @@ void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const
         if(m.joint!=J::Wheel && m.joint!=J::Belt)continue;
         gear=true;
         const float travel=m.side<0?u.tread.x:u.tread.z;
+        const auto& rail=rails[m.side>0];
         if(m.joint==J::Belt){
-            if(m.frames>1){
-                float loops=travel/m.cycle;
-                if(m.frame!=std::min<int>(m.frames-1,int((loops-std::floor(loops))*m.frames)))continue;
-            }
-            f.put(S(m.mesh),m.center,m.size,stain,F::Rubber,m.yaw);
+            if(!beltFrame(travel,m))continue;
+            rail.then(RigidPose::hinge(m.center,{0,1,0},m.yaw)).put(f,m.mesh,m.center,m.size,stain,F::Rubber);
         }else{
-            float spin=m.spinSign*travel*(2.f/m.size.y);
-            auto axle=f.at(m.pivot,m.yaw);
-            size_t wheel=f.out.size();
-            axle.put(S(m.mesh),yawed(m.center-m.pivot,-m.yaw),m.size,stain);
-            incline(axle,wheel,{},spin,0);
+            rollingWheel(f,rail,m.mesh,m.center,m.size,m.pivot,m.yaw,m.spinSign*travel*(2.f/m.size.y),stain,F::Paint);
         }
     }
     // A photo kit may supply a clean hull above the skirt but no recoverable
@@ -267,7 +269,6 @@ void studioTank(const Frame& f,const Paint& p,const Vehicle& u,float clock,const
     incline(f,shell,roofSeat(roofs[p.index],u.turret-u.yaw),rideState.pitch,rideState.roll);
 }
 void tank(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
-    if(p.f==Faction::NATO)if(const auto* rig=studioTankRig()){studioTank(f,p,u,clock,*rig);return;}
     constexpr float lengths[]={1.94f,1.89f,1.81f,1.89f},widths[]={1.10f,1.06f,1.07f,1.08f};
     constexpr float turretL[]={1.076f,.99f,.77f,.96f},turretW[]={.849f,.783f,.798f,.795f};
     float t=auditionRoofH[p.index],l=turretL[p.index],w=turretW[p.index];
@@ -435,7 +436,7 @@ void loiter(const Frame& f,const Paint& p,float clock) {
     f.put(S::Bubble,{0,.159f,-.115f},{.040f,.026f,.051f},beacon(clock),F::Glass);
     insignia(f,p,{0,.177f,.032f},.078f);
 }
-void fpv(const Frame& f,const Paint& p,float phase) {
+void fpv(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     f.put(S::Plate,{0,.074f,0},{.167f,.066f,.232f},recess,F::Metal);
     f.put(S::Pack,{0,.116f,-.026f},{.112f,.089f,.142f},p.l.shadow,F::Cloth);
     f.put(S::Pod,{0,.099f,.089f},{.096f,.088f,.115f},p.l.jet);
@@ -446,7 +447,7 @@ void fpv(const Frame& f,const Paint& p,float phase) {
             V3 motor{s*(.187f+e*.014f),.115f,e*.159f};
             f.link(S::Mast,{s*.040f,.075f,e*.044f},motor,.039f,.034f,gunmetal,F::Metal);
             f.put(S::Mast,motor,{.061f,.061f,.060f},p.l.shadow,F::Metal,0,-Pi*.5f);
-            auto r=f.at(motor+V3{0,.038f,0},phase*s*e+.31f*s);
+            auto r=f.at(motor+V3{0,.038f,0},quadPhase(clock,s,e,u.motion,u.turnBlend)*s*e);
             for(int j=0;j<2;++j) r.at({},j*Pi).put(S::Blade,{0,0,.055f},{.036f,.015f,.133f},j?p.l.jet:gunmetal,F::Blade);
         }
     }
@@ -455,7 +456,7 @@ void fpv(const Frame& f,const Paint& p,float phase) {
 
 void plane(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     size_t first=f.out.size();
-    const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex.load);
+    const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex,{});
     int i=p.index; bool twin=i>=2;
     constexpr float span[]={2.21f,2.02f,2.40f,2.22f},length[]={2.47f,2.49f,2.66f,2.53f};
     float body=i==2?.427f:i==3?.405f:.337f;
@@ -502,7 +503,7 @@ void plane(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     incline(f,first,{0,.205f,0},attitude.pitch,attitude.bank);
 }
 
-void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
+void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float clock) {
     size_t first=f.out.size();
     int i=p.index; const bool cabin=i==2, skids=i==3;
     float width=cabin?.503f:i==3?.276f:i==1?.317f:.349f, len=cabin?1.453f:i==1?1.323f:1.276f;
@@ -549,7 +550,7 @@ void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
         f.put(S::Wheel,{0,.071f,-.563f},{.057f,.137f,.137f},rubber,F::Rubber);
     }
     f.link(S::Mast,{0,.490f,-.023f},{0,.727f,-.023f},.069f,.069f,steel,F::Metal);
-    auto rotor=f.at({0,.728f,-.023f},phase);
+    auto rotor=f.at({0,.728f,-.023f},headPhase(clock,p.f));
     int blades=i==3?2:(i==0?4:5);
     size_t disc=f.out.size();
     rotor.put(S::Hatch,{0,0,0},{.181f,.081f,.181f},gunmetal,F::Metal);
@@ -560,12 +561,13 @@ void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
         b.link(S::Mast,{-.038f,-.041f,.046f},{.012f,.022f,.142f},.019f,.021f,p.l.panel,F::Metal);
         b.put(S::Blade,{.032f,.033f,.668f},{i==3?.159f:.133f,.040f,1.108f},gunmetal,F::Blade,.051f,-.019f);
     }
-    const V2 lead=discLead(f,u.discDrive,u.turnBlend,u.flex.load);
+    const V2 drive=localDrive(u.discDrive,f.c,f.s);
+    const V2 lead=discLead(drive,u.turnBlend,u.flex.load);
     incline(f,disc,{0,.728f,-.023f},.080f*lead.z,-.080f*lead.x);
     if(skids)f.put(S::Shroud,{.038f,.628f,-1.184f},{.085f,.346f,.346f},p.l.panel);
     int vanes=skids?6:3;float radius=skids?.117f:.168f;
     for(int j=0;j<vanes;++j){
-        float a=phase*1.71f+j*2*Pi/vanes;
+        float a=tailPhase(clock,p.f)+j*2*Pi/vanes;
         // Tail fan blade width runs in the YZ disc, not along the axle.
         f.put(S::Blade,{.057f,.628f-radius*.5f*std::sin(a),-1.184f+radius*.5f*std::cos(a)},
               {.043f,.022f,radius},p.l.shadow,F::Blade,0,a,Pi*.5f);
@@ -574,7 +576,7 @@ void helicopter(const Frame& f,const Paint& p,const Vehicle& u,float phase) {
     float cover=skids?.624f:.565f;
     f.put(S::Plate,{.020f,cover,-.167f},{.125f,.027f,.149f},p.l.paint);
     insignia(f,p,{.020f,cover+.014f,-.167f},.101f);
-    const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex.load);
+    const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex,drive);
     incline(f,first,{0,.49f,-.023f},attitude.pitch,attitude.bank);
 }
 } // namespace
@@ -651,7 +653,8 @@ V3 airDischargeSocket(const Unit& u,Faction faction,bool wing){
     const auto& at=u.previous;
     V3 cue;
     if(const auto* rig=rosterRig(u.kind,faction)){
-        auto body=airAttitude(u.kind,(rig->lo+rig->hi)*.5f,at.driveBlend,at.turnBlend,at.flex.load);
+        const V2 drive=localDrive(at.discDrive,std::cos(at.yaw),std::sin(at.yaw));
+        auto body=airAttitude(u.kind,(rig->lo+rig->hi)*.5f,at.driveBlend,at.turnBlend,at.flex,drive);
         cue=body.point(wing?rig->wingCue:rig->noseCue);
     }else if(u.kind==Kind::Heli)cue=wing?V3{.31f,.34f,.12f}:V3{0,.27f,.82f};
     else cue={.63f,.10f,.13f};
@@ -664,34 +667,45 @@ uint32_t teamColor(int owner,int team,int myTeam) {
     return (team==myTeam?friendly:hostile)[static_cast<unsigned>(owner)%10];
 }
 static void vehicleAt(const Frame& f,const Paint& p,const Vehicle& u,float time,const World* world){
+    // Separate the initial azimuth and the small persistent speed spread.
+    // Only accepted distance winds extra phase: no time * changing throttle.
     float clock=time+gait::actorOffset(u.id);
-    // Add phase from integrated travel, not elapsed time times a changing
-    // speed. A stopped or blocked flyer retains its phase and idle spin.
-    if(u.kind==Kind::Heli||u.kind==Kind::FPV||u.kind==Kind::Recon)
-        clock+=.008f*u.travelPhase+.014f*u.flex.load.y;
+    if(u.kind==Kind::Heli||u.kind==Kind::FPV||u.kind==Kind::Recon||u.kind==Kind::Loiter){
+        clock+=time*motorTrim(u.id)*(u.kind==Kind::Heli?.021f:.039f)+.004f*u.travelPhase+.005f*u.flex.load.y;
+    }else if(u.kind==Kind::Jammer){
+        clock=time*(1.f+.045f*motorTrim(u.id))+12.9f*gait::actorOffset(u.id);
+    }
     if(const auto* rig=rosterRig(u.kind,p.f)){
         fittedVehicle(f,p,*rig,driveSample(u,time,clock),world);return;
     }
+    const auto* studio=u.kind==Kind::Tank&&p.f==Faction::NATO?studioTankRig():nullptr;
+    RigidPose grade;RailPair rails;
+    if(world&&carrier(u.kind)){
+        constexpr V2 low{-.42f,-.68f},high{.42f,.68f};
+        RailTravel travel;
+        grade=roadPlane(*world,f.p,f.c,f.s,low,high,0,studio?&travel:nullptr);
+        if(studio)seatRails(*world,f,grade,low,high,studio->mounts,StudioJoint::Wheel,travel,rails);
+    }
     size_t first=f.out.size();
     switch(u.kind) {
-    case Kind::Tank:tank(f,p,u,time);break;
+    case Kind::Tank:
+        if(studio)studioTank(f,p,u,time,*studio,rails);else tank(f,p,u,time);
+        break;
     case Kind::Artillery:artillery(f,p,u,time);break;
     case Kind::Recon:case Kind::Loiter:case Kind::FPV:{
-        const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex.load);
-        if(u.kind==Kind::Recon)recon(f,p,clock*22.f);
+        const auto attitude=airAngles(u.kind,u.motion,u.turnBlend,u.flex,localDrive(u.discDrive,f.c,f.s));
+        if(u.kind==Kind::Recon)recon(f,p,propPhase(clock,u.kind));
         else if(u.kind==Kind::Loiter)loiter(f,p,clock);
-        else fpv(f,p,clock*26.f);
+        else fpv(f,p,u,clock);
         incline(f,first,{0,u.kind==Kind::Recon?.17f:u.kind==Kind::Loiter?.12f:.09f,0},attitude.pitch,attitude.bank);
         break;
     }
     case Kind::Plane:plane(f,p,u,clock);break;
-    case Kind::Heli:helicopter(f,p,u,clock*17.5f);break;
+    case Kind::Heli:helicopter(f,p,u,clock);break;
     case Kind::Jammer:jammer(f,p,u,clock);break;
     default:break;
     }
-    RigidPose grade;
     if(world&&carrier(u.kind)){
-        grade=roadPlane(*world,f.p,f.c,f.s,{-.42f,-.68f},{.42f,.68f});
         const float pitch=std::atan2(-grade.z.y,grade.z.z),roll=std::atan2(-grade.y.x,grade.x.x);
         incline(f,first,{},pitch,roll);
         if(grade.t.y!=0)for(size_t j=first;j<f.out.size();++j)f.out[j].center.y+=grade.t.y;
@@ -699,7 +713,7 @@ static void vehicleAt(const Frame& f,const Paint& p,const Vehicle& u,float time,
     if(u.kind==Kind::Tank){
         V3 seat=roofSeat(roofs[p.index],u.turret-u.yaw);
         // The optional original-atlas audition has different sculpted roofs.
-        if(p.f!=Faction::NATO||!studioTankRig())seat=auditionSwivel(p.index,u.turret-u.yaw);
+        if(!studio)seat=auditionSwivel(p.index,u.turret-u.yaw);
         studioRoof(f,p,grade.point(seat),u.secondaryYaw,u.secondaryPitch,.032f*kick(time-u.secondaryFiredAt,.125f));
     }
 }

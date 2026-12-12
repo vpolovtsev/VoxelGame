@@ -429,6 +429,14 @@ void remains(const Atlas& a){
         for(auto& p:far){auto r=a.r.at(p.mesh);reduced+=r.count;
             if(r.rosterPaint){need(r.importTile==paint,"far uniform switched faction paint");++skins;}}
         need(skins==1&&far.size()<=2&&reduced<detail*.85f,"distant casualties still submit full per-limb geometry");
+        if(c.faction==Faction::Russia||c.faction==Faction::Iran){
+            Unit u;u.kind=c.kind;u.members=1;
+            auto live=sample(u,c.faction,4);
+            constexpr auto roll=uint16_t(art::Shape::Bedroll);
+            const auto *bound=part(live,roll),*rest=part(close,roll),*distant=part(far,roll);
+            need(bound&&rest&&distant&&bound->color==rest->color&&rest->color==distant->color,
+                 "bedroll dye changed when the wearer settled or the camera pulled away");
+        }
         for(float yaw:{.26f,1.74f}){auto before=projection(a,close,yaw),after=projection(a,far,yaw);
             int united=0,both=0;for(size_t j=0;j<after.size();++j){united+=before[j]||after[j];both+=before[j]&&after[j];}
             need(united>25&&both>united*.85f,"settled body changed silhouette at the LOD switch");}
@@ -544,6 +552,111 @@ void pairedGear(Kind k,Faction f){
         };
         if(rig){for(const auto& m:rig->mounts)if(m.joint==J::Track||m.joint==J::Wheel)check(m,m.joint==J::Track,m.radius);}
         else for(const auto& m:studio->mounts)if(m.joint==StudioJoint::Belt||m.joint==StudioJoint::Wheel)check(m,m.joint==StudioJoint::Belt,m.size.y*.5f);
+    }
+}
+
+// Cross a saddle: the left run climbs towards the rear, the right towards
+// the front. A common rigid floor leaves the opposite two corners airborne.
+void twistedBed(){
+    World w;w.reset(10);std::vector<Tile> tiles(100,{2,Mat::Clay});
+    for(int z=0;z<10;++z)for(int x=0;x<10;++x)
+        tiles[z*10+x].height=2.f+.10f*std::clamp(x-4.5f,-1.5f,1.5f)*std::clamp(z-4.5f,-1.5f,1.5f);
+    w.fillTerrain(tiles);
+    Unit u;u.kind=Kind::Tank;Pose pose;pose.pos={5,5};pose.y=2;
+    for(auto f:{Faction::NATO,Faction::China}){
+        std::vector<Part> parts;vehicleParts(w,u,pose,f,0,0,parts);
+        auto check=[&](const auto& m){
+            const auto* p=part(parts,m.mesh);need(p,"missing loaded run on a twisted road");
+            const auto up=rotate(*p,{0,1,0});
+            need(-up.z*m.side>.025f&&std::abs(up.z)<.06f,"opposite track slopes did not take up the road twist");
+        };
+        if(auto r=rosterRig(u.kind,f)){
+            for(const auto& m:r->mounts)if(m.joint==J::Track&&!m.frame)check(m);
+        }else for(const auto& m:studioTankRig()->mounts)if(m.joint==StudioJoint::Belt&&!m.frame)check(m);
+    }
+}
+
+// Depress all three probes on the left and the middle one on the right
+// equally in aggregate. The deck stays level; an untouched intermediate
+// station must still carry the left run instead of letting it sink.
+void bridgedRut(const Atlas& atlas){
+    World w;w.reset(10);Unit u;u.kind=Kind::Tank;Pose pose;pose.pos={5,5};pose.y=2;
+    const std::vector<Tile> level(100,{2,Mat::Clay});
+    auto depress=[&](float x,float z,float depth){
+        const int vx=int((pose.pos.x+x)*BrickEdge-.5f),vz=int((pose.pos.z+z)*BrickEdge-.5f);
+        for(int j=0;j<2;++j)for(int i=0;i<2;++i)w.terrainColumn(vx+i,vz+j,pose.y-depth,Mat::Clay);
+    };
+    for(auto f:{Faction::NATO,Faction::China}){
+        w.fillTerrain(level);
+        const auto* rig=rosterRig(u.kind,f);
+        const V2 low=rig?rig->supportMin:V2{-.42f,-.68f},high=rig?rig->supportMax:V2{.42f,.68f};
+        const float mid=.5f*(low.z+high.z);
+        for(float z:{low.z,mid,high.z})depress(low.x,z,.0625f);
+        depress(high.x,mid,.1875f);
+        std::vector<Part> parts;vehicleParts(w,u,pose,f,0,0,parts);
+        auto check=[&](const auto& mounts,auto wheel,float station){
+            for(const auto& m:mounts)if(m.joint==wheel&&m.side<0&&std::abs(m.pivot.z-station)<.01f){
+                const V2 axle=pose.pos+xz(m.pivot);
+                need(std::abs(figureSupportHeight(w,axle)-pose.y)<.001f,"intermediate station is not on the undisturbed road");
+                for(const auto& p:parts)if(p.mesh==m.mesh&&len(xz(p.center)-pose.pos-xz(m.center))<.01f){
+                    need(floor(atlas,p)>=pose.y-.001f&&p.center.y>=pose.y+m.center.y-.002f,
+                         "a lowered track buried a loaded wheel between grade probes");
+                    return;
+                }
+            }
+            need(false,"no loaded wheel at intermediate road station");
+        };
+        if(rig)check(rig->mounts,J::Wheel,-.276f);
+        else check(studioTankRig()->mounts,StudioJoint::Wheel,.339f);
+    }
+    // The middle wheel nearly coincides with the pitch axis. When that
+    // wheel first reaches its stop, the outer end must not jump upwards.
+    auto leftRun=[&](int grains){
+        w.fillTerrain(level);
+        for(int z=32;z<39;++z)for(int x=35;x<39;++x){
+            w.terrainColumn(x,z,2-grains/1024.f,Mat::Clay);
+            w.terrainColumn(79-x,79-z,2-grains/1024.f,Mat::Clay);
+        }
+        std::vector<Part> parts;vehicleParts(w,u,pose,Faction::NATO,0,0,parts);
+        for(const auto& m:studioTankRig()->mounts)if(m.joint==StudioJoint::Belt&&m.side<0&&!m.frame){
+            const auto* p=part(parts,m.mesh);need(p,"missing left run over a diagonal dip");
+            return rotate(*p,{0,1,0}).z;
+        }
+        throw std::runtime_error("missing studio belt");
+    };
+    float previous=leftRun(50);
+    need(std::abs(previous)>.02f,"diagonal lanes did not flex the loaded run");
+    for(int d=51;d<=70;++d){
+        const float next=leftRun(d);
+        need(std::abs(next-previous)<.003f,"a single height increment snapped the loaded run");
+        previous=next;
+    }
+}
+
+// Measure *advance*, not starting azimuth. Fixed actor offsets still leave
+// two craft locked together for the whole flight. Sample the same undriven
+// hover twice, with another actor drawn between, to catch mutable phase.
+void flightLine(){
+    constexpr auto f=Faction::NATO;
+    for(auto k:{Kind::Heli,Kind::FPV,Kind::Recon,Kind::Loiter}){
+        const auto& rig=*rosterRig(k,f);
+        const auto* spindle=joint(rig,k==Kind::Heli||k==Kind::FPV?J::Rotor:J::Prop);
+        need(spindle,"missing flight line spindle");
+        Unit u;u.kind=k;u.id=53;
+        auto start=sample(u,f,4),end=sample(u,f,4.09f);
+        ++u.id;auto other=sample(u,f,4),later=sample(u,f,4.09f);
+        --u.id;auto held=sample(u,f,4.09f);
+        auto advance=[](const RosterMount& m,const auto& from,const auto& to){
+            const auto *p=part(from,m.mesh),*q=part(to,m.mesh);
+            need(p&&q,"spindle disappeared during hover");
+            const V3 a=rotate(*p,{1,0,0}),b=rotate(*q,{1,0,0});
+            return std::atan2(dot(cross(a,b),m.axis),dot(a,b));
+        };
+        const float swept=advance(*spindle,start,end);
+        need(std::abs(swept-advance(*spindle,other,later))>.005f,"formation propellers remained phase locked");
+        need(std::abs(advance(*spindle,end,held))<.0001f,"drawing another actor wound the held rotor");
+        if(k==Kind::FPV)for(const auto& m:rig.mounts)if(m.joint==J::Rotor&&m.side!=spindle->side&&m.axis.y==spindle->axis.y)
+            need(std::abs(swept-advance(m,start,end))>.005f,"diagonal quad rotors remained phase locked");
     }
 }
 
@@ -679,7 +792,18 @@ void acceptedMotion(std::ostream& out){
     need(u.pos.x>u.previous.pos.x&&flying.discDrive.x>flying.driveBlend&&std::abs(flying.discDrive.z)<.001f,
          "head did not lead cabin on actual sideways departure");
     g.step(0);need(g.presentationTime()==frozen&&len(g.pose(u).discDrive-flying.discDrive)==0,"paused head advances");
+    auto cabin=[&](const Pose& pose){
+        std::vector<Part> p;vehicleParts(g.world,u,pose,cfg.faction,0,frozen,p);
+        auto* shell=joint(*rosterRig(u.kind,cfg.faction),J::Body);
+        return rotate(*part(p,shell->mesh),{0,1,0});
+    };
+    Pose straightAhead=flying;straightAhead.discDrive={};
+    need(cabin(flying).x>cabin(straightAhead).x+.004f,"sideways departure tipped only the disc, not the following cabin");
+    u.kind=Kind::FPV;
+    need(cabin(flying).x>cabin(straightAhead).x+.01f,"quad ignored lateral velocity while slewing");
+    u.kind=Kind::Heli;
     order(Action::Stop,{});g.step(2);need(len(g.pose(u).discDrive)==0,"halted head kept its translating lean");
+    need(len(xz(cabin(g.pose(u))))<.001f,"braking left a permanent cabin lean at hover");
     halfTickResponse(g);
     g.players[u.owner].faction=Faction::NATO;
     const Id id=u.id;u=Unit{};u.id=id;u.kind=Kind::Jammer;u.hp=spec(u.kind).hp;
@@ -705,6 +829,8 @@ bool rosterPose(std::ostream& out){
                 if(k==Kind::Rifle&&f==Faction::NATO){stations(atlas,*rig);stoppedAtWall(atlas,*rig);survivorKit(*rig);}
             }else vehicles(atlas,k,f,*rig);
         }
+        bridgedRut(atlas);
+        twistedBed();flightLine();
         acceptedMotion(out);
         slope(atlas);
         independentMounts(atlas,out);plantedStride(atlas,out);

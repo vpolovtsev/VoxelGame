@@ -16,14 +16,15 @@ void payloadHall(Painter& p) {
     }
     yard.bay(-z,-1.15f,0,eave,1.13f,.63f,2.28f,Light::Paired);
     yard.bay(1.02f,z,0,eave,1.24f,.63f,2.28f,Light::Paired);
-    // A pair of pocket shutters flank the open hatch; the clean bench and
-    // the charging rails behind them are visible from the pickup vehicle.
-    yard.band(-1.15f,1.02f,2.06f,eave,0,.24f,frame);
+    // The pickup looks through the two striped jambs to the clean bench.
+    yard.band(-1.15f,1.02f,2.06f,eave,.125f,.28f,frame);
     for(float j:{-1.11f,.85f}) {
-        yard.band(j,j+.16f,.13f,2.10f,.02f,.22f,Mat::MarkGold);
-        yard.band(j,j+.16f,.62f,.83f,-.015f,.09f,frame);
+        yard.band(j,j+.16f,.13f,2.12f,.02f,.22f,Mat::MarkGold);
+        civilPanel(p,{-x+.067f,.732f,j+.08f},{.082f,0,0},{0,.102f,0},{0,.073f,.08f},frame);
     }
-    for(int i=0;i<3;++i)yard.band(-.95f,.85f,2.02f+.15f*i,2.13f+.15f*i,-.035f,.18f,roof);
+    // The wound sheet sits inside the header pocket, between the jambs.
+    barrel(p,{-x+.13f,2.24f,-.05f},{0,0,1},.927f,.18f,roof);
+    formedBar(p,{-x+.053f,2.472f,-.05f},{.092f,.092f,1.105f},{1,.6875f,1},Mat::MarkGold);
     // Louver bank recessed into the solid sill below the western glass.
     // The shadow between discrete blades reads from the dolly; no slat
     // extends into the pickup lane or through the actual window aperture.
@@ -32,26 +33,32 @@ void payloadHall(Painter& p) {
     p.box(-x,.64f,-.78f,-.44f,.81f,.42f,frame);
     for(float v:{-.68f,.26f})p.box(-1.67f,.13f,v,-.66f,.64f,v+.16f,frame);
     p.box(.58f,.13f,-z+.42f,1.65f,1.10f,-z+.83f,frame);
-    // Clear roof lantern rather than a painted skylight. The ribs cross both
-    // panes and the low sheet-metal roofs on either side of the monitor.
-    p.box(-x,eave,-z,-.65f,eave+.19f,z,roof);
+    // A long strip light over the workbench and a high, glazed monitor.
+    // The cap drains to the service side. Its folded ribs and the tops of
+    // the glazing follow the same slope, including on the two end frames.
+    constexpr float stripLeft=-1.758f,stripRight=-.948f;
+    p.box(-x,eave,-z,stripLeft,eave+.19f,z,roof);
+    p.box(stripLeft,eave+.027f,-z,stripRight,eave+.217f,z,Mat::Glass);
+    p.box(stripRight,eave,-z,-.65f,eave+.19f,z,roof);
+    for(float u:{stripLeft,stripRight})
+        formedBar(p,{u,eave+.225f,0},{.083f,.078f,z},{1,.5f,1},frame);
     p.box(.65f,eave,-z,x,eave+.19f,z,roof);
+    auto level=[](float u){return eave+.57f-.128f*u;};
     for(int side:{-1,1}) {
         float u=side*.64f;
-        p.box(u-.075f,eave,-z,u+.075f,eave+.60f,z,Mat::Glass);
+        p.box(u-.075f,eave,-z,u+.075f,level(u)+.013f,z,Mat::Glass);
+        float v=side*(z-.08f);
+        civilPanel(p,{0,eave+.25f,v},{.65f,-.0832f,0},{0,.335f,0},{0,0,.08f},skin);
     }
-    p.box(-.65f,eave,-z,.65f,eave+.60f,-z+.16f,skin);
-    p.box(-.65f,eave,z-.16f,.65f,eave+.60f,z,skin);
-    p.box(-.73f,eave+.60f,-z,.73f,eave+.78f,z,roof);
-    for(float v:{-2.56f,-1.30f,0.f,1.30f,2.56f}) {
-        p.box(-.75f,eave+.77f,v-.075f,.75f,eave+.91f,v+.075f,frame);
-        for(int side:{-1,1}){float u=side*.66f;p.box(u-.085f,eave,v-.075f,u+.085f,eave+.78f,v+.075f,frame);}
-    }
-    // Folded standing seams on the lower roof sheets and a shallow duct
-    // connecting the return box to the monitor on the service side.
-    for(int side:{-1,1})for(float z0:{-1.91f,-.64f,.64f,1.91f}){
-        float lo=side<0?-2.02f:.75f,hi=side<0?-.75f:2.02f;
-        p.box(lo,eave+.16f,z0-.064f,hi,eave+.27f,z0+.064f,frame);
+    pitchedPanel(p,-.73f,-z,.73f,z,level(-.73f),-.128f,0,.161f,roof);
+    for(float v:{-2.56f,-.86f,.86f,2.56f}) {
+        civilPanel(p,{0,level(0)+.195f,v},{.75f,-.096f,0},{0,.078f,0},{0,0,.081f},
+                   frame,CivicInk::None,{1,.5f,.625f});
+        for(int side:{-1,1}){
+            float u=side*.66f;
+            p.box(u-.085f,eave,v-.075f,u+.085f,level(u)+.165f,v+.075f,frame);
+            formedBar(p,{side*1.38f,eave+.237f,v},{.64f,.079f,.078f},{1,.6875f,.5625f},frame);
+        }
     }
     p.box(1.11f,eave+.19f,-1.04f,1.45f,eave+.44f,.83f,frame);
     p.box(.71f,eave+.19f,.62f,1.45f,eave+.44f,.89f,roof);
@@ -66,28 +73,48 @@ void launchTower(Painter& p) {
     for(int i:{-1,1})for(int j:{-1,1}) {
         V3 foot=leg(i,j,0);
         p.box(foot.x-.25f,-.34f,foot.z-.25f,foot.x+.25f,.28f,foot.z+.25f,Mat::Concrete);
-        p.pole(foot,leg(i,j,5.84f),.123f,beam);
+        p.pole(foot,leg(i,j,5.96f),.123f,beam);
     }
+    // A single vertical service riser behind the open lattice. At the
+    // landings the deck itself ties the four legs; don't bury a second
+    // perimeter of crossbars in the sheet.
+    roofDrum(p,.176f,.298f,-.16f,5.89f,.149f,cap);
     for(int n=0;n<4;++n) {
         float a=.28f+1.36f*n,b=a+1.36f;
+        const bool landing=(n&1)!=0;
+        const int slope=landing?1:-1;
         for(int side:{-1,1}) {
-            int slope=(n%2)?1:-1;
-            p.pole(leg(side,slope,a),leg(side,-slope,b),.090f,beam);
-            p.pole(leg(slope,side,a),leg(-slope,side,b),.090f,beam);
-            p.pole(leg(side,1,b),leg(side,-1,b),.095f,beam);
-            p.pole(leg(1,side,b),leg(-1,side,b),.095f,beam);
+            // Flat web faces catch a separate highlight on each run of
+            // the zigzag; their full-width backing follows the taper.
+            V3 foot=leg(side,slope,a),head=leg(side,-slope,b);
+            civilPanel(p,(foot+head)*.5f,{.091f,0,0},{0,.112f,0},(head-foot)*.5f,
+                       beam,CivicInk::None,{.625f,.8125f,1});
+            foot=leg(slope,side,a);head=leg(-slope,side,b);
+            civilPanel(p,(foot+head)*.5f,(head-foot)*.5f,{0,.125f,0},{0,0,.091f},
+                       beam,CivicInk::None,{1,.8125f,.625f});
+            if(!landing){
+                p.pole(leg(side,1,b),leg(side,-1,b),.095f,beam);
+                p.pole(leg(1,side,b),leg(-1,side,b),.095f,beam);
+            }
         }
-        if(n==1 || n==3) {
+        if(landing) {
             p.box(-.94f,b-.13f,-.95f,.67f,b+.04f,.95f,cap);
             for(int j:{-1,1}) {
                 float v=j*.77f;
                 p.pole({-.39f,b-.58f,v},{-.85f,b,v},.095f,beam);
-                p.box(-.92f,b+.04f,v-.15f,-.57f,b+.36f,v+.15f,stripe);
-                p.box(-.97f,b+.10f,v-.12f,-.86f,b+.30f,v+.12f,Mat::Glass);
+                // The glazed mouths of the pair rake down towards the yard.
+                civilPanel(p,{-.725f,b+.197f,v},{.132f,0,0},{-.033f,.163f,0},{0,0,.15f},stripe);
+                civilPanel(p,{-.874f,b+.197f,v},{.07f,0,0},{-.025f,.121f,0},{0,0,.118f},
+                           Mat::Glass,CivicInk::None,{.5f,1,1});
+                V3 start{-.67f,b+.31f,v},end=leg(1,j,b+.31f);
+                civilPanel(p,(start+end)*.5f,(end-start)*.5f,{0,.079f,0},{0,0,.085f},
+                           stripe,CivicInk::None,{1,.5f,.5f});
             }
+            formedBar(p,{-.666f,b+.31f,0},{.082f,.079f,.704f},{.5f,.5f,1},stripe);
         }
     }
     p.box(-.34f,5.75f,-.43f,.34f,6.03f,.43f,beam);
-    p.ellipse({0,6.15f,0},{.22f,.27f,.22f},stripe);
+    roofDrum(p,0,0,6.02f,6.32f,.204f,stripe);
+    formedBar(p,{0,6.355f,0},{.255f,.076f,.255f},{1,.5625f,1},beam);
 }
 } // namespace

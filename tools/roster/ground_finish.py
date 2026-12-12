@@ -5,6 +5,7 @@ Moving pieces keep their original geometry, joints and contact points.
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter
+from scipy.spatial import cKDTree
 
 from formats import EDGE
 from ground_source import Surface, islands, part
@@ -38,7 +39,7 @@ def _grain(h, w):
     # Fine tooth, wind-scoured flecks and a slower, broken wash. Independent of
     # source loading order and of any other author's random sequence.
     fine=np.random.default_rng(394).standard_normal((h,w),dtype=np.float32)
-    return fine*2.4 + gaussian_filter(fine,1.3)*11 + gaussian_filter(fine,6)*73
+    return fine*1.5 + gaussian_filter(fine,1.3)*9 + gaussian_filter(fine,6)*73
 
 
 def _grade(page, rect, shade, sun, *, strength=.8, wear=1, metal=24):
@@ -58,6 +59,107 @@ def _grade(page, rect, shade, sun, *, strength=.8, wear=1, metal=24):
     paint[:,:,3]=_byte(paint[:,:,3]*.27 + 130 - value*1.5)
     detail[:,:,2]=_byte(detail[:,:,2]*.18 + metal + np.maximum(0,value-7)*1.5)
     detail[:,:,3]=_byte(detail[:,:,3]*np.clip(.87+tone/410,.88,1))
+
+
+def _ridge(t):
+    """A pressed reveal, in texels: shaded return and a softer rolled lip."""
+    return 17*np.exp(-((t-1.6)/1.25)**2)-34*np.exp(-((t+.25)/1.07)**2)
+
+
+def _press(x,y,w,h):
+    # Half-extents and clipped corners; no diagonal through the middle.
+    a=abs(x)-w;b=abs(y)-h
+    return _ridge(np.maximum(np.maximum(a,b),.71*(a+b)+1.1))
+
+
+def _relief(p,d,form):
+    # The pigment, relief and roughness must agree even at grazing angles.
+    # Add to, rather than flattening, any normal paint from the source.
+    p[:,:,:3]=_byte(p[:,:,:3]+form[:,:,None])
+    p[:,:,3]=_byte(p[:,:,3]-.7*form)
+    slope=np.stack(np.gradient(gaussian_filter(form,.65))[::-1],-1)
+    d[:,:,:2]=_byte(d[:,:,:2]-slope*2.1)
+    d[:,:,3]=_byte(d[:,:,3]+np.minimum(0,form)*1.5)
+
+
+def _texels(s):
+    """Pixel centres inside the existing skin, with face and barycentrics.
+
+    Some very small scan triangles bridge distant islands in the simplified
+    donor. Don't drag a stain across the intervening unrelated artwork.
+    """
+    uv=s.uv[s.faces]*EDGE-.5
+    pos=s.position[s.faces]
+    span=np.linalg.norm(uv-np.roll(uv,1,1),axis=2)
+    length=np.linalg.norm(pos-np.roll(pos,1,1),axis=2)
+    a,b,c=uv.transpose(1,0,2)
+    u=b-a;v=c-a
+    det=u[:,0]*v[:,1]-u[:,1]*v[:,0]
+    valid=(abs(det)>.1)&(span<length*512+5).all(1)
+    lo=np.ceil(uv.min(1)).astype(int)
+    w,h=(np.floor(uv.max(1)).astype(int)-lo+1).T
+    n=np.where(valid,w*h,0)
+    f=np.repeat(np.arange(len(n)),n)
+    j=np.arange(len(f))-(n.cumsum()-n)[f]
+    x=lo[f,0]+j%w[f];y=lo[f,1]+j//w[f]
+    dx=(x-a[f,0])/det[f];dy=(y-a[f,1])/det[f]
+    b=dx*v[f,1]-dy*v[f,0];c=dy*u[f,0]-dx*u[f,1]
+    inside=(b>=0)&(c>=0)&(b+c<=1)
+    return (y[inside],x[inside]),f[inside],b[inside],c[inside]
+
+
+def _coachwork(page,panels,kit,parts,nodes):
+    # Sample the actual fitted trim, including the backs of the baggage and
+    # the long skirt returns. No projected shadow, decals or extra faces.
+    q=np.concatenate([p for p,_ in kit.patches])
+    w,h=np.ceil(np.linalg.norm(q[:,[1,3]]-q[:,:1],axis=2)/.022).astype(int).T+1
+    n=w*h
+    k=np.repeat(np.arange(len(q)),n)
+    j=np.arange(len(k))-(n.cumsum()-n)[k]
+    u=(j%w[k]/(w[k]-1))[:,None];v=(j//w[k]/(h[k]-1))[:,None]
+    a=q[k,0]*(1-u)+q[k,1]*u;b=q[k,3]*(1-u)+q[k,2]*u
+    trim=cKDTree(a*(1-v)+b*v)
+    rolling=cKDTree(np.concatenate([s.position for m in parts if
+        m['joint'] in ('wheel','steer','track') and not m.get('frame',0)
+        for s in nodes[m['node']]]))
+
+    # Accumulate *shading*, not positions. One texel may serve both sides
+    # of a cab, or a number of nested panels. Shadows stay on fixed skins;
+    # the moving wheels never carry a painted stationary shadow with them.
+    wash=np.zeros((EDGE,EDGE,4),np.float32)
+    for s in panels:
+        ij,f,u,v=_texels(s)
+        if not len(f):continue
+        a,b,c=s.position[s.faces].transpose(1,0,2)
+        p=a[f]+(b-a)[f]*u[:,None]+(c-a)[f]*v[:,None]
+        wheel=rolling.query(p,distance_upper_bound=.36)[0]
+        gap=trim.query(p,distance_upper_bound=.11)[0]
+        contact=np.maximum(np.exp(-(wheel/.057)**2),np.exp(-(gap/.042)**2))
+        x,y,z=p.T
+        # Broken splash line, faint vertical runs and exposed chalky paint.
+        # The wash crosses UV seams in the donor's rest space.
+        cloud=np.sin(14*x+7*z)+np.sin(19*z-4*y+1.5*np.cos(9*x))
+        runs=np.sin(93*x+118*z+2*np.sin(31*z-23*x)+3*y)**8
+        road=np.exp(-(wheel/.183)**2)
+        soil=np.clip(.23+.83*road-.55*y+.11*cloud+.17*runs,0,1)
+        sun=np.clip(3*y-.62,0,1)
+        tone=(4+4*cloud)*sun-6*runs-3*soil
+        np.add.at(wash,ij,np.column_stack((contact,soil,tone,np.ones_like(tone))))
+    # A single narrow reconstruction filter, including the bilinear footprint
+    # just outside an island. Don't recolour the rest of the page.
+    mask=wash[:,:,3]>0
+    wash[mask]/=wash[mask,3,None]
+    wash=gaussian_filter(wash,(.72,.72,0))
+    use=wash[:,:,3]>.04
+    contact,soil,tone=wash[use,:3].T
+    paint,detail=page
+    rgb=paint[use,:3].astype(np.float32)
+    dust=soil*.34
+    rgb+=(np.array([141,121,93],np.float32)-rgb)*dust[:,None]+tone[:,None]
+    paint[use,:3]=_byte(rgb*(1-.26*contact[:,None]))
+    paint[use,3]=_byte(paint[use,3]+28*soil+12*contact)
+    detail[use,2]=_byte(detail[use,2]*(1-dust))
+    detail[use,3]=_byte(detail[use,3]*(1-.39*contact))
 
 
 def _seams(page,panels):
@@ -161,22 +263,33 @@ def _trimmings(page,name):
     v,u=np.mgrid[:h,:w].astype(np.float32)
     u=(u-4)/(w-9);v=(v-4)/(h-9)
     crease=np.minimum(abs(u-.23),abs(u-.77))
-    fold=np.sin(39*v+4*np.sin(7*u)+3*np.sin(13*u+v))*np.exp(-crease*8)
-    cloth=_grain(h,w)+15*fold - 26*np.exp(-crease*26) - 15*(abs(u-.5)>.47)
+    # The seam falls underneath. The fabric stretches over the crown but
+    # gathers diagonally into the ties and bunches up at the turned ends.
+    t=2*np.pi*v
+    fold=np.sin(6*t+4*np.sin(7*u)+3*np.sin(13*u+np.sin(t)))
+    edge=np.minimum(u,1-u)
+    cloth=_grain(h,w)*.7+18*fold*np.exp(-crease*9)-37*np.exp(-crease*26)
+    cloth-=10+14*np.cos(t)+21*np.exp(-((edge-.044)*68)**2)
+    cloth+=10*np.cos(9*t+u*48)*np.exp(-abs(edge)*15)
     p,d=(a[y:y+h,x:x+w] for a in page)
     p[:,:,:3]=_byte(cloth[:,:,None]+canvas)
     p[:,:,3]=_byte(222-cloth*.7)
     d[:,:,:2]=_byte(128-np.stack(np.gradient(cloth)[::-1],axis=-1)*1.6)
     d[:,:,2]=0;d[:,:,3]=_byte(243+cloth)
-    # Reuse the case swatch as a small die-pressed enamel chart. The other
-    # trims still sample its flat centre; returned edges catch road dust.
+    # Roll ends occupy the welt swatch. Preserve the dark centre sampled by
+    # the other binding strips. A winding return breaks up the flat end caps.
+    cx,cy=uv['welt']
+    cap,normal=(a[cy-8:cy+8,cx-8:cx+8] for a in page)
+    v,u=np.mgrid[:16,:16].astype(np.float32)-7.5
+    r=np.hypot(u,v)
+    _relief(cap,normal,13+17*np.sin(r*2.8+np.arctan2(v,u))-25*np.exp(-(r/2)**2))
+    # The pressed case and skirt enamel share one die, with a grimy lower
+    # return and a rubbed perimeter rather than a uniform bright outline.
     cx,cy=uv['case']
     p,d=(a[cy-8:cy+8,cx-8:cx+8] for a in page)
-    v,u=np.mgrid[:16,:16].astype(np.float32)-7.5
-    bead=np.exp(-((np.maximum(abs(u),abs(v))-4.8)*1.6)**2)
-    stain=_grain(16,16)*.64+19*bead-16*np.maximum(0,-v/5)
+    stain=_grain(16,16)*.65+6*np.sin(u*.81+v*.28)-23*np.maximum(0,-v/5)
     p[:,:,:3]=_byte(case+stain[:,:,None]);p[:,:,3]=_byte(176-stain)
-    d[:,:,2]=_byte(29+bead*37);d[:,:,3]=_byte(249-15*abs(v/6))
+    _relief(p,d,_press(u,v,4,3.8)*.85)
     uv['pressed']=[cx,cy]+np.array([[-5,-5],[5,-5],[5,5],[-5,5]])
     uv['linen']=np.array([x+4.5,y+4.5]),np.array([w-9,h-9])
     if name.endswith('-signal'):_lens_paint(page,uv)
@@ -245,7 +358,7 @@ class _Trim:
         waist=ring-[0,h*.28,0];edge=ring+[0,h*.36,0]
         top=ring*[.99,1,.81]+[0,h*.5,0]
         self.panels(lower[_CAP][:,::-1],'shadow')
-        self.band(lower,waist,'rubber');self.band(waist,edge,'case')
+        self.band(lower,waist,'rubber');self.band(waist,edge,'pressed')
         self.band(edge,top,'lip');self.panels(top[_CAP],'case')
         self.box((0,0,b),(w-2.3*d,h*.32,.006),'rubber')
 
@@ -278,7 +391,7 @@ class _Trim:
         self.panels(left[_CAP],'case');self.panels(right[_CAP][:,::-1],'case')
         for j,m in enumerate(('rubber','steel','case','lip','case','case','case','shadow')):
             k=(j+1)%8
-            self.panels([left[j],right[j],right[k],left[k]],m)
+            self.panels([left[j],right[j],right[k],left[k]],'pressed' if m=='case' else m)
 
     def case(self,w,h,d):
         # Octagonal travel trunk, inset handle, overhanging lid and clasps.
@@ -289,7 +402,10 @@ class _Trim:
         brow=lid+[0,h*.17,0];top=ring*[.97,1,.91]+[0,h,0]
         self.panels(ring[_CAP][:,::-1],'rubber');self.band(ring,seam,'pressed')
         self.band(seam,lid,'shadow');self.band(lid,brow,'case');self.band(brow,top,'lip')
-        self.panels(top[_CAP],'case')
+        # At mip 3 only two texels remain in a 16px swatch. Stay inside
+        # their centres, including quantisation of the baked UVs.
+        uv=self.uv['case']+top[:,[0,2]]*[3.9/a,3.9/b]
+        self.panels(top[_CAP],uv[_CAP])
         for side in (-1,1):
             self.box((side*w*.30,h,0),(w*.053,h*.09,d*.78),'lip')
             self.box((side*w*.30,h*.66,b),(w*.065,h*.36,d*.075),'steel')
@@ -302,17 +418,18 @@ class _Trim:
         t=np.arange(-4,4)*np.pi/4
         prev=None
         origin,scale=self.uv['linen']
+        cap=self.uv['welt']+3.9*np.column_stack((np.cos(t),np.sin(t)))
         for u,r in ((0,.76),(.05,.96),(.15,1.03),(.20,.88),(.26,.88),(.32,1),(.56,1.05),
                     (.69,1),(.74,.88),(.80,.88),(.87,1.04),(.96,.98),(1,.79)):
             y=np.cos(t)*r;z=np.sin(t)*r
             ring=np.column_stack([w*(u-.5)+.004*y*np.sin(11*u), h*(.46+.48*y), d*.5*z])
-            if prev is None:self.panels(ring[_CAP][:,::-1],'welt')
+            if prev is None:self.panels(ring[_CAP][:,::-1],cap[_CAP][:,::-1])
             else:
                 v=np.arange(8)/8
                 uv=np.empty((8,4,2));uv[:,:,0]=[start,start,u,u];uv[:,:,1]=v[:,None]+[0,.125,.125,0]
                 self.band(prev,ring,'strap' if u in (.26,.80) else origin+scale*uv)
             prev=ring;start=u
-        self.panels(ring[_CAP],'welt')
+        self.panels(ring[_CAP],cap[_CAP])
         for side in (-1,1):
             self.box((side*w*.27,h*.89,0),(w*.083,h*.07,d*.20),'brass')
             self.box((side*w*.27,h*.935,0),(w*.045,h*.025,d*.12),'strap')
@@ -351,16 +468,20 @@ def _tire_paint(page):
     x=(x-16)/12
     y=(y-15)/162
     v=np.abs(x)
-    pitch=27*y+.47*v+.37*(v>.58)
+    # Twenty-seven broad blocks per turn. The compressed centre of each
+    # block rubs clean, but dry earth stays down either side of the tread.
+    pitch=27*y+.53*v+.32*np.tanh((v-.6)*12)
     rib=np.cos(pitch*2*np.pi)
-    rubber=np.tanh(3*(rib+.28))*15-25*np.exp(-((v-.58)*21)**2)
-    rubber+=9*np.exp(-((v-.87)*8)**2)-14*v**5
-    grit=_grain(192,32)
+    valley=np.exp(-((v-.58)*17)**2)
+    crown=np.tanh(2.2*(rib+.29))
+    rubber=17*crown-27*valley+11*np.exp(-((v-.86)*8)**2)-18*v**5
+    grit=_grain(192,32)*.7+5*np.cos(8*np.pi*y+3*x)
+    silt=np.clip(.4-.42*crown+.42*valley+.037*grit,0,1)
     p,d=(a[208:400,464:496] for a in page)
-    p[:,:,:3]=_byte([64,61,54]+(rubber+grit*.8)[:,:,None])
-    p[:,:,3]=_byte(218-.57*rubber)
-    d[:,:,:2]=_byte(128-3*np.stack(np.gradient(gaussian_filter(rubber,.6))[::-1],-1))
-    d[:,:,2]=0;d[:,:,3]=_byte(215+rubber*2)
+    p[:,:,:3]=_byte([62,60,56]+(rubber+grit)[:,:,None]+silt[:,:,None]*[21,14,5])
+    p[:,:,3]=_byte(208-.58*rubber+26*silt)
+    d[:,:,:2]=_byte(128-2.5*np.stack(np.gradient(gaussian_filter(rubber,.62))[::-1],-1))
+    d[:,:,2]=0;d[:,:,3]=_byte(221+rubber*1.7)
 
 
 def _wrap_tire(s,center,radius):
@@ -391,13 +512,16 @@ def _belt_paint(page,parts,nodes):
     # rather than indexing through the workshop's different vertex order.
     y,x=np.mgrid[:32,:16].astype(np.float32)+.5
     x=(x-8)/5;y=(y-16)/11
-    rim=np.exp(-((abs(x)-.87)*9)**2)
-    rib=np.exp(-((abs(y)-.68+.18*abs(x))*13)**2)
-    wear=36*rim+44*rib-26*(abs(y)>.83)+_grain(32,16)
+    rim=np.exp(-((abs(x)-.87)*7)**2)
+    rib=np.exp(-((abs(y)-.64+.18*abs(x))*8)**2)
+    recess=np.exp(-((abs(y)-.87)*10)**2)
+    rub=39*rim+47*rib
+    wear=rub-32*recess+_grain(32,16)*.72
     p,d=(a[304:336,496:512] for a in page)
-    p[:,:,:3]=_byte([61,58,53]+wear[:,:,None]);p[:,:,3]=_byte(191-wear)
-    d[:,:,:2]=_byte(128-2*np.stack(np.gradient(wear)[::-1],-1))
-    d[:,:,2]=_byte(34+wear*1.8);d[:,:,3]=_byte(223+wear)
+    p[:,:,:3]=_byte([68,62,53]+wear[:,:,None]+rub[:,:,None]*[-.08,.03,.19])
+    p[:,:,3]=_byte(203-1.18*rub+22*recess)
+    d[:,:,:2]=_byte(128-2*np.stack(np.gradient(gaussian_filter(wear,.5))[::-1],-1))
+    d[:,:,2]=_byte(38+rub*2);d[:,:,3]=_byte(224+rub-71*recess)
     for mount in parts:
         if mount['joint']!='track':continue
         for s in nodes[mount['node']]:
@@ -422,19 +546,28 @@ def _hub_paint(page,name,parts,nodes):
     r=np.hypot(a,b);t=np.arctan2(a,b);u=r/rim
     enamel=np.asarray(FINISHES[name][0],np.float32)
     grain=_grain(size,size)
-    # Stamped scallops, lip, little catch lights on the embossed centre.
-    recess=np.exp(-((u-.63)*7)**2)*np.maximum(0,np.cos(8*t))**2
-    stamp=32*(u<.28)-28*(abs(u-.36)<.056)+39*(abs(u-.91)<.047)-55*recess
-    rubber=52+15*np.exp(-((r-.94)*31)**2)+9*np.cos(27*t)*(r>.84)
-    rubber+=12*np.exp(-((u-1.09)*19)**2)-10*np.exp(-((r-.82)*42)**2)
-    stamp+=43*np.exp(-((u-.47)*19)**2)*np.maximum(0,np.cos(8*t))**3
+    # Separate dished rim, circular bolt seats and rubber. Keep the smallest
+    # scans readable with six wider impressions instead of subpixel studs.
+    n=6 if size<=64 else 8
+    recess=np.exp(-((u-.69)*6.2)**2)*np.maximum(0,np.cos(n*t))
+    stud=np.exp(-((u-.46)*14)**2)*np.maximum(0,np.cos(n*t))**2
+    inner=np.exp(-((u-.33)*16)**2)
+    bead=np.exp(-((u-.93)*14)**2)
+    stamp=28*np.exp(-(u/.24)**4)-32*inner+36*bead-56*recess+58*stud
+    # A rubbed crescent and a patch of dry earth travel with the rotation;
+    # no stationary top highlight baked into these charts.
+    scuff=np.exp(-((r-.86)*6)**2)*np.maximum(0,np.cos(t+.76))**5
+    rubber=50+13*np.exp(-((r-.94)*24)**2)+7*np.cos(27*t)*(r>.87)
+    rubber+=14*np.exp(-((u-1.14)*17)**2)-13*np.exp(-((u-1.04)*22)**2)
+    rubber-=9*np.exp(-((r-.82)*38)**2)
     p,d=(arr[y:y+size,x:x+size] for arr in page)
     rgb=np.where((u<1)[:,:,None],enamel+stamp[:,:,None],rubber[:,:,None]+[4,2,0])
-    p[:,:,:3]=_byte(rgb+grain[:,:,None])
-    p[:,:,3]=_byte(np.where(u<1,166,222)-grain*2)
-    relief=gaussian_filter(stamp+25*(u<1),.64)
-    d[:,:,:2]=_byte(128-np.stack(np.gradient(relief)[::-1],-1)*size*.03)
-    d[:,:,2]=np.where(u<1,56,0);d[:,:,3]=_byte(255-66*recess)
+    p[:,:,:3]=_byte(rgb+grain[:,:,None]+scuff[:,:,None]*[31,24,12])
+    p[:,:,3]=_byte(np.where(u<1,171-27*bead-32*stud,220)+13*scuff-grain)
+    relief=gaussian_filter(np.where(u<1,.72*stamp+24,rubber-50),.65)
+    d[:,:,:2]=_byte(128-np.stack(np.gradient(relief)[::-1],-1)*size*.031)
+    d[:,:,2]=_byte(np.where(u<1,38+85*stud+73*bead,0))
+    d[:,:,3]=_byte(253-83*recess-37*inner-47*np.exp(-((u-1.04)*21)**2))
     road=name.endswith('-signal')
     if road:_tire_paint(page)
     for part in parts:
@@ -445,6 +578,27 @@ def _hub_paint(page,name,parts,nodes):
         for s in wheel:
             s.uv[:]=((s.position[:,1:]-center)[:,::-1]*(radius/extent[::-1])+[x+size*.5,y+size*.5])/EDGE
             if road:_wrap_tire(s,center,max(extent))
+
+
+def _road_dust(page,name,parts,nodes):
+    # The remaining wheels and belts have authored UVs. Lift their dark
+    # relief out of the chassis shadow, keeping the workshop hub artwork
+    # intact. Shared texels get one coat, not one per wheel or belt phase.
+    if name in _HUBS and name.endswith('-signal'):return
+    mask=np.zeros((EDGE,EDGE),bool)
+    for m in parts:
+        if m['joint'] not in ('wheel','steer','track') or m.get('frame',0):continue
+        if m['joint']!='track' and name in _HUBS:continue
+        for s in nodes[m['node']]:
+            ij,_,_,_=_texels(s)
+            mask[ij]=True
+    p,d=page
+    rgb=p[mask,:3].astype(np.float32)
+    rub=np.clip((rgb[:,1]-48)/66,0,1)
+    earth=np.clip(1-rgb[:,1]/108,0,1)
+    p[mask,:3]=_byte(rgb+earth[:,None]*[26,21,14]+rub[:,None]*[9,11,14])
+    p[mask,3]=_byte(192+.18*(p[mask,3].astype(np.float32)-170)-54*rub+21*earth)
+    d[mask,2]=_byte(.37*d[mask,2]+82*rub)
 
 
 # Fold each exposed wheel-arch corner over the end of its existing skin.
@@ -592,17 +746,24 @@ def _glass(page,body,material):
     # Keep the scene opaque; a second pane never leaks through the cabin.
     chair=((abs(x-.56)<.244)&(y<.35))|(((x-.56)/.136)**6+((y-.47)/.153)**6<1)
     shade=gaussian_filter(chair.astype(np.float32),1.25)
-    skyline=.47+.04*np.sin(9*x)+.019*np.sin(31*x)+.011*np.cos(46*x)
-    sky=.19+.59*y+.18*np.tanh((y-skyline)*18)
-    streak=31*np.exp(-((x-.27*y-.19)*11)**2)+12*np.exp(-((x-.27*y-.35)*38)**2)
+    skyline=.43+.037*np.sin(9*x)+.022*np.sin(27*x)+.009*np.cos(58*x)
+    sky=.15+.53*y+.19*np.tanh((y-skyline)*16)
+    # Cabin pillar and dash in the near field; a cool, broken horizon in
+    # the reflection. Let the rim collect dust outside the wiped glass.
+    pillar=np.exp(-((x+.12*y-.86)/.068)**4)
+    dash=np.exp(-((y-.135-.035*x)/.039)**2)
+    streak=28*np.exp(-((x-.36*y-.12)*8)**2)+13*np.exp(-((x-.36*y-.32)*27)**2)
     seal=np.minimum(np.minimum(x,1-x),np.minimum(y,1-y))
-    gasket=np.clip((seal-.012)*38,0,1)
-    glare=streak-32*shade-14*(y<.12)+18*np.exp(-((y-.88)*24)**2)
+    gasket=np.clip((seal-.011)*38,0,1)
+    border=np.exp(-((seal-.054)*27)**2)
+    dust=np.clip((.13-seal)*7,0,1)*(1+.044*_grain(64,80))
+    glare=streak-31*shade-18*pillar-13*(y<.12)+15*dash-33*np.exp(-((y-.99)*9)**2)
     p=page[0][400:464,432:512];d=page[1][400:464,432:512]
-    rgb=[27,34,35]+sky[:,:,None]*[64,93,110]+glare[:,:,None]
-    p[:,:,:3]=_byte(23+(rgb-23)*gasket[:,:,None])
-    p[:,:,3]=_byte(205-147*gasket+12*(1-y))
-    d[:]=(128,128,46,255);d[:,:,3]=_byte(154+101*gasket)
+    rgb=[24,31,32]+sky[:,:,None]*[75,104,126]+glare[:,:,None]+dust[:,:,None]*[32,25,13]
+    p[:,:,:3]=_byte(24+(rgb-24)*gasket[:,:,None])
+    p[:,:,3]=_byte(194-147*gasket+16*(1-y)+34*dust)
+    d[:,:,:2]=_byte(128-26*np.stack(np.gradient(border)[::-1],-1))
+    d[:,:,2]=_byte(12+42*gasket);d[:,:,3]=_byte(148+107*gasket-23*border)
     if material is None:return
     pane=next(s for s in body if s.material==material)
     labels=islands(pane)
@@ -652,6 +813,7 @@ def _enamel(page,s,rect,rgb):
     wash[roof:]-=47*depth**2.4
     p[:,:,:3]=_byte(wash[:,:,None]+rgb)
     p[:,:,3]=_byte(176-wash*.95);d[:]=(128,128,24,255)
+    return p,d
 
 
 def _wipers(kit,inner,outer):
@@ -705,7 +867,16 @@ def _light_truck(page,kit,body):
     # Keep trim, lamps and all shared palette corners on the old palette.
     sand=(cab.uv[:,0]*EDGE<108)&(cab.uv[:,1]*EDGE>324)
     panel=_repaint_panel(body,cab,sand[cab.faces].all(1))
-    _enamel(page,panel,(0,0,432,208),(171,150,115))
+    p,d=_enamel(page,panel,(0,0,432,208),(171,150,115))
+    # In the fitted overhead, side and end projections respectively: rolled
+    # rain gutters, door pulls and a broad swage on the low tailboard.
+    y,x=np.mgrid[:208,:432].astype(np.float32)+.5
+    roof=_press(x-216,y-52,73,32)
+    boot=_press(x-75,y-52,51,37)
+    doors=np.minimum(abs(x-111),abs(x-161))
+    pull=-34*np.exp(-((y-152)/2.4)**2-(doors/7)**4)
+    tail=_press(x-359,y-164,40,10)+.76*_press(x-359,y-164,28,4)
+    _relief(p,d,roof*.76+boot*.69+pull+tail)
     _glass(page,body,None)
     # This donor has open window holes. Seat four panes just inside the
     # pressed doors and two trapezoids behind the split windscreen.
@@ -750,8 +921,17 @@ def _panel_truck(page,kit,body):
     skin=next(s for s in body if s.material==6)
     front=skin.position[skin.faces].min(1)
     panel=_repaint_panel(body,skin,(front[:,2]>.425)&(front[:,1]>.442))
-    _enamel(page,panel,(312,368,112,120),(111,121,93))
-    # Re-project the stretched top of the drawing over a weathered roof.
+    p,d=_enamel(page,panel,(312,368,112,120),(111,121,93))
+    y,x=np.mgrid[:120,:112].astype(np.float32)+.5
+    grooves=_press(x-52,y-30,40,10)
+    vents=np.exp(-((y-30)/6.5)**6)*np.exp(-((x-27)/11)**6)
+    _relief(p,d,grooves+vents*(26*np.cos((x-27)*1.37)-21))
+    # The two rear doors are mirrored in the donor's narrow right strip.
+    # Line up their pressed centres with the fitted hinges, not the sheet's
+    # old drawing borders. The roof is on its own lengthwise projection.
+    p,d=(a[:106,316:360] for a in page)
+    y,x=np.mgrid[:106,:44].astype(np.float32)+.5
+    _relief(p,d,_press(x-28,y-51,6,33)+.74*_press(x-28,y-50,3,21))
     pts=skin.position[skin.faces]
     top=_repaint_panel(body,skin,(pts[:,:,1].min(1)>.69)&(np.ptp(pts[:,:,0],axis=1)>.02))
     p,d=(a[160:360,368:432] for a in page)
@@ -759,9 +939,10 @@ def _panel_truck(page,kit,body):
     top.uv[:,0]=(373+54*(x-x.min())/np.ptp(x))/EDGE
     top.uv[:,1]=(165+190*(z-z.min())/np.ptp(z))/EDGE
     yy,xx=np.mgrid[:200,:64]
-    coat=_grain(200,64)+7*np.tanh(np.sin(yy*.052+xx*.128))-21*(abs(xx-32)>25)
+    coat=_grain(200,64)+5*np.tanh(np.sin(yy*.052+xx*.128))-21*(abs(xx-32)>25)
     p[:,:,:3]=_byte([92,105,85]+coat[:,:,None]);p[:,:,3]=_byte(179-coat)
     d[:]=(128,128,17,255)
+    _relief(p,d,.82*_press(xx-32,yy-103,23,78)+.55*_press(xx-32,yy-147,18,23))
     # Muted enamel for the donor's white factor-only perimeter trim.
     _swatch(page,64,496,(135,130,103),185,16)
     for s in (-1,1):
@@ -799,7 +980,14 @@ def _panel_truck(page,kit,body):
 
 def _long_truck(page,kit,body):
     cab=next(s for s in body if s.material==4)
-    _enamel(page,cab,(0,416,424,80),(105,116,96))
+    p,d=_enamel(page,cab,(0,416,424,80),(105,116,96))
+    # Twin bonnet shoulders and pressed channels below the canvas hem.
+    y,x=np.mgrid[:80,:424].astype(np.float32)+.5
+    hood=_press(x-372,y-20,34,5)
+    door=_press(x-193,y-61,11,5)
+    side=_press(x-78,y-59,70,3)
+    tail=_press(x-353,y-59,58,3)
+    _relief(p,d,hood+door+side+tail)
     _swatch(page,64,496,(91,99,78),169,35)
     _glass(page,body,9)
     # Original folded canopy, with a sun-bleached crown and weather streaks.
@@ -812,15 +1000,23 @@ def _long_truck(page,kit,body):
     along=np.where(roof,(226-u)/67,np.where(v<87,(v-9)/77,(v-89)/77))
     cross=np.where(roof,(v-142)/115,(u-227)/67)
     phase=along*24+2*np.cos(cross*8+along*17)
-    drape+=np.where(roof,13,0)+6*np.sin(phase)+3*np.sin(phase*2.5)
+    drape+=np.where(roof,14,0)+5*np.sin(phase)+3*np.sin(phase*2.5)
     for t in (.08,.31,.72,.95):
-        fold=along-t+.014*np.sin(phase+cross*4)
-        drape+=(u>=156)*(11*np.exp(-((fold-.035)*29)**2)-23*np.exp(-(fold*42)**2))
-    # A slouching fold and a stitched lower return across the canopy flap.
-    edge=u-145+2*np.cos(.094*v)
-    drape+=np.where((u>86)&(u<156),17*np.exp(-((edge+3)/2)**2)-27*np.exp(-(edge/2)**2),0)
+        fold=along-t+.011*np.sin(phase+cross*4)
+        pull=abs(fold)-.068*(1-cross)
+        drape+=(u>=156)*(12*np.exp(-((fold-.04)*28)**2)-35*np.exp(-(fold*34)**2)
+                          -12*np.exp(-(pull*47)**2))
+    # Broad flap inset, puckered centre overlap and two diagonal tension
+    # creases running up from the actual rear tie positions.
+    span=abs(v-152)
+    edge=u-144+3*np.cos(.034*v)
+    tension=span-94+.75*(145-u)
+    drape+=np.where((u>86)&(u<156),_ridge(-edge)+.84*_ridge((span-2)/1.7)
+                    +_ridge((span-99)/2)-21*np.exp(-(tension/6)**2),0)
+    drape+=np.where(u>229,_ridge((u-237)/1.3)-17*np.exp(-((u-230)/9)**2),0)
     p[:,:,:3]=_byte([101,101,79]+drape[:,:,None]);p[:,:,3]=_byte(225-drape*.7)
-    d[:,:,:2]=_byte(128-2*np.stack(np.gradient(drape)[::-1],-1));d[:,:,2]=0
+    d[:,:,:2]=_byte(128-1.9*np.stack(np.gradient(gaussian_filter(drape,.6))[::-1],-1))
+    d[:,:,2]=0;d[:,:,3]=_byte(243+np.minimum(12,drape))
     # Curved tie-downs turn over the hem, crown and return on the opposite side.
     ties=(-.845,-.618,-.218,.007)
     sheet=body.pop(next(i for i,s in enumerate(body) if s.material==17))
@@ -861,12 +1057,21 @@ def _cab_over(page,kit,body):
     _glass(page,body,1)
     # The fabric sides, rear flap and tucked top occupy one island on this
     # painted sheet. Retain the scan's folds and window seals beneath the dye.
-    c=page[0][121:243,92:351];d=page[1][121:243,92:351]
-    y,x=np.mgrid[121:243,92:351]
+    c,d=(a[121:243,92:386] for a in page)
+    y,x=np.mgrid[121:243,92:386].astype(np.float32)+.5
     cover=(x<=273)|(y<186)
     cloth=c[:,:,1].astype(np.float32)
     c[cover,:3]=_byte((cloth[cover,None]*[1.19,1.02,.8])+[15,12,10])
     c[cover,3]=222;d[cover,2]=1
+    # One half of the crown is mirrored down its centre. Follow the
+    # existing creases out of the tie shadows and around the folded back.
+    tie=np.minimum(np.minimum(abs(x-136),abs(x-182)),abs(x-228))
+    crease=tie-.11*np.maximum(0,185-y)+1.3*np.sin(.23*y+.13*x)
+    side=11*np.exp(-((crease-4)/2.8)**2)-23*np.exp(-(crease/2.7)**2)
+    side+=.74*_ridge(y-128)+.6*_ridge(y-187)+6*np.tanh((y-182)/4)
+    flap=abs(x-330)-36
+    rear=_ridge(flap)+_ridge(y-126+2*np.sin(.09*x))-18*np.exp(-((flap+.31*(y-130))/3)**2)
+    _relief(c,d,np.where(cover,np.where(x<=273,side,rear),0))
     source=next(s for s in body if s.material==0)
     labels=islands(source)
     # The cloth is the highest continuous island in the cab-over artwork.
@@ -906,10 +1111,14 @@ def finish(row,glb,nodes,pages,layer):
     kit=_Trim(_trimmings(page,name),[],np.zeros(3),np.eye(3))
     if row['kind']=='Jammer':
         panels=_CARRIERS[row['credit']](page,kit,body)
+        skins=panels
     else:
         _touring(page,kit,name,body)
-        panels=[s for s in body+nodes['Turret'] if np.ptp(s.uv,axis=0).min()>.1]
+        skins=[s for s in body if np.ptp(s.uv,axis=0).min()>.1]
+        panels=skins+[s for s in nodes['Turret'] if np.ptp(s.uv,axis=0).min()>.1]
+    _coachwork(page,skins,kit,row['parts'],nodes)
     _seams(page,panels)
     if name in ('lys','lys-ochre','t90'):_belt_paint(page,row['parts'],nodes)
+    else:_road_dust(page,name,row['parts'],nodes)
     if name in _HUBS:_hub_paint(page,name,row['parts'],nodes)
     body.append(kit.surface(body[0]))

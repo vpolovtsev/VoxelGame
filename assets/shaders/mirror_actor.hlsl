@@ -16,14 +16,19 @@ float4 mirrorPS(ModelPixel p):SV_Target {
     float noL=saturate(dot(n,sun.xyz)),visibility=1;
     [branch] if(sun.w!=0 && noL>0){
         float3 start=p.world+normalize(p.n)*.015+sun.xyz*.002;
-        Contact h=traceMaterialVolume(start,sun.xyz,sunRayReach(start),false,false);
-        visibility=(h.mat==0?1:h.mat==11?.32:.045)*modelLight(start);
+        visibility=modelLight(start);
+        [branch] if(visibility>0){
+            Contact h=traceMaterialVolume(start,sun.xyz,sunRayReach(start),false,false);
+            visibility*=h.mat==0?1:h.mat==11?.32:.045;
+        }
     }
-    // A grazing rough coat is not a perfect mirror. Use the donor's mapped
-    // normal, finish and cavity mask without launching secondary scene rays.
-    float3 f=coat.f0+(max(1-coat.rough,coat.f0)-coat.f0)*pow(1-saturate(dot(n,v)),5);
+    // Same GGX directional albedo fit as specularWeight in the primary
+    // pass, without pulling the scene-reflection tracer into its own donor.
+    float nv=max(.001,saturate(dot(n,v))),r=coat.rough;
+    float a=1.04*(min((1-r)*(1-r),exp2(-9.28*nv))*(1-r)+.0425-.0275*r);
+    float3 f=saturate(coat.f0*(1.04-.572*r-a)+(.022*r-.04+a));
     float3 ambient=max(0,diffuseSky(n)),direct=keyIrradiance()*noL*visibility;
-    float3 diffuse=(1-coat.metalness)*coat.base*(1-f)*(ambient*coat.ao+direct);
+    float3 diffuse=(1-coat.metalness)*coat.base*((1-f)*ambient*coat.ao+(1-coat.f0)*direct);
     [branch] if(coat.skin+coat.fibre>0)diffuse+=modelScatter(coat,v,ambient,direct,noL);
     float3 sky=solarEnvironment(reflect(-v,n),coat.rough)*f*lerp(.60,1,coat.ao);
     return float4(diffuse+sky,dot(p.world-centerSpan.xyz,mirrorForward()));

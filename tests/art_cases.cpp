@@ -56,7 +56,9 @@ struct CameraRig {
         // The optical studies intentionally select their own sampling. Let
         // the production art cameras record the exact player profile as well.
         char tier[16]{};
-        if(GetEnvironmentVariableA("FIELDGLASS_ART_LIGHTING",tier,sizeof(tier))){
+        const DWORD count=GetEnvironmentVariableA("FIELDGLASS_ART_LIGHTING",tier,sizeof(tier));
+        if(count>=sizeof(tier))throw std::runtime_error("Artwork lighting selector too long");
+        if(count){
             if(!std::strcmp(tier,"high"))view.nativeLighting=1;
             else if(!std::strcmp(tier,"fast"))view.nativeLighting=0;
             else if(std::strcmp(tier,"film"))throw std::runtime_error("FIELDGLASS_ART_LIGHTING expects high, fast or film");
@@ -294,17 +296,16 @@ void portraits(Game& g, CameraRig& rig) {
             for(auto& subject:lineup){
                 g.units.clear();
                 const auto& u=g.units.emplace_back(std::move(subject));
-                if(u.kind==Kind::AntiTank)continue; // same uniform as the squad
-                const bool person=u.kind==Kind::Rifle;
+                const bool person=u.kind==Kind::Rifle || u.kind==Kind::AntiTank;
                 const bool small=u.kind==Kind::Recon||u.kind==Kind::Loiter||u.kind==Kind::FPV;
                 c.yaw=u.yaw+.57f;c.elevation=person?.37f:.52f;
                 c.center={u.pos.x,u.y+(small?.06f:person?.29f:.42f),u.pos.z};
                 c.span=person?1.55f:small?1.15f:3.3f;
                 rig.shoot(g,std::string("detail-")+Force[f]+'-'+std::to_string(int(u.kind)));
-                if(person || u.kind==Kind::Jammer){
-                    c.yaw+=Pi;
-                    rig.shoot(g,std::string("reverse-")+Force[f]+'-'+std::to_string(int(u.kind)));
-                }
+                // A kit can share its uniform with another role while the
+                // loaded pose, keep-clear envelope and straps still differ.
+                c.yaw+=Pi;
+                rig.shoot(g,std::string("reverse-")+Force[f]+'-'+std::to_string(int(u.kind)));
             }
             c=overview;
         }

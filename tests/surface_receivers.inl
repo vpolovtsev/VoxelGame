@@ -13,7 +13,7 @@ void receiverProof(std::ostream& out){
  for(V2 p:{lip,ramp,shore}){pair(p);need(g.visibleTo(0,p)&&local(p)==1,"Missing observed real track on controlled ramp/lip/water margin");}
  out<<"  Native receiver fixture: driven pads grounded on the bank, ramp, and dry shoreline.\n";
  w.effects.clear();g.units.clear();g.buildings.clear();
- constexpr int width=192,height=160;struct Window{HWND h;~Window(){if(h)DestroyWindow(h);}} win{CreateWindowExW(0,L"STATIC",L"Fine terrain receivers",WS_OVERLAPPEDWINDOW,0,0,width,height,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr)};
+ int width=192,height=160;struct Window{HWND h;~Window(){if(h)DestroyWindow(h);}} win{CreateWindowExW(0,L"STATIC",L"Fine terrain receivers",WS_OVERLAPPEDWINDOW,0,0,width,height,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr)};
  need(win.h!=nullptr,"Cannot create receiver-proof window");Renderer renderer;std::string err;if(!renderer.init(win.h,width,height,err))throw std::runtime_error(err);
  out<<"  192x160 receiver A/B on "<<renderer.adapter()<<".\n";
  View v;v.width=width;v.height=height;v.sampling=0;v.shadows=false;v.screen=Screen::Battle;v.cleanView=true;auto& cam=v.camera;cam.yaw=0;cam.elevation=Pi*.5f;
@@ -51,6 +51,20 @@ void receiverProof(std::ostream& out){
  for(float phase:{-.096f,0.f,.091f})difference(heel+V2{phase,phase},.20f,[&](V2 q,int d){if(len(q-heel)<1.5f)farPeak=std::max(farPeak,d);});
  out<<"  Live mark A/B pixels: two-course bank="<<bank<<", vertical face="<<face<<'/'<<faceSamples<<", ramp toe >.108 above centre="<<highToe<<", dry shore="<<dry<<", water="<<water<<", roof="<<roof<<'/'<<roofSamples<<", resolved boot="<<nearPixels<<", subpixel boot peak delta="<<farPeak<<".\n";
  need(bank>=12&&faceSamples>=40&&!face&&highToe>=5&&dry>=12&&!water&&roofSamples>64&&!roof&&nearPixels>=8&&!farPeak,"Receiver mismatch on bank, inclined pad, wet/roof margin or projected sole size");
+ // A single live pixel in the bottom-right compute tile. Move the same
+ // boot onto that ray: a dropped lane or a stale dispatch extent misses it.
+ v.width=++width;v.height=++height;
+ if(!renderer.resize(width,height,err))throw std::runtime_error(err);
+ constexpr float pitch=.006f;
+ cam.center={heel.x,2,heel.z};cam.span=pitch*height;
+ auto edge=cam.ray(width-.5f,height-.5f,width,height);
+ V2 corner=xz(edge.origin+edge.dir*((2-edge.origin.y)/edge.dir.y));
+ for(int lighting:{0,1}){
+  v.nativeLighting=lighting;bool printed=false;
+  difference(heel+(heel-corner),pitch,[&](V2 q,int delta){if(len(q-heel)<pitch*.25f&&delta>=3)printed=true;});
+  need(printed,"Last pixel lost its boot impression after an odd-size native resize");
+ }
+ out<<"  Native Fast and High: live boot at the last pixel of "<<width<<'x'<<height<<" after resize.\n";
  // Press another hundred times; coarser material and height may change, the
  // one original shoe must neither disappear nor multiply. Then re-pave its
  // actual fine column to identical material/altitude. Only its print goes.

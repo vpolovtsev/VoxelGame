@@ -1,6 +1,7 @@
-// In Fast, only the residual *unfitted* solid uses a cheaper intersection.
-// Keep the actual oriented roof, window voids, crown coverage, survey and
-// the full-resolution relief solve. No screen- or time-dependent samples.
+// Both lighting tiers use the same first occupied cell. High sends
+// possible spline intersections to the narrow phase. Fast keeps physical
+// depth on those residuals, rounding only the normal. Fitted panels, open
+// windows, editable survey and wind-blown leaves are never approximated.
 Contact quickTrace(float3 o,float3 d,float maximum,out float3 source,out uint mode,out uint printed){
     Contact skin=authoredTrace(o,d,maximum,false,source,printed);
     mode=skin.mat?3:0;

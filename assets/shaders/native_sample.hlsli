@@ -1,7 +1,7 @@
 // One entry per client pixel. No jitter, temporal cache or neighbouring
 // colour/depth samples. The receiver, its source and its survey status
 // must all travel together, even across an edited, inclined material seam.
-cbuffer Graphics : register(b6) { uint highLight,contactShade; uint2 graphicsPad; }
+cbuffer Graphics : register(b6) { uint highLight,contactShade; uint2 nativeSize; }
 #ifdef FIELD_QUICK_SURFACE
 // The common Fast variant compiles without any secondary reflection path.
 #define highLight 0

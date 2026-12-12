@@ -34,7 +34,7 @@ StepForce stepForce(float speed,float brake){
             1-ease((speed-.06f)/(.43f+.38f*brake))};
 }
 struct Foot {float fore,lift,pitch,gather,plant,hold,splay;};
-Foot footfall(double elapsed,double seed,StepForce force,float stride,float stance,float splay=0) {
+Foot footfall(double elapsed,double seed,StepForce force,float stride,float stance,float splay=0,float recovery=0) {
     // Use the same side of a distant heel crossing as gait::eachHeel.
     const float cycle=float(elapsed+seed-std::floor(elapsed+seed));
     const float reach=stride*stance*.5f;
@@ -79,18 +79,21 @@ Foot footfall(double elapsed,double seed,StepForce force,float stride,float stan
         // World-space travel from print to print, less the root advance.
         // Keep endpoint velocity zero, but let the knee pass first: the
         // lower leg unfolds late rather than kicking straight out in front.
-        const float bell=t*(1-t);
-        const float pass=ease(t)+bell*bell*(1.28f-3.56f*t);
+        // A quicker pickup on one side must not move either footprint.
+        // Warp only the airborne arc, never the distance the root travelled.
+        const float air=t*(1-t),phase=t+recovery*air*air;
+        const float bell=phase*(1-phase);
+        const float pass=ease(phase)+bell*bell*(1.28f-3.56f*phase);
         step.fore=start+(reach-start+stride*arc)*pass-stride*arc*t;
         step.hold=1-pass;
         step.splay*=step.hold;
         // GEMx: sole shows behind, then the heel drops as the legs cross.
         // Most of its height already comes from rolling over the leather.
-        const float curl=window(t,0,.18f,.24f,.61f);
-        step.pitch=peel+force.roll*(.20f+.04f*force.jog)*curl-(heel+peel)*ease((t-.24f)/.54f);
-        step.lift=force.roll*((.049f+.024f*force.jog)*window(t,0,.29f,.32f,.94f)
-                              +.011f*window(t,.49f,.72f,.78f,1));
-        step.gather=force.roll*(.015f+.012f*force.jog)*window(t,.05f,.41f,.54f,.96f);
+        const float curl=window(phase,0,.18f,.24f,.61f);
+        step.pitch=peel+force.roll*(.20f+.04f*force.jog)*curl-(heel+peel)*ease((phase-.24f)/.54f);
+        step.lift=force.roll*((.049f+.024f*force.jog)*window(phase,0,.29f,.32f,.94f)
+                              +.011f*window(phase,.49f,.72f,.78f,1));
+        step.gather=force.roll*(.015f+.012f*force.jog)*window(phase,.05f,.41f,.54f,.96f);
     }
     // Arrest on the last struck sole. Its partner can still be on tiptoe
     // in double support: lift, collect under the hip and settle flat. Keep

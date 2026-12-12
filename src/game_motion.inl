@@ -162,10 +162,12 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
  // Decay on every stride, including a stop, blocked route or bog. Add only motion actually made.
  u.driveBlend=u.driveBlend<.001f?0.f:u.driveBlend*(1.f-driveFollow);
  u.turnBlend=std::abs(u.turnBlend)<.001f?0.f:u.turnBlend*(1.f-driveFollow);
- // The head responds ahead of the slower cabin. A rejected stride adds no
- // velocity; unlike an order vector this also settles on arrival or Stop.
+ // Carry actual translation in world space while the nose slews across it.
+ // The disc leads the cabin; the smaller quad tips its whole frame instead.
+ // A rejected stride supplies no input, including at a blocked departure.
+ const bool rotorcraft=u.kind==Kind::Heli||u.kind==Kind::FPV;
  constexpr float headFollow=tick/(.066f+tick);
- if(u.kind==Kind::Heli)u.discDrive=dot(u.discDrive,u.discDrive)<1.e-6f?V2{}:u.discDrive*(1-headFollow);
+ if(rotorcraft)u.discDrive=dot(u.discDrive,u.discDrive)<1.e-6f?V2{}:u.discDrive*(1-headFollow);
  if(u.bog>0){u.bog=std::max(0.f,u.bog-tick);return;}
  if(air&&u.kind==Kind::Plane&&!travel){c.orbit+=tick*1.08f;dest=bounded(g,c.point+front(c.orbit)*3.15f);travel=true;}
  // Sweep the whole flight footprint, including thin columns between tick
@@ -228,7 +230,7 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
  float turnBudget=tick*(squad(u.kind)?6.3f:air?4.9f:3.1f),oldYaw=u.yaw;
  u.pos=p;u.yaw=turn(oldYaw,bearing(heading),turnBudget);u.motion=sat(moved/(tick*s.speed));
  u.driveBlend+=driveFollow*u.motion;u.turnBlend+=driveFollow*std::clamp((u.yaw-oldYaw)/turnBudget,-1.f,1.f);
- if(u.kind==Kind::Heli)u.discDrive=u.discDrive+step*(headFollow/(tick*s.speed));
+ if(rotorcraft)u.discDrive=u.discDrive+step*(headFollow/(tick*s.speed));
  if((s.tracked||u.kind==Kind::Jammer)&&(moved>0||u.yaw!=oldYaw))
   u.treadBias=u.treadBias+treadBiasStep(u.kind,g.players[u.owner].faction,step,moved,oldYaw,u.yaw-oldYaw);
  if(!air){

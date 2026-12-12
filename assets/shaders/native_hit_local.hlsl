@@ -1,3 +1,4 @@
 #define FIELD_LOCAL_BANKS
 #include "native_hit.hlsl"
-uint4 nativeLocalHitPS(float4 pixel:SV_Position):SV_Target { return nativeHitPS(pixel); }
+[numthreads(8,8,1)]
+void nativeLocalHitCS(uint3 id:SV_DispatchThreadID){nativeHitCS(id);}

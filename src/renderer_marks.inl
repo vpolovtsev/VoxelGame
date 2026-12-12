@@ -7,7 +7,7 @@ ComPtr<Buffer> markCB;Array markRows,markRecords;
 std::vector<IndexedMark> visibleMarks;
 std::vector<MarkPixel> markPixels;
 std::vector<uint32_t> markOffsets;
-void bindImprints(const Game& g,const View& v,const Footprint& visible,float t){
+void bindImprints(const Game& g,const View& v,const Footprint& visible,float t,SRV** scene){
  MarkWindow window{};V2 lo,hi;
  // Even the largest track pad is subpixel at chart scale. Stay out of the
  // spatial index entirely there and in the immutable deployment survey.
@@ -41,5 +41,6 @@ void bindImprints(const Game& g,const View& v,const Footprint& visible,float t){
  }
  if(!markCB)markCB=constants(dev.Get(),sizeof(window));
  ctx->UpdateSubresource(markCB.Get(),0,nullptr,&window,0,0);auto* cbMark=markCB.Get();ctx->PSSetConstantBuffers(4,1,&cbMark);
- SRV* marks[]={window.w?markRows.view.Get():nullptr,window.w?markRecords.view.Get():nullptr};ctx->PSSetShaderResources(25,2,marks);
+ scene[25]=window.w?markRows.view.Get():nullptr;scene[26]=window.w?markRecords.view.Get():nullptr;
+ ctx->PSSetShaderResources(25,2,scene+25);
 }

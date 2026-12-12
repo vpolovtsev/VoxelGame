@@ -24,8 +24,15 @@ RigidPose turn(float yaw){return RigidPose::hinge({}, {0,1,0},yaw);}
 RigidPose bank(float roll){return RigidPose::hinge({}, {0,0,1},roll);}
 // Shortest-arc rotation leaves the fabric's twist about its bone undisturbed.
 RigidPose axisTo(V3 src,V3 dst){
-    V3 a=norm(src),b=norm(dst),v=cross(a,b);float c=std::clamp(dot(a,b),-1.f,1.f);
-    if(c<-.9999f)return RigidPose::hinge({},norm(cross(a,std::abs(a.z)<.8f?V3{0,0,1}:V3{1,0,0})),Pi);
+    // Normalise the dot and cross together: one length product for
+    // both vectors, including the two arcs of every bent limb.
+    const float scale=1.f/std::sqrt(dot(src,src)*dot(dst,dst));
+    const V3 v=cross(src,dst)*scale;
+    const float c=std::clamp(dot(src,dst)*scale,-1.f,1.f);
+    if(c<-.9999f){
+        const V3 a=norm(src);
+        return RigidPose::hinge({},norm(cross(a,std::abs(a.z)<.8f?V3{0,0,1}:V3{1,0,0})),Pi);
+    }
     float h=1.f/(1.f+c);
     auto spin=[&](V3 u){V3 q=cross(v,u);return u+q+cross(v,q)*h;};
     return {spin({1,0,0}),spin({0,1,0}),spin({0,0,1})};
@@ -75,7 +82,7 @@ void fitHead(Part& head){
     head.half.x*=size.x;head.half.z*=size.z;
 }
 void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,const RigidPose& pack,
-            const Uniform& dye,bool carried,bool fallen){
+            const Uniform& dye,bool carried,bool fallen,float lash=0){
     for(const auto& m:rig.mounts){
         if(m.joint==J::Gear&&!carried)continue;
         F finish=m.joint==J::Foot?F::Rubber:m.joint==J::Gear?F::Metal:F::Cloth;
@@ -87,9 +94,14 @@ void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,co
             const V3 fill{.008f,.018f,.022f};
             const V3 centre=m.center-V3{0,.5f*fill.y,.5f*fill.z};
             pack.put(f,m.mesh,centre,m.size+fill,dye[Pack],finish);
-            const V3 flap=m.center+V3{0,.5f*m.size.y-.014f,-.42f*m.size.z};
-            if(p.index==2)pack.put(f,uint16_t(S::Bedroll),flap,{.159f,.042f,.051f},p.l.shadow,F::Cloth);
-            if(p.index==3)pack.put(f,uint16_t(S::Jerkin),flap,{.137f,.041f,.063f},p.l.cloth,F::Cloth);
+            if(p.index>=2){
+                // Let the ends of the rolled cloth settle after the bag.
+                // The two strap channels follow the roll, not the torso.
+                const V3 flap=m.center+V3{0,.5f*m.size.y-.014f,-.42f*m.size.z};
+                const auto binding=pack.then(RigidPose::hinge(flap,{0,0,1},lash));
+                const V3 size=p.index==2?V3{.159f,.042f,.051f}:V3{.137f,.045f,.063f};
+                binding.put(f,uint16_t(S::Bedroll),flap,size,p.l.cloth,F::Cloth);
+            }
         }else{
             const Ink tint=dye[m.joint==J::Foot||m.joint==J::Shin?Boots:m.joint==J::Gear?Plain:
                                m.joint==J::Head?Portrait:m.joint==J::Thigh||m.joint==J::Pelvis?Trousers:Jacket];
@@ -102,8 +114,8 @@ void outfit(const Frame& f,const Paint& p,const RosterRig& rig,const Bones& b,co
         // the arm. The measured rest surface and its facing travel together.
         const V3 label=mixPose(b.at(Upper+1),b.at(Fore+1),.33f)+V3{.0085f,.0098f,.0027f};
         const V3 x{.511f,.443f,.7367f},z=norm(cross(x,b.at(Fore+1)-b.at(Upper+1)));
-        RigidPose cloth{x,cross(z,x),z,label};
-        b.pose[Upper+1].then(cloth).put(f,uint16_t(S::SleevePatch),{},{.0038f,.030f,.032f},p.mark,F::Marking);
+        RigidPose cloth{z,x,cross(z,x),label}; // stamp face is local +Y
+        b.pose[Upper+1].then(cloth).put(f,uint16_t(S::SleevePatch),{},{.032f,.0038f,.030f},p.mark,F::Marking);
     }
 }
 struct Contact {V3 ankle; RigidPose orientation; float level,turnLag=0;};
@@ -145,6 +157,10 @@ Contact plantedFoot(const Frame& f,const World* w,const Bones& b,int k,const Foo
     const V2 root{f.c*delta.x-f.s*delta.z,f.s*delta.x+f.c*delta.z};
     const V2 offset{(c-1)*p.x+s*p.z,-s*p.x+(c-1)*p.z+(travel-plant.travel)};
     const V2 normal{p.x-m.side*step.gather,m.pivot.z+step.fore};
+    // Travel can cut across a planted boot before the heading catches up.
+    // Follow that arc even when a shortened plant has to release early:
+    // the reach correction is for the knee, not a cue to snap the head back.
+    const float steering=step.hold*std::clamp(-s-3.6f*root.x,-1.f,1.f);
     auto place=[&](float hold){
         const V2 target=normal+offset*hold;
         const float twist=angle*hold;
@@ -160,8 +176,8 @@ Contact plantedFoot(const Frame& f,const World* w,const Bones& b,int k,const Foo
         if(twist){
             const RigidPose rot{{cs,0,-sn},{0,1,0},{sn,0,cs}};
             at.ankle=rot.dir(at.ankle);at.orientation=rot.then(at.orientation);
-            at.turnLag=-sn;
         }
+        at.turnLag=steering;
         at.level+=oriented.p.y-f.p.y;
         at.ankle=at.ankle+V3{root.x*hold,oriented.p.y-f.p.y,root.z*hold};
         return at;
@@ -224,14 +240,21 @@ RestMotion atRest(float now,uint32_t wearer,float amount){
 // A loose arm swings from the shoulder, not from the hand. The elbow
 // leads on the way back; the forearm folds higher at a jog. Return the
 // palm point and bend plane for the same sleeve solve as the held arm.
-void looseArm(const Bones& b,V3 shoulder,float pump,float follow,float jog,float weight,
+void looseArm(const Bones& b,V3 shoulder,float pump,float follow,float jog,float corner,float weight,
               float adjust,float strap,float freeHand,V3& grip,V3& palm,V3& pole){
-    const float upper=-.15f-.24f*jog+(.56f+.17f*jog)*pump+.10f*weight-.15f*adjust;
-    const float lower=.29f+.66f*jog+.66f*follow+.06f*weight+.46f*adjust;
-    const V3 sleeve{-.28f,-.96f*std::cos(upper),.96f*std::sin(upper)};
-    const V3 cuff{-.08f,-.9968f*std::cos(lower),.9968f*std::sin(lower)};
+    const float upper=-.15f-.21f*jog+(.56f+.21f*jog)*pump+.10f*weight-.15f*adjust;
+    const float lower=.29f+.76f*jog+(.60f+.12f*jog)*follow+.06f*weight+.46f*adjust;
+    // The elbow clears the side seam. The wrist cuts back in front of
+    // the ribs, then drops outside the thigh on the return. Keep both
+    // segments at their authored lengths throughout this transverse arc.
+    const float reach=std::max(0.f,follow);
+    const float elbowX=-.28f-.10f*jog+.11f*reach-.10f*corner;
+    const float wristX=-.08f+(.33f+.24f*jog)*reach-.08f*corner;
+    const float arm=std::sqrt(1-elbowX*elbowX),fore=std::sqrt(1-wristX*wristX);
+    const V3 sleeve{elbowX,-arm*std::cos(upper),arm*std::sin(upper)};
+    const V3 cuff{wristX,-fore*std::cos(lower),fore*std::sin(lower)};
     const V3 wrist=shoulder+sleeve*len(b.at(Fore)-b.at(Upper))+cuff*len(b.at(Hand)-b.at(Fore));
-    V3 fingers=cuff*.027f+V3{-.003f,-.003f,0};
+    V3 fingers=cuff*.027f+V3{-.003f+.005f*reach,-.003f+.004f*(pump-follow),0};
     V3 target=wrist+fingers,bend=sleeve-cuff;
     if(strap){
         // A thumb tucked against the front shoulder tape. Clear the
@@ -247,6 +270,19 @@ void looseArm(const Bones& b,V3 shoulder,float pump,float follow,float jog,float
     grip.z+=.18f*freeHand*(1-freeHand);
     palm=mixPose(palm,fingers,freeHand);
     pole=mixPose(pole,bend,freeHand);
+}
+
+// When free, the glove inherits twist from the forearm, not the object
+// in the OTHER hand. During a handover both frames agree on the finger
+// direction; interpolate just the remaining twist around that axis.
+RigidPose gloveFrame(const RigidPose& carry,const RigidPose& sleeve,V3 rest,V3 local,V3 palm,float free){
+    if(!free)return carry.then(axisTo(rest,local));
+    const auto loose=axisTo(sleeve.dir(rest),palm).then(sleeve);
+    if(free==1)return loose;
+    const auto held=axisTo(carry.dir(local),palm).then(carry).then(axisTo(rest,local));
+    const V3 across{-rest.y,rest.x,0},a=held.dir(across),b=loose.dir(across),axis=norm(palm);
+    const float twist=std::atan2(dot(axis,cross(a,b)),dot(a,b));
+    return RigidPose::hinge({},axis,free*twist).then(held);
 }
 
 // Round off the approach to the tighter of two height limits. This
@@ -265,6 +301,11 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // length. Neither changes a heel time or the cadence of the marks.
     const float rebound=((wearer>>16)&15)*(1.f/15);
     const float lag=((wearer>>4)&15)*(1.f/15);
+    const bool oneHand=!loaded&&(i==4||i==1);
+    // Positive favours the carrying shoulder. A different recovery on
+    // the two sides leaves the authored stride and strike order intact.
+    const float preference=((wearer>>20)&15)*(2.f/15)-1;
+    const float bias=loaded?.72f:oneHand?.70f+.24f*preference:.75f*preference;
     const float stride=gait::stride(i,loaded),stance=gait::stance(loaded);
     const double elapsed=double(travel)/stride,cycle=elapsed+seed;
     const float beat=float(2*cycle-std::floor(2*cycle));
@@ -275,14 +316,18 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // One continuous orbit for both sides, with the support change and
     // landing impulse still registered to the actual heel events. The
     // belt crosses first; the hanging load is still going the other way.
-    const float drive=spring(moving*bearing,Pi*beat+.5f*Pi);
+    const float drive=moving?moving*bearing*std::cos(Pi*beat):0;
     const float crossing=spring(moving*bearing,Pi*beat);
     const float sway=.98f*crossing+.16f*drive;
     const float trail=.84f*crossing-.53f*drive;
     const float pressure=bearing*(2*ease(beat/(2*stance-.90f))-1);
-    const float accept=moving*window(beat,0,.17f,.22f,.55f);
-    const float rise=moving*window(beat,.24f,.61f,.66f,1);
-    const float delayed=moving*window(beat,.05f+.08f*lag,.25f+.15f*lag,.42f,.70f+.21f*lag);
+    // Catch the load longer on the laden side. The belt, shoulders and
+    // suspended fabric reach the bottom of the step in that order.
+    const float effort=bias*bearing;
+    const float catchAt=(loaded?.22f:.18f)+.035f*effort;
+    const float accept=moving*(1+.22f*effort)*window(beat,0,catchAt,catchAt+.046f,.57f+.05f*effort);
+    const float rise=moving*window(beat,.26f,.61f+.04f*effort,.68f,1);
+    const float delayed=moving*window(beat,.08f+.06f*lag,.34f+.09f*lag+.04f*effort,.49f,.86f+.09f*lag);
     const Gesture g=gesture(u,now);
     const float still=1-force.roll;
     const float quiet=still*(1-.78f*std::max(g.reload,g.toss));
@@ -296,8 +341,10 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     const float tier=floorFrame.p.y-f.p.y;
     Contact feet[2];
     for(int k=0;k<2;++k){
-        auto step=footfall(elapsed,seed+(k==0?.5:0),force,stride,stance,habit.open);
-        step.lift*=loaded?.78f:1.f;
+        const float sideLoad=k?bias:-bias;
+        const float recovery=.32f*(rebound-.5f)-.39f*sideLoad+.48f*launch-.17f*brake;
+        auto step=footfall(elapsed,seed+(k==0?.5:0),force,stride,stance,habit.open,recovery);
+        step.lift*=(loaded?.74f:1.f)*(1-.14f*sideLoad+.10f*launch-.16f*brake);
         feet[k]=plantedFoot(floorFrame,world,b,k,step,travel,soles);
         feet[k].ankle.y+=tier;feet[k].level+=tier;
     }
@@ -305,9 +352,8 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // beside a wall shouldn't twist the belt like a full unobstructed one.
     const float spread=std::clamp(2*(feet[1].ankle.z-feet[0].ankle.z)/stride,-1.f,1.f);
     const float lead=moving*spread;
-    // Heading still held by the leather gives a turn cue that fades
-    // naturally as each sole peels up, including across the yaw seam.
-    const float corner=.55f*moving*(feet[0].turnLag+feet[1].turnLag);
+    const float corner=std::clamp(.65f*moving*(feet[0].turnLag+feet[1].turnLag),-1.f,1.f);
+    const float bend=std::abs(corner);
     const float split=feet[1].level-feet[0].level;
     const float level=feet[0].level+.5f*split*(1+moving*pressure);
     const float climb=std::clamp(lead*split*2.8f,-.10f,.12f);
@@ -316,9 +362,12 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     // shift can change sides without dragging either foot or its shadow.
     const float stand=(1-moving)*bearing*(2*ease(beat/.24f)-1);
     const float weight=stand*(1-.77f*std::abs(rest.weight))+.77f*rest.weight;
-    const float yaw=-.19f*lead-.042f*drive-.094f*weight-
+    // The belt begins to unwind while the front foot is still forward.
+    // On a bend it trails the shoulders rather than leading the turn.
+    const float yaw=-.175f*lead-.045f*drive+.048f*crossing-.09f*corner-.094f*weight-
                     still*std::clamp(.52f*spread,-.18f,.18f)+.16f*quiet*habit.watch;
-    const float lateral=(loaded?.025f:.022f)*sway+.030f*weight+.012f*corner+
+    const float lateral=(loaded?.025f:.021f)*sway+.030f*weight+.015f*corner-
+        .006f*bias*moving+
         (1-moving)*std::clamp(.5f*(feet[0].ankle.x+feet[1].ankle.x),-.034f,.034f);
     // An interrupted step need not straddle the formation station.
     // Settle between the actual prints rather than dragging either one
@@ -331,15 +380,17 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     const float wide=lead*spread;
     const float load=launch*(1.32f-.64f*moving);
     const float push=launch*(.68f+.64f*moving);
+    // Keep the crown travelling level through the pass. A running
+    // stride gets its clearance by folding the leg, not vaulting the hip.
     const float height=level-.017f-.108f*low+.002f*breath+still*(.007f+.008f*weight*weight)
-        -.006f*moving-.010f*jog-.029f*wide-(.014f+.010f*rebound)*accept
-        +(.006f+.009f*rebound)*rise-.023f*load-.028f*brake;
-    const float advance=settle-.037f*low+.005f*moving+.009f*wide-.010f*accept
-        -.014f*load+.023f*brake+.011f*weight*spread;
+        -.009f*moving-.011f*jog-.024f*wide-(.009f+.006f*rebound)*accept
+        +.004f*rise-.023f*load-.028f*brake-.010f*bend;
+    const float advance=settle-.037f*low+.005f*moving+.009f*wide-.007f*accept
+        -.017f*load+.026f*brake+.011f*weight*spread;
     // The free hip drops as the opposite knee accepts weight, then
     // recovers as that leg passes. On a step favour the loaded floor,
     // not the elevation of the ground midway between two separate shoes.
-    const float bankHip=.061f*bearing*accept-.046f*rise*sway+.129f*weight+
+    const float bankHip=.082f*bearing*accept-.040f*rise*sway+.129f*weight+
                         std::clamp(split*1.8f,-.115f,.115f);
     auto pelvis=aligned(turn(yaw).then(bank(bankHip)),hips,hips+V3{lateral,height,advance});
     // The final lean can spend more reach on the horizontal plane than
@@ -373,7 +424,7 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
         b.pose[Ankle+k]=aligned(feet[k].orientation,b.at(Ankle+k),feet[k].ankle);
     }
     const float relaxed=(1-std::max(g.reload,g.toss))*(1-low);
-    const float freeHand=(!loaded&&(i==4||i==1))?relaxed:0;
+    const float freeHand=oneHand?relaxed:0;
     const float acting=moving*relaxed,habitWeight=relaxed*(.74f+.26f*moving);
     // Rest uses the displayed simulation time. Once under way the look
     // is distance-driven, including the shoulder follow-through. Blend
@@ -383,43 +434,48 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     const Attention idle=quiet?attention(now*(.103f+.036f*lag)+focus,sideLook):Attention{};
     const Attention walk=acting?attention(travel*(.091f+.034f*rebound)+focus,sideLook):Attention{};
     const float watch=quiet*(habit.watch*(1-.85f*std::abs(idle.eyes))+.80f*idle.eyes);
-    const float lookOut=acting*walk.eyes;
-    const float follow=acting*walk.torso;
-    // The arm keeps going after the opposite heel lands. Blend the actual
-    // separation with that pendulum so a blocked step also checks the swing.
-    const float pump=.42f*lead+.56f*drive+(.13f+.19f*lag)*crossing;
-    const float followArm=.22f*lead+.61f*drive+(.36f+.23f*lag)*crossing;
-    const float stroke=.48f*lead+.46f*drive+(.10f+.29f*lag)*crossing;
+    const float scan=acting*(1-.86f*bend);
+    const float lookOut=scan*walk.eyes;
+    const float follow=scan*walk.torso;
+    // Elbow first, then wrist; shorten the arc to balance a stop or
+    // cut across a turn. A blocked step also checks the swing.
+    const float range=1-.22f*brake-.18f*bend;
+    const float pump=range*(.36f*lead+.60f*drive+(.06f+.18f*lag)*crossing)+.13f*launch;
+    const float followArm=range*(.18f*lead+.59f*drive+(.43f+.22f*lag)*crossing)+.14f*brake;
+    const float stroke=range*(.42f*lead+.47f*drive+(.23f+.19f*lag)*crossing);
     // On a change of pace the belt brakes first. The chest checks
     // early, and the suspended weight catches up on the slower side
     // of the same input interval. Both vanish at either tick boundary.
     const float check=brake*(.66f+.81f*moving);
     const float overrun=brake*(1.39f-.78f*moving);
-    const float chestYaw=(loaded?.135f:.158f+.062f*rebound)*stroke+habitWeight*habit.shoulder+
-        .18f*follow+quiet*(.39f*habit.watch+.28f*idle.torso)+.21f*corner+.11f*rest.weight+
+    const float chestYaw=(loaded?.125f:.185f+.063f*rebound)*stroke+habitWeight*habit.shoulder+
+        .18f*follow+quiet*(.39f*habit.watch+.28f*idle.torso)+.27f*corner+.11f*rest.weight+
         .45f*g.draw-.34f*g.release+.14f*g.reload;
     const float lean=.087f+.27f*low+(loaded?.183f:.126f)*moving+(.064f+.077f*rebound)*jog+habitWeight*habit.lean
-        +.137f*push-.080f*check+.021f*breath+.043f*delayed-.023f*rise+.72f*climb
+        +.137f*push-.080f*check+.021f*breath+.035f*delayed-.017f*rise+.72f*climb
         +.054f*rest.adjust-.13f*g.kick+.15f*g.release;
-    const float shoulderSet=.062f*sway-.043f*bearing*accept-.092f*weight-.11f*corner
-        +.59f*habitWeight*habit.shoulder-.058f*rest.adjust;
+    const float shoulderSet=.049f*sway-.073f*bearing*accept-.092f*weight-.16f*corner
+        +.59f*habitWeight*habit.shoulder-.058f*rest.adjust-.038f*bias*moving;
     auto chest=aligned(turn(chestYaw).then(tilt(lean)).then(bank(shoulderSet)),b.at(Chest),
         pelvis.point(b.at(Chest))+V3{0,0,-.010f*g.kick});
     b.pose[Chest]=chest;
-    // The top straps stay put. The lower load rolls a little after the
-    // wearer changes support; receiver and bedroll hang off this same bag.
+    // Hinge on the shoulder tapes. The lower load trails a launch,
+    // swings forward on braking and outwards through a corner. A full
+    // bag damps side-to-side roll; the top bundle settles a beat later.
     const V3 harness=b.at(Chest)+V3{habit.shoulder*.13f,.173f,-.048f};
-    const auto bagR=bank(.142f*trail-.063f*bearing*delayed+.043f*weight)
-        .then(tilt(.126f*delayed-.066f*rise-.12f*push+.139f*overrun)).then(turn(.066f*followArm));
-    const auto pack=chest.then(aligned(bagR,harness,harness+V3{0,.004f*accept-.005f*delayed,0}));
-    // Keep a steadier horizon than the shoulders. Look into turns before
-    // the old stance comes around, and down at a change in footing.
-    const float gaze=.106f*chestYaw+.53f*lookOut+watch-.022f*trail+.44f*corner;
+    const float pendulum=(loaded?.81f:1.f)*(.149f*trail-.065f*bearing*delayed);
+    const auto bagR=bank(pendulum+.043f*weight-.125f*corner)
+        .then(tilt(.112f*delayed-.054f*rise+.14f*push-.105f*overrun))
+        .then(turn(-.073f*followArm-.084f*corner));
+    const auto pack=chest.then(aligned(bagR,harness,harness));
+    // Look into a turn before the shoulders come around. Suppress the
+    // walking glance during a cut; don't let it pull the eyes back out.
+    const float gaze=.085f*chestYaw+.53f*lookOut+watch-.022f*trail+.62f*corner;
     const float eyeLine=quiet*(habit.chin+.205f*idle.chin)+acting*(.112f*walk.chin+.40f*habit.chin);
     auto headR=turn(gaze)
-        .then(tilt(.035f+.105f*low+.038f*launch+.073f*overrun-.058f*g.kick+.027f*rise
-                   -.031f*accept-.46f*climb+eyeLine-.015f*breath))
-        .then(bank(-.026f*trail+.067f*watch-.045f*lookOut-.058f*corner+.029f*weight));
+        .then(tilt(.035f+.105f*low+.038f*launch+.073f*overrun-.058f*g.kick+.018f*rise
+                   -.026f*delayed-.46f*climb+eyeLine-.015f*breath))
+        .then(bank(-.026f*trail+.067f*watch-.045f*lookOut-.069f*corner+.029f*weight));
     b.pose[Head]=aligned(headR,b.at(Head),chest.point(b.at(Head)));
     // Carry the weight at the lower vest instead of levelling every prop
     // at shoulder height. Across-body yaw brings the stock past the outer
@@ -435,7 +491,7 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
     const float lift=down*drape+.49f*freeHand+.035f*breath
         +pitchSwing*swing+.10f*cushion+.62f*g.reload+.84f*g.toss-.24f*g.kick;
     auto cradle=turn(-diagonal*drape+.084f*trail-.10f*swing)
-        .then(tilt(lift-.10f*transfer)).then(bank(.12f*drape-.065f*sway+.075f*swing));
+        .then(tilt(lift-.10f*(launch-brake))).then(bank(.12f*drape-.065f*sway+.075f*swing));
     auto carry=chest.then(aligned(cradle,b.at(Carry),b.at(Carry)+
         V3{.024f*drape+.005f*swing,-.026f*drape-.022f*freeHand-.009f*cushion-.012f*g.reload,
            .012f*drape-(loaded?.009f:.021f)*swing-.038f*g.kick-.030f*g.reload}));
@@ -445,15 +501,14 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
         // swings forward. Keep the socket inside the fitted shoulder cap.
         const float shrug=(k?-.002f:.006f)*rest.adjust;
         V3 shoulder=chest.point(base+V3{0,side*(.008f*habitWeight*habit.shoulder-.008f*bearing*delayed)
-            +.003f*breath-.003f*accept+shrug,-side*.011f*pump});
+            +.003f*breath-.003f*accept+shrug,-side*(.011f*pump+.007f*corner)});
         V3 grip=carry.point(b.at(Carry)+(k?V3{.002f,0,.001f}:V3{-.004f,.015f,.044f}));
         const V3 localPalm=k?V3{-.011f,-.013f,.015f}:V3{.011f,.011f,.020f};
-        const V3 held=carry.dir(localPalm);
-        V3 palm=held;
+        V3 palm=carry.dir(localPalm);
         V3 pole=chest.dir({side*((k?.80f:.66f)+.13f*cushion+.16f*rest.adjust),-.57f+.11f*delayed,
                            (k?-.46f:-.61f)-side*.17f*pump});
         if(!k){
-            if(freeHand)looseArm(b,shoulder,pump,followArm,jog,weight,rest.adjust,i==1?ease(1-moving):0,
+            if(freeHand)looseArm(b,shoulder,pump,followArm,jog,corner,weight,rest.adjust,i==1?ease(1-moving):0,
                                  freeHand,grip,palm,pole);
             grip=mixPose(grip,chest.point(b.at(Chest)+V3{-.030f,.031f,.071f}),g.gather);
         }
@@ -461,16 +516,13 @@ void live(const Frame& f,const Paint& p,const RosterRig& rig,const SoldierCues& 
             grip=mixPose(grip,chest.point(base+V3{.033f,.067f,-.086f}),g.draw);
             grip=mixPose(grip,chest.point(base+V3{-.010f,.041f,.163f}),g.release);}
         V3 wrist=chain(b,Upper+k,Fore+k,Hand+k,shoulder,grip-palm,pole,&chest);
-        // Bind the whole glove in the contact frame, not just a point
-        // on the palm. Turning a wrist no longer spins the cuff about
-        // the fingers. The loose arm leaves that frame continuously.
-        auto glove=carry.then(axisTo({side*.030f,-.017f,.016f},localPalm));
-        if(!k&&freeHand)glove=axisTo(held,palm).then(glove);
+        const auto glove=gloveFrame(carry,b.pose[Fore+k],{side*.030f,-.017f,.016f},localPalm,palm,k?0:freeHand);
         b.pose[Hand+k]=aligned(glove,b.at(Hand+k),wrist);
         if(k&&now>=u.throwAt&&now<u.throwAt+.50f)
             f.put(S::Pod,wrist+palm,{.028f,.039f,.030f},p.l.panel,F::Paint);
     }
-    outfit(f,p,rig,b,pack,colors(p.l,wearer,u.mud),!loaded,false);
+    const float lash=.070f*drive-.049f*bearing*rise+.068f*corner;
+    outfit(f,p,rig,b,pack,colors(p.l,wearer,u.mud),!loaded,false,lash);
     auto attachment=[&](S sh,V3 delta,V3 size,Ink ink,F finish){carry.put(f,uint16_t(sh),b.at(Carry)+delta,size,ink,finish);};
     if(loaded){
         attachment(S::Tube,{.006f,.028f,.022f},{.069f,.069f,.283f},p.l.shadow,F::Paint);
