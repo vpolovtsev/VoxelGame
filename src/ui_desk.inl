@@ -18,7 +18,7 @@ void unitDesk(const Game& g,const Roster& s,float x,float bottom,float width){
  std::string detail;if(one){if(s.squads)detail=print("%d members   /   Weapon %s   /   Radio %s",u.members,u.weapon?"II":"I",u.radio?"II":"I");else detail=print("%s   /   %s",u.linked?"Uplink active":"Link interrupted",u.bog>0?"Bogged":u.mud>.48f?"Muddy running gear":u.moving?"In motion":"On station");}
  else{for(int i=0;i<int(Kind::Count);++i)if(s.counts[i]){if(!detail.empty())detail+="  /  ";detail+=print("%d %s",s.counts[i],role(Kind(i)));}}
  text({a,y,w,17},detail,Small,secondary);float health=s.hp/std::max(1.f,s.maxHp);meter({a,y+23,85,7},health,health<.3f?danger:teal);
- text({a+94,y+16,w-94,20},mine&&s.linked<s.owned?print("LINK LOST  /  %d without orders",s.owned-s.linked):s.bogged?print("BOGGED  /  %d stalled",s.bogged):print("%d%% condition   /   %s",int(sat(health)*100+.5f),mine?"RMB for context":"Observed contact"),Micro,s.linked<s.owned||s.bogged?amber:secondary);
+ text({a+94,y+16,w-94,20},mine&&s.linked<s.owned?print("LINK LOST  /  %d without orders",s.owned-s.linked):s.bogged?print("BOGGED  /  %d stalled",s.bogged):print("%d%% condition   /   %s",int(sat(health)*100+.5f),mine?"Hold Space to track":"Observed contact"),Micro,s.linked<s.owned||s.bogged?amber:secondary);
  if(!mine)return;int i=0;float step=(w+4)/cols;
  auto add=[&](Glyph icon,S text,UiCmd cmd,int value,S hint,bool enabled=true){Box r{a+i%cols*step,b.y+96+i/cols*32.f,step-4,28};orderCell(r,icon,text,cmd,value,hint,enabled);++i;};
  add(Glyph::Attack,"Attack-move  A",UiCmd::AttackMove,0,"A then LMB: engage while moving",s.linked>0);add(Glyph::Stop,"Stop  X",UiCmd::Stop,0,"X: halt linked units",s.linked>0);
@@ -37,13 +37,20 @@ void buildingDesk(const Game& g,const Building& b,float x,float bottom,float wid
  float qw=(w+3)/5;for(int j=0;j<5;++j){Box r{a+j*qw,q+24,qw-3,12};fill(r,j<int(b.queue.size())?rule:card);if(j<int(b.queue.size())){auto& job=b.queue[j];if(j==0)fill({r.x,r.y,r.w*sat(job.elapsed/std::max(.01f,job.total)),r.h},teal,.7f);glyph(symbol(job.kind),r.x+3,r.y+1,10,paper);area(r,UiCmd::Consume,0,print("Slot %d: %s  /  %.0fs remaining",j+1,unitName(job.kind,faction(g,b.owner)),std::max(0.f,job.total-job.elapsed)));}}
 }
 void messages(const View& v){
+ // Keep the message strip clear of the orbit buttons and the open desk,
+ // even in the narrowest logical viewport.
+ const float left=m+198+8,right=W-m-(v.orbitalDesk?314+8:0);
+ auto strip=[&](float y,float width,float height){
+  const float w=std::min(width,right-left);
+  return Box{std::clamp((W-w)*.5f,left,right-w),y,w,height};
+ };
  float y=m+60;if(v.aiming!=Action::None){S action="Choose a point";std::string placement;switch(v.aiming){case Action::Build:placement=print("Plan: %s",spec(v.blueprint).name);action=placement;break;case Action::FireGround:action="Mark ground fire";break;case Action::DeployMines:action="Mark mine delivery";break;case Action::AttackMove:action="Mark attack-move";break;case Action::Rally:action="Mark rally point";break;default:break;}
-  float w=v.aiming==Action::Build?340.f:277.f;Box r{(W-w)*.5f,y,w,43};panel(r,amber);glyph(v.aiming==Action::Build?symbol(v.blueprint):Glyph::Ground,r.x+10,y+11,20,amber);text({r.x+43,y+2,r.w-50,22},action,Bold);
+  Box r=strip(y,v.aiming==Action::Build?340.f:277.f,43);panel(r,amber);glyph(v.aiming==Action::Build?symbol(v.blueprint):Glyph::Ground,r.x+10,y+11,20,amber);text({r.x+43,y+2,r.w-50,22},action,Bold);
   S guide="LMB  CONFIRM     ESC  CANCEL";
   if(v.aiming==Action::Build){guide="LMB PLACE   /   R ROTATE   /   ESC CANCEL";if(v.pointValid&&siting==Siting::Blocked)guide="BLOCKED   /   R ROTATE   /   ESC CANCEL";else if(v.pointValid&&siting==Siting::Unseen)guide="UNSURVEYED   /   R ROTATE   /   ESC CANCEL";}
   text({r.x+43,y+23,r.w-47,15},guide,Micro,amber);y+=50;
  }
- if(v.toastUntil>v.realTime&&!v.toast.empty()){float w=std::clamp(float(v.toast.size())*7.7f+54,170.f,std::min(550.f,W-20));Box r{(W-w)*.5f,y,w,30};panel(r,teal);fill({r.x+9,r.y+10,3,10},teal);text({r.x+18,r.y+1,r.w-24,28},v.toast,Body);}
+ if(v.toastUntil>v.realTime&&!v.toast.empty()){Box r=strip(y,std::clamp(float(v.toast.size())*7.7f+54,170.f,550.f),30);panel(r,teal);fill({r.x+9,r.y+10,3,10},teal);text({r.x+18,r.y+1,r.w-24,28},v.toast,Body);}
 }
 void battle(const Game& g,const View& v){
  auto s=field(g,v);marker(g,v);drag(v);topRail(g,v);float bottom=H-m,mw=163,ew=250,cw=std::min(445.f,W-2*m-mw-ew-19);chart(g,v,{m,bottom-mw-30,mw,mw+30});engineering(g,v,{m+mw+8,bottom-161,ew,161});float x=W-m-cw;

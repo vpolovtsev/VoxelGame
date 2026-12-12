@@ -189,7 +189,7 @@ void appendOrbitalParts(const Game& g,const View& v,float presentationTime,std::
         return std::min(p.x,q.x)<=v.width+margin && std::max(p.x,q.x)>=-margin &&
                std::min(p.y,q.y)<=v.height+margin && std::max(p.y,q.y)>=-margin;
     };
-    V2 f=axis*(1.f/span),right{f.z,-f.x},stage=pad-f*4.8f;
+    V2 f=axis*(1.f/span),right{f.z,-f.x},stage=pad-f*freight::BayStandoff;
     Rig field{out,{},f,std::atan2(f.x,f.z)};
     auto ground=[&](V2 p){return field.at({p.x,preview?g.world.surveyedGround(p):g.world.ground(p),p.z});};
     bool friendLine=allied(g,o.owner);
@@ -214,7 +214,7 @@ void appendOrbitalParts(const Game& g,const View& v,float presentationTime,std::
             if(!castVisible(rocket,3,3))return;
         }
     }
-    if(!known&&!preview&&!g.visibleTo(0,works)&&!g.visibleTo(0,stage+right*1.97f))return;
+    if(!known&&!preview&&!g.visibleTo(0,works)&&!g.visibleTo(0,stage+right*freight::SidingDistance))return;
     float build=phase==L::Fabricating?p:1.f;
     float load=phase==L::Loading?p:phase>L::Loading?1.f:0.f;
     float count=phase==L::Countdown?p:phase==L::Ascent?1.f:0.f;
@@ -236,13 +236,12 @@ void appendOrbitalParts(const Game& g,const View& v,float presentationTime,std::
     // The payload dolly and the long erector are two separate road vehicles.
     // They meet side by side; only after the handoff does the loaded erector
     // take the centre of the lane and become the simulated rollout chassis.
-    V2 berth=stage+right*1.97f;
     float flight=phase==L::Ascent?p:0.f;
-    V2 heavy=phase<=L::Loading?blend(berth,stage,ease(.79f,1.f,load)):
+    V2 heavy=phase<=L::Loading?stage+right*freight::sidingOffset(load):
              phase==L::Rollout?cargo:pad;
     // Leave the support under the capsule through ignition. Once it is clear
     // the empty vehicle reverses down the road, then parks beside its mate.
-    if(phase==L::Ascent)heavy=blend(pad,stage,ease(.08f,.71f,flight))+right*(1.97f*ease(.70f,1.f,flight));
+    if(phase==L::Ascent)heavy=blend(pad,stage,ease(.08f,.71f,flight))+right*(freight::SidingDistance*ease(.70f,1.f,flight));
     V2 heavyLive=phase==L::Rollout?o.cargo:heavy;
     bool seeHeavy=observed(g,v,friendLine,heavyLive,heavy);
     Rig deck=ground(heavy);

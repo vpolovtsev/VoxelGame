@@ -27,15 +27,16 @@ V3 bendJoint(V3 a,V3 b,V3 pole,float limb) {
     return (a+b)*.5f+bend*std::sqrt(std::max(0.f,limb*limb-.25f*l*l));
 }
 struct Foot {float fore,lift,pitch,gather,plant,hold;};
-Foot footfall(float elapsed,float seed,float strength,float stride,float stance) {
-    const float cycle=elapsed+seed-std::floor(elapsed+seed);
+Foot footfall(double elapsed,double seed,float strength,float stride,float stance) {
+    // Use the same side of a distant heel crossing as gait::eachHeel.
+    const float cycle=float(elapsed+seed-std::floor(elapsed+seed));
     const float reach=stride*stance*.5f,quick=ease((strength-.40f)/.60f);
-    const float heel=strength*(.19f+.09f*quick),toe=strength*(.35f+.34f*quick);
+    const float heel=strength*(.17f+.09f*quick),toe=strength*(.32f+.30f*quick);
     float arc=1-stance,start=-reach,t=0,peel=toe,plant=reach;
     // Before a boot's first heel strike its last support wasn't a stride
     // behind: it was standing under this hip. Keep that contact fixed as
     // the body travels past it. Only an unloaded boot may change stations.
-    const float first=1-(seed-std::floor(seed));
+    const float first=float(1-(seed-std::floor(seed)));
     if(elapsed<first){
         const bool bearing=first>.5f;
         const float nextHeel=bearing?first-.5f:first,rear=.40f*stance;
@@ -49,20 +50,28 @@ Foot footfall(float elapsed,float seed,float strength,float stride,float stance)
         if(!bearing)peel*=.44f;
         if(elapsed<wait){
             const float rock=bearing?.88f:.76f;
-            return {plant-stride*elapsed,0,peel*ease((elapsed/wait-rock)/(1-rock)),0,plant,1};
+            return {plant-stride*float(elapsed),0,peel*ease((float(elapsed)/wait-rock)/(1-rock)),0,plant,1};
         }
-        arc=first-wait;start=plant-stride*wait;t=(elapsed-wait)/arc;
+        arc=first-wait;start=plant-stride*wait;t=(float(elapsed)-wait)/arc;
     }else if(cycle<stance){
         const float u=cycle/stance;
         return {reach-stride*cycle,0,-heel*(1-ease(u/.22f))+toe*ease((u-.68f)/.32f),0,reach,1};
     }else t=(cycle-stance)/arc;
-    // This is an interpolation between ground contacts, minus the root's
-    // advance; its world velocity is zero at both ends, including step one.
-    const float bell=t*(1-t),fold=ease(t/.34f)*(1-ease((t-.34f)/.66f));
-    const float pass=ease(t),fore=start+(reach-start+stride*arc)*pass-stride*(arc*t+.72f*bell*bell);
-    return {fore,strength*(.052f+.084f*quick)*fold,
-            peel+strength*(.22f+.26f*quick)*fold-(heel+peel)*ease((t-.22f)/.70f),
-            strength*(.009f+.011f*quick)*fold,plant,1-pass};
+    // GEMx rear sequence: show the sole first, fold the shin, then pass
+    // close to the standing leg with the heel already coming back down.
+    // Lift is clearance *under* a rolling boot, not the ankle's full arc.
+    const float bell=t*(1-t),pass=ease(t)-.56f*bell*bell;
+    const float fold=ease(t/.30f)*(1-ease((t-.30f)/.70f));
+    const float peelUp=window(t,0,.20f,.27f,.64f);
+    const float gather=window(t,.09f,.46f,.52f,.97f);
+    const float pitch=peel+strength*(.16f+.20f*quick)*peelUp-(heel+peel)*ease((t-.27f)/.60f);
+    // Interpolate world contacts, subtracting root advance. On a halt
+    // shorten only the airborne arc. Finish gathering before touch-down;
+    // on restart lift before reaching out. Neither end moves a loaded sole.
+    const float fore=start+(reach-start+stride*arc)*pass-stride*arc*t;
+    const float tuck=(1-ease((strength-.14f)/.50f))*window(t,.03f,.26f,.71f,.97f);
+    return {fore+(stride*.06f*(2*t-1)-fore)*tuck,strength*(.064f+.043f*quick)*fold,
+            pitch,strength*(.012f+.012f*quick)*gather,plant,(1-pass)*(1-tuck)};
 }
 // A fractional member-loss frame retains only presentation inputs. Sampling
 // it must not create another simulated Unit or infer cues from surviving members.

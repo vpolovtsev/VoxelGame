@@ -8,10 +8,10 @@ The fictional names, copy, layouts and illustrations were drawn for Fieldglass. 
 
 | Stock / base slice | Plate | Physical format | Recognition cue |
 |---|---|---|---|
-| 1 / 19 | Saturday Market | 3:4 paper | Whole deep-red tomato and a cut half with seed pockets; green **MARKET** on straw |
-| 2 / 20 | North Quay | 3:4 paper | Two-line pale destination, ochre setting sun and dark ferry bow cutting a cream wake |
-| 3 / 21 | Mill Lane Cycle Service | 3:2 trade card | Upright roadster on a sloping vermilion field; small open spanner below the service name |
-| 4 / 22 | Ochre Cup | 3:1 enamel fascia | Porcelain cup with an open handle, steam and saucer; cream italic name on plum |
+| 1 / 26 | Saturday Market | 3:4 paper | Whole deep-red tomato and a cut half with seed pockets; green **MARKET** on straw |
+| 2 / 27 | North Quay | 3:4 paper | Two-line pale destination, ochre setting sun and dark ferry bow cutting a cream wake |
+| 3 / 28 | Mill Lane Cycle Service | 3:2 trade card | Upright roadster on a sloping vermilion field; small open spanner below the service name |
+| 4 / 29 | Ochre Cup | 3:1 enamel fascia | Porcelain cup with an open handle, steam and saucer; cream italic name on plum |
 
 The only third-party elements used in the designs are letterforms: unmodified **DejaVu Sans Bold, DejaVu Serif Bold and DejaVu Serif Bold Italic**, version 2.35, obtained locally from the Matplotlib 3.10.7 distribution. Upstream: <https://dejavu-fonts.github.io/>. The original masters and their full distribution terms are together in `tools/materials/printshop/type/`. Bitstream Vera © 2003 Bitstream, Inc.; Arev glyphs © 2006 Tavmjong Bah; DejaVu changes are public domain. The game does not load or distribute a font as part of a playable material. Text remains editable in the sources and is outlined offline using the supplied faces.
 
@@ -32,9 +32,9 @@ Top-left origin; probe mip 0 at texel `floor(uv * 1024)`. The RGB values below a
 
 | Base slice | Interior UV | Feature | Source RGB | Whole-plate mean RGB | Decoded 1×1 sRGB bytes |
 |---|---|---|---|---|---|
-| 19 | (.22,.57) | Whole tomato, red lobe | .62017, .09207, .04019 | .63842, .46910, .26532 | 209, 182, 141 |
-| 20 | (.75,.07) | Clear blue evening sky | .03057, .09714, .14927 | .36597, .38113, .31774 | 163, 166, 153 |
-| 21 | (.86,.175) | Vermilion above bicycle | .57589, .14660, .06643 | .53260, .37813, .27265 | 193, 165, 143 |
-| 22 | (.93,.667) | Exposed plum beside wordmark | .08628, .03551, .04507 | .19903, .12891, .09939 | 123, 101, 89 |
+| 26 | (.22,.57) | Whole tomato, red lobe | .62017, .09207, .04019 | .63842, .46910, .26532 | 209, 182, 141 |
+| 27 | (.75,.07) | Clear blue evening sky | .03057, .09714, .14927 | .36597, .38113, .31774 | 163, 166, 153 |
+| 28 | (.86,.175) | Vermilion above bicycle | .57589, .14660, .06643 | .53260, .37813, .27265 | 193, 165, 143 |
+| 29 | (.93,.667) | Exposed plum beside wordmark | .08628, .03551, .04507 | .19903, .12891, .09939 | 123, 101, 89 |
 
 The local proof row shows which cues survive at 64–144 pixels wide. Market and ferry are not distinguished by hue alone: round sliced produce versus a hull and wake. The bike's wheels and cup's oval silhouette remain visible after the small secondary copy falls below reading size. For the real installation use the city stop/shop in `street-study`: pan to the kerb, zoom in with the wheel, orbit with Ctrl + middle drag around the edge and rear, then pull out to street distance. On a cut panel the surviving **front** must retain the same part of the artwork; the exposed core must not acquire a smaller copy.

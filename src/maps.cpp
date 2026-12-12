@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "freight_pose.hpp"
 #include "street_grade.hpp"
 #include <utility>
 
@@ -37,23 +38,109 @@ struct YardEdges {
 };
 YardEdges yardEdges(V2 q) {
     float x=std::abs(q.x),z=std::abs(q.z-FreightSpan);
+    // Pour the turnout under the parked carriage as well as the centerline.
+    // A rotated edge can cover a column whose center lies outside the deck.
+    constexpr float bay=FreightSpan-freight::BayStandoff;
+    float siding=std::max({-q.x,q.x-freight::SidingDistance-FreightLauncher.halfWidth-Pitch,
+                           bay-FreightLauncher.rear-Pitch-q.z,q.z-bay-FreightLauncher.front-Pitch});
     return {std::max({x-5.6f,z-5.6f,(x+z-8.85f)*.70710678f}),
             std::max(x-6.05f,std::abs(q.z)-4.75f),
-            std::max({x-2.25f,-q.z,q.z-FreightSpan})};
+            std::min(siding,std::max({x-2.25f,-q.z,q.z-FreightSpan}))};
 }
-struct Route { V2 a,b,delta; float invLength2,length,width,station; bool primary,paint,park=false,court=false,publicStreet=false; };
+constexpr float Far=1.e4f;
+struct Route {
+    V2 a,b,delta;float invLength2,length,width,station;
+    bool primary,paint,park=false,court=false,publicStreet=false;
+    float beyond=Far; // remaining length after this segment on a fading spur
+};
 struct CityCourt {V2 center; Frame street; uint32_t seed; bool paved;};
 // Private timber landings sit at the ends of actual spurs. Coordinates and
 // distances describe the scraped yard and its surrounding regrowth, not a prop.
 struct Landing {V2 center;Frame axis;float width,depth;};
 struct District { V2 center;float radius; };
 constexpr float DowntownRadius=99.f;
+// A working field has one bed direction and crop. Positive margin is inside
+// the crop, not the headland, stream bank, or roadside green.
+struct Plot {float margin=-Far;Mat coat=Mat::Grass;uint16_t field=0;};
+struct Farmland {
+    struct Divide {V2 a,b,normal;int first,second;};
+    struct Field {V2 rows;float turn,inset;Mat coat;};
+    std::vector<Divide> divides;
+    std::vector<Field> fields;
+    Frame axis{};
+    float phase=0;
+
+    // Two invertible bends: survey and planting use the same lines, even
+    // where a long enclosing bank curves across several shorter allotments.
+    float bendX(float z) const {return 11.f*std::sin(.019f*z+phase)+2.f*std::sin(.057f*z-.7f*phase);}
+    float bendZ(float x) const {return 14.f*std::sin(.016f*x-.6f*phase)+2.4f*std::sin(.048f*x+phase);}
+    V2 survey(V2 q) const {
+        float z=dot(q,axis.forward),x=dot(q,axis.right())+bendX(z);
+        return {x,z+bendZ(x)};
+    }
+    V2 ground(V2 at) const {
+        float z=at.z-bendZ(at.x);
+        return axis.turn({at.x-bendX(z),z});
+    }
+    // Cut a holding between two points on opposite banks. The next owner
+    // may work across that line rather than parallel to it. Independent
+    // stopping areas leave broad hay meadows next to narrower market plots.
+    int subdivide(V2 a,V2 b,V2 c,V2 d,uint32_t seed) {
+        V2 u=(b-a+c-d)*.5f,v=(d-a+c-b)*.5f;
+        float width=len(u),depth=len(v),area=u.x*v.z-u.z*v.x;
+        float target=unit(seed);
+        if(area<2600.f+6500.f*target*target && std::max(width,depth)<148.f) {
+            V2 along=norm(width>depth?u:v);
+            float spacing=.48f+.11f*unit(mix(seed+1));
+            constexpr Mat rotation[]={Mat::Grass,Mat::Sand,Mat::Grass,Mat::Soil,Mat::Clay,
+                                      Mat::Grass,Mat::Sand,Mat::Grass,Mat::Soil};
+            Mat coat=rotation[mix(seed+2)%std::size(rotation)];
+            fields.push_back({V2{-along.z,along.x}*(1.f/spacing),2.f+5.f*unit(mix(seed+3)),
+                              .85f+.97f*unit(mix(seed+4)),coat});
+            return -int(fields.size());
+        }
+        if(width<depth*(.68f+.72f*unit(mix(seed+5)))) {
+            V2 old=a;a=b;b=c;c=d;d=old;
+        }
+        float split=.33f+.34f*unit(mix(seed+6)),skew=.22f*(unit(mix(seed+7))-.5f);
+        V2 lo=a+(b-a)*(split-skew),hi=d+(c-d)*(split+skew);
+        int index=int(divides.size());
+        divides.push_back({lo,hi,norm(V2{hi.z-lo.z,lo.x-hi.x}),0,0});
+        int first=subdivide(a,lo,hi,d,mix(seed+8));
+        int second=subdivide(lo,b,c,hi,mix(seed+9));
+        divides[index].first=first;divides[index].second=second;
+        return index;
+    }
+    void layout(int size,uint32_t seed,float ornament) {
+        axis={polar(-.14f-.30f*unit(mix(seed+32)))};phase=ornament;
+        float r=.68f*size+18.f;
+        subdivide({-r,-r},{r,-r},{r,r},{-r,r},mix(seed+51));
+    }
+    Plot plot(V2 at,float bank,float verge) const {
+        int index=0;float nearEdge=Far,nextEdge=Far;
+        while(index>=0) {
+            const auto& cut=divides[index];
+            float side=dot(at-cut.a,cut.normal);
+            index=side<0?cut.first:cut.second;
+            float dist=std::abs(side);
+            nextEdge=std::min(nextEdge,std::max(nearEdge,dist));nearEdge=std::min(nearEdge,dist);
+        }
+        auto id=uint16_t(-1-index);const Field& field=fields[id];
+        float edge=nearEdge-field.inset;
+        if(nextEdge<field.turn+field.inset) {
+            float x=field.turn-edge,z=field.turn+field.inset-nextEdge;
+            edge=field.turn-std::sqrt(x*x+z*z);
+        }
+        return {std::min({edge,bank,verge}),field.coat,id};
+    }
+};
 struct Plan {
     MapInfo info;
     int size=0,copies=0; V2 center{};
     Biome biome{}; Mode mode{}; uint32_t seed=0;
     std::array<Frame,10> frames{};V2 shoreNormal{},shoreTangent{};float coast=0;
     Frame district{},freight{};
+    Farmland farms;
     V2 yardLocal(V2 at) const {
         V2 d=at-info.satelliteWorks;
         return {dot(d,freight.right()),dot(d,freight.forward)};
@@ -125,6 +212,26 @@ V2 streetAccess(const Plan& p,V2 site) {
         float d=dot(v-site,v-site);if(d<best) {best=d;gate=v;}
     }
     return gate;
+}
+// Only a true dead end loses wear. A later district may have tied into
+// yesterday's end, and one fade can straddle multiple curved segments.
+void markSpurEnds(Plan& p) {
+    for(size_t i=0;i<p.roads.size();++i) {
+        const Route& end=p.roads[i];
+        if(!end.paint || end.primary || (i+1<p.roads.size() && p.roads[i+1].station>0)) continue;
+        bool joined=false;
+        for(const Route& other:p.roads) if(other.paint && &other!=&end) {
+            V2 d=end.b-other.a;
+            d=d-other.delta*sat(dot(d,other.delta)*other.invLength2);
+            if(dot(d,d)<other.width*other.width) {joined=true;break;}
+        }
+        if(joined) continue;
+        float beyond=0;
+        for(size_t j=i;;--j) {
+            Route& piece=p.roads[j];piece.beyond=beyond;beyond+=piece.length;
+            if(!j || piece.station==0 || beyond>=6.f) break;
+        }
+    }
 }
 void cityNetwork(Plan& p) {
     // The street-block dimensions belong to the town, not to the match size.
@@ -475,14 +582,12 @@ Plan plan(const Config& cfg,bool paintRoads) {
     // The curb cut is on the open shoulder, opposite the physical hall.
     V2 gate=p.info.satelliteWorks-p.freight.right()*5.7f;
     p.road(gate,streetAccess(p,gate),1.45f,true);
+    if(p.biome!=Biome::City) markSpurEnds(p);
+    if(p.biome==Biome::Village) p.farms.layout(p.size,p.seed,p.ornament);
     return p;
 }
 
-constexpr float Far=1.e4f;
 constexpr float EasementQuantum=1.f/64.f;
-// Positive only inside the cultivated ground, excluding turn strips and the
-// stream bank. A building reservation is neither land use nor a field edge.
-struct Plot { float margin=-Far; Mat coat=Mat::Grass; bool pasture=false; };
 struct Cell {
     float road=Far,lane=Far,pad=Far,sector=Far,prop=Far;
     int roadId=-1;
@@ -590,40 +695,17 @@ std::vector<Cell> reserveGround(const Plan& p,std::vector<RoadRef>& refs) {
     return cells;
 }
 // Each site has equal access, not a duplicate watershed or a reflected town.
-// The stream and field strips continue through slot boundaries in world space.
+// The stream and farm boundaries continue through slot boundaries in world space.
 float channelAt(const Plan& p,V2 q) {
     return q.z-.29f*q.x-p.size*.095f-4.8f*std::sin(q.x*.071f+p.ornament)
         -2.25f*std::sin(q.x*.153f+p.ornament*.43f);
 }
-constexpr float FarmStrip=30.f;
-float headland(const Plan& p,int strip) {return strip*FarmStrip+4.2f*std::sin(strip*1.73f+p.ornament);}
-struct FarmAddress {
-    int strip,field;float u,v,length,lower;
-};
-FarmAddress farmAddress(const Plan& p,V2 q) {
-    float v=q.z-.29f*q.x+2.2f*std::sin(q.x*.050f+p.ornament);
-    int strip=int(std::floor(v/FarmStrip));
-    if(v<headland(p,strip)) --strip;else if(v>=headland(p,strip+1)) ++strip;
-    float u=q.x+.29f*q.z+1.65f*std::sin(q.z*.058f+.6f*p.ornament)+unit(key(strip,0,p.seed+32))*14.f;
-    float length=42.f+unit(key(strip,1,p.seed+32))*30.f,lower=headland(p,strip);
-    int field=int(std::floor(u/length));
-    return {strip,field,u-field*length,v,length,lower};
-}
-Plot plotAt(const Plan& p,V2 q,float water) {
-    auto address=farmAddress(p,q);
-    auto [strip,field,u,v,length,lower]=address;
-    // A plough turns short of the corner; the sweep is wider on the stream
-    // side. Two adjoining fields need not have ruler-straight square corners.
-    float cross=std::min(u-1.f,length-.8f-u),along=std::min(v-lower-1.f,headland(p,strip+1)-v-.8f);
-    float turn=1.2f+2.1f*unit(key(field,strip,p.seed+75));
-    float dx=std::max(0.f,turn-cross),dz=std::max(0.f,turn-along);
-    float margin=std::min(std::min(cross,along),water-(2.05f+.26f*turn));
-    if(dx>0 && dz>0) margin=std::min(margin,turn-std::sqrt(dx*dx+dz*dz));
-    // Meadow/growing cover, turned clay, cut straw and bare loam. The
-    // photographs supply leaf, stubble and clod detail, not bands of subsoil.
-    constexpr Mat rotation[]={Mat::Grass,Mat::Clay,Mat::Grass,Mat::Sand,Mat::Soil};
-    uint32_t use=key(field,strip,p.seed+51)%5u;
-    return {margin,rotation[use],use==0};
+Plot plotAt(const Plan& p,V2 survey,float water,float road,float district,float grain) {
+    // The built-up ribbon has gardens between lane and field. A vacant
+    // construction reservation or deployment easement never cuts a crop.
+    float village=smooth((5.f-district)*.09f);
+    float verge=road-(1.05f+.68f*grain+village*(2.65f+1.65f*grain));
+    return p.farms.plot(survey,water-(2.3f+2.2f*grain),verge);
 }
 
 // Signed distances in the neutral landscape, evaluated in the same continuous
@@ -648,9 +730,12 @@ Mat tundraMineral(V2 q,float n,float channel,float& band,float& seam) {
     // the entire plateau, through every ridge regardless of relief.
     float across=.036f*q.x-.072f*q.z+.56f*n,along=.019f*q.x+.010f*q.z;
     seam=patch(across,along,0x7b416u);
+    // Low, broken turf follows pockets in the scour. A second grain crosses
+    // the geological strike without changing the bedrock elevation.
+    float cover=seam+.23f*(patch(.059f*q.x+.037f*q.z,.079f*q.z-.021f*q.x,0x5c212u)-.5f);
     float hollow=.31f+.13f*(n-.5f),toe=hollow+.15f;
-    band=std::min({std::abs(seam-hollow)*12.f,std::abs(seam-toe)*12.f,std::abs(channel-2.1f)});
-    return seam<hollow?Mat::Grass:(seam<toe || channel<2.1f?Mat::Soil:Mat::Rock);
+    band=std::min({std::abs(cover-hollow)*12.f,std::abs(cover-toe)*12.f,std::abs(channel-2.1f)});
+    return cover<hollow?Mat::Grass:(cover<toe || channel<2.1f?Mat::Soil:Mat::Rock);
 }
 bool wetGround(Mat m) {return m==Mat::Water || m==Mat::Ice;}
 
@@ -666,12 +751,29 @@ float trafficShoulder(Biome biome,const Route& r,float grain) {
     default:return .16f;
     }
 }
-Mat coating(const Plan& p,const Cell& c,const Route* r,float axis,float edge,bool traffic) {
+Mat coating(const Plan& p,const Cell& c,const Route* r,V2 at,float axis,float edge,float tip,bool traffic) {
     Mat ground=c.earth;
     if(wetGround(ground)) return ground;
-    if(c.plot.margin>0.f && edge>1.05f+.68f*c.grain) ground=c.plot.coat;
+    if(c.plot.margin>0.f) ground=c.plot.coat;
     if(c.landing<.15f) ground=c.landing<-.55f?Mat::Aggregate:Mat::Soil;
-    if(!r || (!traffic && p.biome!=Biome::Village)) return ground;
+    if(!traffic) return ground;
+    if(!r->primary && p.biome!=Biome::City) {
+        // Two wheels leave two separate, interrupted traces. Distance along
+        // the *unclamped* last segment makes each one die into grass or
+        // gravel instead of drawing a semicircle round a capsule end.
+        float wear=patch(at.x*.43f,at.z*.43f,p.seed+301);
+        float runout=smooth((tip-1.6f*wear)*.23f);
+        if(runout<=0) return ground;
+        if(p.biome==Biome::Tundra) {
+            if(axis>(r->width+.35f*c.grain)*runout) return ground;
+            return edge>-.08f && c.grain>.47f?Mat::Sand:Mat::Soil;
+        }
+        float rut=std::abs(axis-(.31f+.07f*c.grain+.065f*(wear-.5f)));
+        float tread=(.064f+.081f*wear+.037f*c.grain)*runout;
+        if(rut<tread) return p.biome==Biome::Desert?Mat::Clay:Mat::Soil;
+        if(p.biome==Biome::Village && rut<tread+(.018f+.08f*wear)*runout && wear>.37f) return Mat::Sand;
+        return ground;
+    }
     switch(p.biome) {
     case Biome::City: {
         if(r->court) {
@@ -683,22 +785,16 @@ Mat coating(const Plan& p,const Cell& c,const Route* r,float axis,float edge,boo
     }
     case Biome::Desert: {
         if(edge>.01f) return c.grain>.56f?Mat::Sand:ground;
-        if(!r->primary && axis<.19f+.10f*c.grain) return ground;
-        return r->primary || std::abs(axis-.46f)<.17f?Mat::Clay:Mat::Sand;
+        return Mat::Clay;
     }
     case Biome::Forest:
         if(edge>.04f) return c.grain>.48f?Mat::Soil:ground;
-        if(r->primary) return edge<-.19f?Mat::Aggregate:Mat::Soil;
-        return std::abs(axis-.38f)<.16f+.07f*c.grain?Mat::Soil:ground;
+        return edge<-.19f?Mat::Aggregate:Mat::Soil;
     case Biome::Tundra:
         if(edge>-.08f) return c.grain>.47f?Mat::Sand:Mat::Soil;
-        return r->primary?Mat::Aggregate:Mat::Soil;
+        return Mat::Aggregate;
     case Biome::Village:
-        if(edge>.78f+.26f*c.grain) return ground;
-        if(!traffic) return Mat::Grass;
-        if(r->primary) return edge<-.10f?Mat::Asphalt:Mat::Aggregate;
-        if(edge>.02f || axis<.15f+.12f*c.grain) return Mat::Grass;
-        return std::abs(axis-.42f)<.18f?Mat::Soil:Mat::Sand;
+        return edge<-.10f?Mat::Asphalt:Mat::Aggregate;
     default:return ground;
     }
 }
@@ -722,7 +818,10 @@ float terrain(const Plan& p,Cell& c,V2 pos) {
         // buildings and their connected accesses, not to square noise samples.
         float escarp=smooth((p.parkDepth(q)+2.f)*.072f);
         h=.42f*n+.22f*fine+escarp*(1.3f+2.2f*n);
-        m=n>.74f && fine>.55f && c.road>1.3f?Mat::Soil:Mat::Grass;
+        if(n>.62f && c.road>1.3f) {
+            float bare=.62f*fine+.38f*patch(.093f*x+.046f*z,.115f*z-.07f*x,p.seed+281);
+            if(n+.42f*(bare-.55f)>.80f && bare>.50f) m=Mat::Soil;
+        }
         break;
     }
     case Biome::Desert: {
@@ -739,14 +838,18 @@ float terrain(const Plan& p,Cell& c,V2 pos) {
         float bank=smooth((c.water-1.1f)*.31f);
         float bench=smooth((fan-.42f)*3.8f),lee=1.f-bench;
         h=(.27f+.58f*n+bench*(1.05f+1.28f*fine)+lee*crest*crest*(1.55f+1.72f*n))*bank-.28f*(1.f-bank);
-        m=fan>.67f && n>.48f?Mat::Rock:(fan>.55f || (c.water>2.1f && c.water<4.1f+2.9f*n)?Mat::Clay:Mat::Sand);
+        // Dissect the broad fan with smaller gravel tongues without
+        // displacing the tributary profiles or the surveyed fords.
+        float gravel=fan+.21f*(fine-.5f)+.24f*(patch(.061f*x+.031f*z,.127f*z-.058f*x,p.seed+282)-.5f);
+        m=gravel>.69f && n>.48f?Mat::Rock:(gravel>.56f || (c.water>2.1f && c.water<4.1f+2.9f*n)?Mat::Clay:Mat::Sand);
         break;
     }
     case Biome::Forest: {
         c.wetDistance=std::max(c.water-(.68f+.43f*n),1.35f-edge);
         c.shoreBand=std::abs(c.wetDistance);
         h=(.22f+2.25f*smooth((n-.21f)*1.6f)+fine*.51f)*smooth(c.wetDistance*.55f);
-        m=n>.76f && fine>.6f?Mat::Rock:(fine<.21f || c.water<1.6f?Mat::Soil:Mat::Grass);
+        float duff=patch(.081f*x-.036f*z,.057f*z+.031f*x,p.seed+283);
+        m=n+.24f*(duff-.5f)>.80f && fine>.6f?Mat::Rock:(fine+.31f*(duff-.5f)<.21f || c.water<1.6f+.9f*duff?Mat::Soil:Mat::Grass);
         if(c.wetDistance<0) m=Mat::Water;
         break;
     }
@@ -762,7 +865,7 @@ float terrain(const Plan& p,Cell& c,V2 pos) {
         break;
     }
     case Biome::Village: {
-        c.plot=plotAt(p,q,c.water);
+        c.plot=plotAt(p,p.farms.survey(q),c.water,c.road,c.districtEdge,c.grain);
         c.wetDistance=std::max(c.water-.65f,1.3f-edge);
         c.shoreBand=std::abs(c.wetDistance);
         h=(.25f+1.43f*n)*smooth(c.wetDistance*.47f);
@@ -788,11 +891,11 @@ float terrain(const Plan& p,Cell& c,V2 pos) {
         drain=.110f*smooth(1.f-std::abs(c.road-.85f)*1.18f);
     return 3.f+std::clamp(relieved-drain,-lot,lot);
 }
-struct RoadHit {const Route* road=nullptr;float axis=0,edge=Far;};
+struct RoadHit {const Route* road=nullptr;float axis=0,edge=Far,tip=Far;};
 RoadHit roadHit(const Route& r,V2 pos) {
-    V2 d=pos-r.a;float t=sat(dot(d,r.delta)*r.invLength2);
-    float axis=len(d-r.delta*t);
-    return {&r,axis,axis-r.width};
+    V2 d=pos-r.a;float t=dot(d,r.delta)*r.invLength2;
+    float axis=len(d-r.delta*sat(t));
+    return {&r,axis,axis-r.width,r.beyond+(1.f-t)*r.length};
 }
 // The continuous carriageway takes right of way at an access mouth. In the
 // adjoining verge the nearest edge still wins, so the spur flares into it.
@@ -821,11 +924,11 @@ RoadHit roadAt(const Plan& p,const std::vector<RoadRef>& refs,int head,V2 at) {
 
 // Coarse route/yard clearances are distance fields, not square ownership flags.
 // Bilinear samples give each ford a continuous meeting with its bank.
-struct Margins {
-    const Cell &a,&b,&d,&e; float u,v;
-    template<class T> float get(T Cell::*f)const {return lerp(lerp(a.*f,b.*f,u),lerp(d.*f,e.*f,u),v);}
+template<class Sample> struct Margins {
+    const Sample &a,&b,&d,&e;float u,v;
+    template<class T> float get(T Sample::*f)const {return lerp(lerp(a.*f,b.*f,u),lerp(d.*f,e.*f,u),v);}
 };
-Margins marginsAt(const std::vector<Cell>& cells,int size,V2 pos) {
+template<class Sample> Margins<Sample> marginsAt(const std::vector<Sample>& cells,int size,V2 pos) {
     float x=std::clamp(pos.x-.5f,0.f,float(size-1)),z=std::clamp(pos.z-.5f,0.f,float(size-1));
     int l=int(x),r=std::min(l+1,size-1),t=int(z)*size,b=std::min(t+size,(size-1)*size);
     return {cells[l+t],cells[r+t],cells[l+b],cells[r+b],x-l,z-int(z)};
@@ -866,24 +969,17 @@ void paintGround(World& w,const Plan& p,const std::vector<Cell>& cells,const std
     // A turned bed is a shallow landform, not repeated dark lines across
     // any brown material. Follow the actual field contour right up to the
     // headland; neither a driveway nor the bank of the stream gets furrows.
-    std::vector<float> bedOffset;
-    if(p.biome==Biome::Village) {
-        bedOffset.resize(p.size*BrickEdge);
-        for(int i=0;i<int(bedOffset.size());++i) {
-            float x=(i+.5f)*Pitch-p.center.x;
-            bedOffset[i]=-.29f*x+2.20f*std::sin(.050f*x+p.ornament)+.085f*std::sin(.28f*x+.41f*p.ornament);
-        }
-    }
+    const bool parish=p.biome==Biome::Village;
     for(int z=0;z<p.size;++z) for(int x=0;x<p.size;++x) {
         int j=x+z*p.size;const Cell& c=cells[j];
         bool alluvium=p.biome==Biome::Desert && c.district>=0 && c.water<5.2f;
         bool shore=c.shoreBand<(p.biome==Biome::Tundra?4.7f:2.5f);
         bool mineral=p.biome==Biome::Tundra && c.district>=0 && c.rockBand<.77f && !wetGround(c.earth) && c.earth!=Mat::Sand;
-        bool head=p.biome==Biome::Village && std::abs(c.plot.margin)<1.25f;
+        bool head=parish && std::abs(c.plot.margin)<1.6f;
         bool landing=c.landing<1.1f;
         // Every field has a physical crop cap and headland. Closely spaced
         // displaced plough ridges are reserved for cultivated settlement lots.
-        bool beds=c.district>=0 && c.plot.margin>0 && (c.plot.coat==Mat::Clay || c.plot.coat==Mat::Soil);
+        bool beds=c.districtEdge<4.f && c.plot.margin>0 && (c.plot.coat==Mat::Clay || c.plot.coat==Mat::Soil);
         if(!beds && !shore && !mineral && !head && !alluvium && !landing && c.roadHead<0) {
             // Parcel interiors need no fine survey; only replace a different
             // cap. In particular, cut straw must not generate a sand stratum.
@@ -898,16 +994,21 @@ void paintGround(World& w,const Plan& p,const std::vector<Cell>& cells,const std
             int vx=x*8+l,vz=z*8+k;
             V2 at={(vx+.5f)*Pitch,(vz+.5f)*Pitch},q=at-p.center;
             Cell local=c;float top=0;
+            V2 survey{};
+            if(head || beds) survey=p.farms.survey(q);
             if(landing) local.landing=marginsAt(cells,p.size,at).get(&Cell::landing);
             if(shore) {
                 Margins g=marginsAt(cells,p.size,at);
                 local.pad=g.get(&Cell::pad);local.sector=g.get(&Cell::sector);local.lane=g.get(&Cell::lane);
                 local.districtEdge=g.get(&Cell::districtEdge);
                 local.road=g.get(&Cell::road);top=terrain(p,local,at);
-            } else if(head) {
-                float water=std::abs(channelAt(p,q));
-                local.plot=plotAt(p,q,water);
-                local.earth=water<1.15f?Mat::Soil:Mat::Grass;
+            } else if(head || beds) {
+                auto g=marginsAt(cells,p.size,at);
+                local.grain=g.get(&Cell::grain);local.districtEdge=g.get(&Cell::districtEdge);
+                if(head || c.plot.margin<3.5f) {
+                    float water=c.water<8.f?std::abs(channelAt(p,q)):c.water;
+                    local.plot=plotAt(p,survey,water,g.get(&Cell::road),local.districtEdge,local.grain);
+                }
             } else if(mineral) {
                 float ignore,seam;
                 float detail=smooth((4.f-marginsAt(cells,p.size,at).get(&Cell::districtEdge))*.12f);
@@ -917,23 +1018,22 @@ void paintGround(World& w,const Plan& p,const std::vector<Cell>& cells,const std
             RoadHit hit=roadAt(p,refs,c.roadHead,at);
             // Grade breakup follows the surveyed landscape rather than jumping
             // a whole tile at its centre. No independent stochastic stipple.
-            if(hit.edge<1.74f && !shore) local.grain=marginsAt(cells,p.size,at).get(&Cell::grain);
+            if(hit.edge<1.74f && !shore && !head && !beds) local.grain=marginsAt(cells,p.size,at).get(&Cell::grain);
             bool traffic=hit.road && hit.edge<=trafficShoulder(p.biome,*hit.road,local.grain);
             // Generation precedes the full survey upload. Write even when
             // the road's material is identical to the terrain on either side.
             if(traffic)w.landSkin[vx+vz*p.size*BrickEdge]|=LandTrafficBit;
-            Mat m=coating(p,local,hit.road,hit.axis,hit.edge,traffic);
-            float boundary=1.05f+.68f*local.grain;
-            bool bed=c.district>=0 && (m==Mat::Clay || m==Mat::Soil) && m==local.plot.coat && local.plot.margin>0 && hit.edge>boundary;
+            Mat m=coating(p,local,hit.road,at,hit.axis,hit.edge,hit.tip,traffic);
+            bool bed=(head || beds) && local.districtEdge<4.f && (m==Mat::Clay || m==Mat::Soil) &&
+                     m==local.plot.coat && local.plot.margin>0 && !traffic;
             if(bed) {
                 if(!shore) top=(w.landSkin[vx+vz*p.size*BrickEdge]&65535u)/1024.f;
-                float run=(q.z+bedOffset[vx])*(1.f/.66f),phase=run-std::floor(run);
+                float run=dot(survey,p.farms.fields[local.plot.field].rows),phase=run-std::floor(run);
                 float ridge=smooth(phase<.33f?phase/.33f:(1.f-phase)/.67f);
-                float fade=smooth(std::min(local.plot.margin,hit.edge-boundary)*1.75f);
-                // A complete bed is 25–35 cm deep at the established scale.
-                // Even on an otherwise level deployment lot the crest stays
-                // within half a voxel; vehicle access hasn't acquired steps.
-                top+=(ridge-.50f)*(.078f+.030f*local.grain)*fade;
+                float fade=smooth(local.plot.margin*.56f)*smooth((4.f-local.districtEdge)*.14f);
+                // Low plough relief runs out before the turn. Even on a
+                // level deployment lot the crest stays within half a voxel.
+                top+=(ridge-.50f)*(.032f+.026f*local.grain)*fade;
             }
             if(shore || bed) {
                 int layers=wetGround(m)?std::clamp(1+int(std::max(0.f,-local.wetDistance)*1.7f),1,m==Mat::Ice?3:5):0;
@@ -977,15 +1077,16 @@ constexpr float PropRadius[]={2.8f,3.85f,3.9f,3.2f,3.f,2.4f,1.8f,1.5f,2.f,1.1f,1
     1.90f,.87f,.81f,2.f,1.52f,1.52f};
 static_assert(sizeof(PropRadius)/sizeof(float)==size_t(Prop::Count));
 struct SetDresser {
-    const Plan& p;std::vector<Cell>& cells;const std::vector<RoadRef>& refs;World& world;
+    const Plan& p;std::vector<Cell>& cells;const std::vector<RoadRef>& refs;
+    const std::vector<Tile>& tiles;World& world;
     // Quarter-unit oriented footprint atlas. A trunk can fit between two
     // buildings, a long fence next to a lane, and adjoining houses can share
     // a street wall without any of these objects intersecting physically.
     struct Lot {V2 q,half;Frame axes;};
     std::vector<Lot> lots;
     std::vector<std::pair<V2,uint32_t>> loose;
-    SetDresser(const Plan& p_,std::vector<Cell>& c,const std::vector<RoadRef>& refs_,World& w):
-        p(p_),cells(c),refs(refs_),world(w) {
+    SetDresser(const Plan& p_,std::vector<Cell>& c,const std::vector<RoadRef>& refs_,const std::vector<Tile>& t,World& w):
+        p(p_),cells(c),refs(refs_),tiles(t),world(w) {
         lots.reserve(7*p.info.starts.size());
         auto lot=[&](V2 q,Build kind,Frame axis) {
             // canPlace includes cells touching the rotated perimeter.
@@ -1134,42 +1235,77 @@ struct SetDresser {
             if(std::abs(local.x)<=wide && std::abs(local.z)<=deep) paint(x,z,at,local);
         }
     }
+    // A new lane or garden takes the plough relief off the actual parcel,
+    // not just its brown colour. Restore the same four-sample grade used by
+    // fillTerrain, before the building stamp, never under an existing prop.
+    void yardCap(int x,int z,V2 at,Mat finish,bool traffic) {
+        auto& skin=world.landSkin[x+z*world.size*BrickEdge];
+        Mat old=skinMaterial(skin);
+        if(p.biome==Biome::Village && !(skin&LandTrafficBit) && (old==Mat::Clay || old==Mat::Soil) &&
+           cell(at).shoreBand>=2.5f && world.height(at)==world.ground(at)) {
+            world.terrainColumn(x,z,marginsAt(tiles,p.size,at).get(&Tile::height),Mat::Grass);
+            old=Mat::Grass;
+        }
+        if(traffic) skin|=LandTrafficBit;
+        if(finish!=old) world.set(x,int(world.ground(at)*BrickEdge)-1,z,finish);
+    }
     // Door aprons and service courts join their access street; never paint
     // over a public lane, a ford, or the field on the other side of the road.
-    void apron(V2 q,Frame f,float wide,float deep,Mat m,bool driveway=false) {
-        groundRect(q,f,wide,deep,[&](int x,int z,V2 at,V2) {
+    void apron(V2 q,Frame f,float wide,float deep,Mat m,bool driveway=false,bool approach=false) {
+        bool gravel=approach && (p.biome==Biome::Village || p.biome==Biome::Desert);
+        groundRect(q,f,wide*(gravel?1.28f:1.f),deep,[&](int x,int z,V2 at,V2 local) {
             uint32_t& bits=parcel(x>>1,z>>1);uint32_t bit=lotBit(x>>1,z>>1);
             if(bits&bit) return;
             const Cell& c=cell(at);if(wetGround(c.earth)) return;
+            Mat cap=m;
+            if(gravel) {
+                float flare=smooth((local.z/deep+.1f)*.92f);
+                float fines=patch(at.x*1.12f,at.z*1.12f,p.seed+307);
+                float width=wide*(.82f+.30f*flare+.32f*(fines-.5f));
+                float rim=width-std::abs(local.x);
+                if(rim<0) return;
+                if(rim<.08f+.17f*fines || fines<.20f || flare>.75f)
+                    cap=p.biome==Biome::Desert?Mat::Clay:Mat::Soil;
+            }
             if(c.roadHead>=0) {
                 RoadHit h=roadAt(p,refs,c.roadHead,at);const Route& s=*h.road;
                 float curb=p.biome==Biome::City && !s.court && !driveway?(s.primary?.64f:s.park?.25f:.40f):-.04f;
+                if(gravel && !s.primary) curb=.45f-s.width;
                 if(h.edge<curb) return;
             }
             auto& skin=world.landSkin[x+z*world.size*BrickEdge];
             if(c.shoreBand<5.f && wetGround(skinMaterial(skin))) return;
-            skin|=LandTrafficBit;
-            world.set(x,int(world.ground(at)*8)-1,z,m);
+            yardCap(x,z,at,cap,true);
             if(driveway) bits|=2u*bit;
         });
     }
     void farmyard(Prop k,V2 q,Frame f,uint32_t seed) {
         bool house=k==Prop::House;V2 h=footprint(k);
-        float front=h.z+(house?1.20f:.90f),back=h.z+.75f+1.35f*unit(seed);
-        float wide=h.x+.52f+.73f*unit(mix(seed+1)),shift=(front-back)*.5f,deep=(front+back)*.5f;
-        groundRect(q+f.forward*shift,f,wide,deep,[&](int x,int z,V2 at,V2 local) {
-            // Curtilage wraps the building: wider at the front, and rounded
-            // into the orchard behind. No rectangular patch floating in a field.
-            float u=std::max(0.f,std::abs(local.x)-(wide-1.05f)),v=std::max(0.f,std::abs(local.z)-(deep-1.05f));
-            if(u*u+v*v>1.1f) return;
+        float hand=seed&1u?1.f:-1.f;
+        float work=h.x+.72f+.60f*unit(seed);
+        groundRect(q,f,h.x+3.25f,h.z+2.85f,[&](int x,int z,V2 at,V2 local) {
+            // Crop gives way to a garden. Wear belongs at the doors and
+            // around one working flank, not in a brown rectangle under every
+            // outbuilding. Overlapping greens preserve earlier access cuts.
+            float dx=std::max(0.f,std::abs(local.x)-h.x),dz=std::max(0.f,std::abs(local.z)-h.z);
+            float clump=patch(.67f*at.x,.67f*at.z,seed);
+            float green=1.05f+1.35f*clump+.50f*unit(mix(seed+1));
+            if(dx*dx+dz*dz>green*green) return;
             if(parcel(x>>1,z>>1)&(3u*lotBit(x>>1,z>>1))) return;
             const Cell& c=cell(at);
             if(c.water<2.25f && std::abs(channelAt(p,at-p.center))<1.25f) return;
-            if(c.roadHead>=0 && roadAt(p,refs,c.roadHead,at).edge<.12f) return;
-            Mat old=skinMaterial(world.landSkin[x+z*p.size*BrickEdge]);
+            auto& skin=world.landSkin[x+z*p.size*BrickEdge];
+            if(skin&LandTrafficBit) return;
+            Mat old=skinMaterial(skin);
             if(old!=Mat::Grass && old!=Mat::Clay && old!=Mat::Sand && old!=Mat::Soil) return;
-            Mat finish=house?Mat::Grass:Mat::Soil;
-            if(finish!=old) world.set(x,int(world.ground(at)*BrickEdge)-1,z,finish);
+            float u=hand*local.x;
+            float door=(u-.42f)*(house?1.32f:.58f),front=(local.z-h.z)*(house?1.8f:.86f);
+            float side=(u-work)*1.12f,run=(local.z-.43f)*.55f;
+            float worn=std::min(door*door+front*front,house?Far:side*side+run*run);
+            Mat finish=Mat::Grass;
+            if(worn<.46f+.93f*clump)
+                finish=!house && front>-.6f && worn<.46f*clump?Mat::Aggregate:Mat::Soil;
+            yardCap(x,z,at,finish,finish!=Mat::Grass);
         });
     }
     void stamp(Prop k,V2 q,float yaw,uint32_t seed) {
@@ -1227,7 +1363,7 @@ struct SetDresser {
                     for(int i=1;i<count && clear;++i) clear=open(path[i-1],path[i]);
                     if(clear) for(int i=1;i<count;++i) {
                         V2 drive=path[i]-path[i-1];float run=len(drive);if(run<.05f) continue;
-                        apron((path[i-1]+path[i])*.5f,Frame{drive*(1.f/run)},wide,run*.5f,finish,true);
+                        apron((path[i-1]+path[i])*.5f,Frame{drive*(1.f/run)},wide,run*.5f,finish,true,true);
                     }
                 }
             }
@@ -1523,38 +1659,59 @@ struct SetDresser {
         }
     }
     void fieldEdges() {
-        // Follow actual parcel headlands. Gates interrupt the fence at paths;
-        // alternating hedges and post rails make long boundaries legible above.
-        float half=p.size*.5f;
-        int strips=int(std::ceil((half*1.29f+8.f)/FarmStrip));
-        for(int strip=-strips;strip<=strips;++strip) for(int ix=0;ix*13.6f<p.size;++ix) {
-            float x=ix*13.6f-half;
-            float phase=x*.050f+p.ornament;
-            float z=headland(p,strip)+.55f+.29f*x-2.2f*std::sin(phase);
-            V2 q=p.center+V2{x,z};V2 d=norm(V2{1,.29f-.11f*std::cos(phase)});
-            if(q.x<0 || q.z<0 || q.x>=p.size || q.z>=p.size) continue;
-            if(!inhabited(q)) {
-                // Regional shelter belts follow selected headlands for several
-                // adjacent fields. Many field edges are merely grassy strips.
-                float belt=patch(x*.010f,strip*.46f,p.seed+238);
-                if(belt<.60f || key(strip,int(std::floor(x/72.f)),p.seed+239)%5u==0) continue;
-            }
-            uint32_t h=key(int(x),strip,p.seed+63);
-            float belt=patch((x+.28f*strip)*.023f,strip*.81f,p.seed+177);
-            if(belt>.51f) {
-                for(int j=0;j<5;++j) {
-                    uint32_t h2=mix(h+j);
-                    V2 at=q+d*(j*2.75f)+V2{-d.z,d.x}*(.86f*(unit(h2)-.5f));
-                    bool tall=h2%5u==0 || (belt>.69f && j==1);
-                    add(tall?Prop::Broadleaf:Prop::Hedge,at,tall?unit(h2)*Pi:std::atan2(-d.z,d.x),h2);
+        // Work along actual shared banks, including cross-field divisions.
+        // Only some stretches carry mature trees; keep open gates at lanes.
+        std::vector<GroveTree> trees;
+        auto crown=[&](V2 at,uint32_t seed) {
+            if(inhabited(at)) {add(Prop::Broadleaf,at,Pi*unit(seed),seed);return;}
+            int x=int(std::floor(at.x)),z=int(std::floor(at.z));
+            if(x<4 || z<4 || x>=p.size-4 || z>=p.size-4) return;
+            V2 root={x+.5f,z+.5f};const Cell& c=cell(root);
+            if(c.road<1.2f || c.lane<.95f || c.sector<2.f || !fits(Prop::Broadleaf,root)) return;
+            mark(Prop::Broadleaf,root,0);trees.push_back({x,z,false,seed});
+        };
+        auto bale=[&](V2 at,float yaw,uint32_t seed) {
+            if(at.x<0 || at.z<0 || at.x>=p.size || at.z>=p.size) return;
+            auto word=world.landSkin[int(at.x*BrickEdge)+int(at.z*BrickEdge)*p.size*BrickEdge];
+            if(!(word&LandTrafficBit) && skinMaterial(word)==Mat::Sand) add(Prop::HayBale,at,yaw,seed);
+        };
+        for(int i=0;i<int(p.farms.divides.size());++i) {
+            const auto& line=p.farms.divides[i];float run=len(line.b-line.a);
+            V2 along=(line.b-line.a)*(1.f/run);
+            for(int j=0;j*12.f+4.f<run;++j) {
+                uint32_t h=key(i,j,p.seed+63);
+                V2 from=line.a+along*(j*12.f+1.1f);
+                V2 a=p.farms.ground(from),q=p.center+a;
+                if(q.x<0 || q.z<0 || q.x>=p.size || q.z>=p.size) continue;
+                V2 d=norm(p.farms.ground(from+along*8.f)-a),across={-d.z,d.x};
+                float belt=patch(j*.23f,i*.73f,p.seed+177);
+                if(belt>.56f) {
+                    for(int k=0;k<5 && j*12.f+k*2.4f+1.f<run;++k) {
+                        uint32_t s=mix(h+k);
+                        V2 onBank=p.farms.ground(from+along*(k*2.4f+unit(s)*.7f));
+                        V2 at=p.center+onBank+across*((unit(mix(s))-.5f)*1.56f);
+                        if(belt>.67f || s%3u==0) crown(at,s);
+                        else if(s%4u!=0) add(Prop::Hedge,at,std::atan2(-d.z,d.x),s);
+                    }
+                } else if(belt>.36f && (inhabited(q) || h%5u==0)) {
+                    fence(q,d,std::min(3,int((run-j*12.f)/3.76f)),h);
                 }
-            } else if(belt>.32f && h%4u!=0) fence(q,d,2+int(h&1u),h);
-            // A hay roll belongs to a harvested field, not a ploughed parcel.
-            if(h%5u==2 && plotAt(p,q-p.center+V2{-d.z,d.x}*3.2f,Far).coat==Mat::Sand) {
-                V2 bale=q+V2{-d.z,d.x}*3.2f;
-                add(Prop::HayBale,bale,.25f,h);add(Prop::HayBale,bale+d*2.65f,.25f,mix(h+1));
+                if(h%6u==2) {
+                    V2 at=q+across*((h&8u)?3.45f:-3.45f);
+                    float yaw=std::atan2(-d.z,d.x);
+                    bale(at,yaw,h);bale(at+d*2.65f,yaw,mix(h+1));
+                }
             }
         }
+        // The stream is an independent shelter belt, not another field line.
+        for(int x=3;x<p.size-3;x+=2) {
+            float u=x-p.center.x;
+            if(patch(u*.031f,0,p.seed+238)<.34f) continue;
+            uint32_t h=key(x,0,p.seed+239);
+            float v=-channelAt(p,{u,0}),bank=h&1u?1.f:-1.f;
+            crown(p.center+V2{u,v+bank*(1.55f+1.63f*unit(h))},h);
+        }
+        world.plantGroves(trees);
     }
     void openLand() {
         constexpr float spacing[]={3.0f,3.7f,3.45f,9.8f,7.4f};float step=spacing[int(p.biome)];
@@ -1608,7 +1765,7 @@ struct SetDresser {
                 else if(c.earth==Mat::Rock && c.grain>.58f) {group(Prop::Boulder,0,0,22);if(u>.69f) group(Prop::Boulder,-1.8f,1.3f,23);}
                 break;
             case Biome::Village:
-                if(c.water<3.4f || (c.plot.pasture && c.plot.margin<3.f && u>.37f)) {
+                if(c.water<3.4f || (c.plot.coat==Mat::Grass && c.plot.margin<3.f && u>.37f)) {
                     group(Prop::Broadleaf,0,0,24);
                     if(c.water<3.4f) group(Prop::Scrub,2.45f,.95f,25);
                 }
@@ -1744,13 +1901,15 @@ void buildField(World& world,const Plan& p) {
     for(int z=0;z<p.size;++z) for(int x=0;x<p.size;++x) {
         int i=x+z*p.size;V2 at={x+.5f,z+.5f};Cell& c=cells[i];
         float h=terrain(p,c,at);
-        // Only the substrate determines the profile of a coarse tile. Crops,
-        // travel wear and road construction are applied at their own pitch.
-        tiles[i]={h,c.earth};
+        // A loam cap has exactly the same deeper strata as turf. Share the
+        // intact interior profiles in fillTerrain. Sand (cut straw) and clay
+        // are thin caps only; their geological columns would differ.
+        bool loam=c.plot.coat==Mat::Soil && c.plot.margin>=1.6f && c.earth==Mat::Grass;
+        tiles[i]={h,loam?Mat::Soil:c.earth};
     }
     world.reset(p.size); world.fillTerrain(tiles);
     paintGround(world,p,cells,refs,tiles);
-    auto loose=SetDresser{p,cells,refs,world}.populate();
+    auto loose=SetDresser{p,cells,refs,tiles,world}.populate();
     if(p.biome==Biome::Tundra) {
         for(size_t i=0;i<tiles.size();++i) {
             auto& s=world.surface[i];

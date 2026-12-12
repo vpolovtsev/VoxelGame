@@ -12,17 +12,17 @@ float4 mirrorPS(ModelPixel p):SV_Target {
     // unknown fragment as well as whole unknown actors culled at submission.
     int2 column=(int2)floor(p.world.xz);
     if(any(column<0)||any(column>=(int)bounds.x)||!columnKnown(column))discard;
-    ModelCoat coat=modelCoat(p);float3 n=normalize(p.n),v=-mirrorForward();
+    ModelCoat coat=modelCoat(p);float3 n=coat.normal,v=-mirrorForward();
     float noL=saturate(dot(n,sun.xyz)),visibility=1;
     [branch] if(sun.w!=0 && noL>0){
-        float3 start=p.world+n*.015+sun.xyz*.002;
+        float3 start=p.world+normalize(p.n)*.015+sun.xyz*.002;
         Contact h=traceMaterialVolume(start,sun.xyz,sunRayReach(start),false,false);
-        visibility=h.mat!=0?.08:modelLight(start);
+        visibility=(h.mat==0?1:h.mat==11?.32:.045)*modelLight(start);
     }
-    float3 f0=lerp(.04.xxx,coat.base,coat.metalness);
-    float3 f=f0+(1-f0)*pow(1-saturate(dot(n,v)),5);
-    float ao=lerp(.34,1,saturate(p.ao));
-    float3 diffuse=(1-coat.metalness)*coat.base*(1-f)*(max(0,diffuseSky(n))*ao+keyIrradiance()*noL*visibility);
-    float3 sky=solarEnvironment(reflect(-v,n),coat.rough)*f*ao;
+    // A grazing rough coat is not a perfect mirror. Use the donor's mapped
+    // normal, finish and cavity mask without launching secondary scene rays.
+    float3 f=coat.f0+(max(1-coat.rough,coat.f0)-coat.f0)*pow(1-saturate(dot(n,v)),5);
+    float3 diffuse=(1-coat.metalness)*coat.base*(1-f)*(max(0,diffuseSky(n))*coat.ao+keyIrradiance()*noL*visibility);
+    float3 sky=solarEnvironment(reflect(-v,n),coat.rough)*f*lerp(.60,1,coat.ao);
     return float4(diffuse+sky,dot(p.world-centerSpan.xyz,mirrorForward()));
 }

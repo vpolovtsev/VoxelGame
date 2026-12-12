@@ -1,9 +1,17 @@
+namespace {
+// A squad's order marker can lead its file through a choke point.
+bool occupiesSector(const Game& g,const Unit& u,const Sector& s,float anchorDistance2){
+ const float radius2=s.radius*s.radius;
+ if(anchorDistance2>radius2)return false;
+ if(!squad(u.kind))return true;
+ for(int j=0;j<u.members;++j)if(d2(memberNow(g,u,j).pos,s.pos)<=radius2)return true;
+ return false;
+}
+}
 void Game::Impl::sectorStep(Game& g){
  int alive[10]={};for(auto& p:g.players){p.income=0;if(p.alive)++alive[p.team];}
  for(auto& s:g.sectors){float weight[10]={};
- for(const auto& u:g.units)if(u.hp>0&&g.players[u.owner].alive&&!spec(u.kind).airborne&&d2(u.pos,s.pos)<=s.radius*s.radius){
-  if(squad(u.kind)){bool present=false;for(int j=0;j<u.members&&!present;++j)present=d2(memberNow(g,u,j).pos,s.pos)<=s.radius*s.radius;
-   if(!present)continue;}
+ for(const auto& u:g.units)if(u.hp>0&&g.players[u.owner].alive&&!spec(u.kind).airborne&&occupiesSector(g,u,s,d2(u.pos,s.pos))){
   weight[g.players[u.owner].team]+=squad(u.kind)?1.3f:1.f;
  }
  for(auto& b:g.buildings)if(b.health>0&&g.players[b.owner].alive&&b.progress>=1&&holds(b.kind)&&d2(b.pos,s.pos)<=s.radius*s.radius)weight[g.players[b.owner].team]+=b.kind==Build::Bunker?2.8f:1.8f;
@@ -44,22 +52,24 @@ void Game::Impl::clean(Game& g){for(auto& b:g.buildings)if(b.kind==Build::HQ&&b.
 namespace {
 // One post per team, not one per AI commander. Garrison with a stationary
 // ground crew in the flag first; use an idle unarmed carrier before armor.
-Id spaceportGuard(const Game& g, const Sector& port, int team) {
+struct SpaceportGuard { Id id=0; bool atPost=false; };
+SpaceportGuard spaceportGuard(const Game& g, const Sector& port, int team) {
  const auto& line=g.orbit;
  if(line.phase==LaunchPhase::Idle){
-  if((line.recon[team]&&line.comms[team]) || (port.team!=team && port.present!=team))return 0;
- }else if(line.phase==LaunchPhase::Ascent || g.players[line.owner].team!=team)return 0;
+  if((line.recon[team]&&line.comms[team]) || (port.team!=team && port.present!=team))return {};
+ }else if(line.phase==LaunchPhase::Ascent || g.players[line.owner].team!=team)return {};
  float radius2=port.radius*port.radius;
  for(const auto& b:g.buildings)
   if(b.health>0 && b.progress>=1 && holds(b.kind) && g.players[b.owner].alive &&
-     g.players[b.owner].team==team && d2(b.pos,port.pos)<=radius2)return 0;
- Id best=0;int rank=5;float nearest=0;
+     g.players[b.owner].team==team && d2(b.pos,port.pos)<=radius2)return {};
+ SpaceportGuard best;int rank=5;float nearest=0;
  for(const auto& u:g.units){
   if(!u.owner || u.hp<=0 || !g.players[u.owner].alive || g.players[u.owner].team!=team || spec(u.kind).airborne)continue;
   float dist=d2(u.pos,port.pos);
-  if(!u.linked && (u.moving || dist>radius2))continue; // cannot recall this crew by command
-  int priority=dist<=radius2 ? (u.moving?2:0)+(armed(u.kind)?1:0) : 4;
-  if(priority<rank || (priority==4 && rank==4 && dist<nearest)){rank=priority;nearest=dist;best=u.id;}
+  bool atPost=occupiesSector(g,u,port,dist);
+  if(!u.linked && (u.moving || !atPost))continue; // cannot recall this crew by command
+  int priority=atPost ? (u.moving?2:0)+(armed(u.kind)?1:0) : 4;
+  if(priority<rank || (priority==4 && rank==4 && dist<nearest)){rank=priority;nearest=dist;best={u.id,atPost};}
  }
  return best;
 }
@@ -87,15 +97,14 @@ void Game::Impl::ai(Game& g,int owner){if(!g.players[owner].alive)return;unsigne
  bool saveForAir=player.income>0&&!facilities[int(Build::Airfield)]&&g.time>21&&owned>=4&&player.credits<spec(Build::Airfield).cost;if(owned<18&&!saveForAir){constexpr Kind airRoster[]={Kind::Recon,Kind::Heli,Kind::FPV,Kind::Plane,Kind::Loiter};bool booked=false;if(phase%3==1&&facilities[int(Build::Airfield)])booked=train(airRoster[(phase/3+owner)%5]);if(!booked&&phase%3!=0){auto k=!counts[int(Kind::Artillery)]?Kind::Artillery:(!counts[int(Kind::Jammer)]&&phase%2?Kind::Jammer:Kind::Tank);booked=train(k);}if(!booked&&(counts[int(Kind::Rifle)]+counts[int(Kind::AntiTank)]<5||phase%3==0))train(phase%4==2?Kind::AntiTank:Kind::Rifle);}
  }
  const Sector* port=spaceportSector(g);
- Id guard=port?spaceportGuard(g,*port,player.team):0;
- bool seekPort=port && !guard && spaceportTeam(g)!=player.team && owned>=5 && g.time>45.f &&
+ const auto guard=port?spaceportGuard(g,*port,player.team):SpaceportGuard{};
+ bool seekPort=port && !guard.id && spaceportTeam(g)!=player.team && owned>=5 && g.time>45.f &&
                (!g.orbit.recon[player.team] || !g.orbit.comms[player.team]);
  size_t ordinal=0;for(size_t i=0;i<g.units.size();++i){auto& u=g.units[i];if(u.owner!=owner||u.hp<=0)continue;auto& c=controls[i];++ordinal;
   if(!u.linked){if(!reserve&&squad(u.kind)&&!u.radio&&player.credits>70){Order o;o.action=Action::Upgrade;o.upgrade=Upgrade::Radio;o.units={u.id};g.issue(owner,o);}continue;}
-  if(u.id==guard){
-   bool atPost=d2(u.pos,port->pos)<=port->radius*port->radius;
-   Action action=atPost?Action::Stop:Action::Move;
-   if(c.action!=action || (!atPost && d2(c.point,port->pos)>.01f)){
+  if(u.id==guard.id){
+   Action action=guard.atPost?Action::Stop:Action::Move;
+   if(c.action!=action || (!guard.atPost && d2(c.point,port->pos)>.01f)){
     Order hold;hold.action=action;hold.units={u.id};hold.point=port->pos;g.issue(owner,hold);
    }
    continue;

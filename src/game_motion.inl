@@ -46,12 +46,12 @@ bool Game::Impl::swept(const Game& g,V2 a,V2 b,bool heavy,bool crushWire)const {
  return g.world.passable(b,heavy,crushWire);
 }
 void Game::Impl::route(Game& g,Unit& u,Control& c,V2 goal){
- V2 resolved=goal;findRoute(g,u.kind,u.pos,resolved,c.path);
- c.navGoal=goal;c.replan=.95f+.04f*(u.id%7);
+ V2 resolved=goal;findRoute(g,u.kind,u.pos,resolved,c.path,&c);
+ c.navGoal=goal;c.replan=c.pending&&!c.pending->open.empty()?tick:.95f+.04f*(u.id%7);
  if(d2(goal,resolved)>0&&d2(c.point,goal)<.2f&&(c.action==Action::Move||(c.action==Action::AttackMove&&!c.focus)))
   c.point=u.goal=c.navGoal=resolved;
 }
-void Game::Impl::findRoute(Game& g,Kind kind,V2 from,V2& goal,std::vector<V2>& path){
+void Game::Impl::findRoute(Game& g,Kind kind,V2 from,V2& goal,std::vector<V2>& path,Control* order){
  const int n=g.world.size,plane=n*n,regions=(n+7)/8;const bool heavy=!squad(kind),crush=spec(kind).tracked;
  const int bank=(crush?2:heavy?1:0)*plane;const auto epoch=g.world.walkEpoch();
  if(navRegions.empty())navRegions.resize(size_t(regions)*regions);
@@ -72,15 +72,26 @@ void Game::Impl::findRoute(Game& g,Kind kind,V2 from,V2& goal,std::vector<V2>& p
   int index=x+z*n;auto& cached=walkCache[index+bank];if(cached<0)cached=int8_t(heavy?g.world.passable(point(index),true,crush):footOpen(g,point(index)));return cached!=0;
  };
  path.clear();int start=cell(from),end=cell(bounded(g,goal));
- bool exactFoot=!heavy&&footOpen(g,goal);
- // A blocked exact click is not made reachable just because its cell centre is.
- if(!heavy&&!exactFoot&&traversable(end%n,end/n))goal=point(end);
- if(!traversable(end%n,end/n)||(exactFoot&&!footSegment(g,point(end),goal))){
+ const bool exact=heavy?g.world.passable(goal,true,crush):footOpen(g,goal);
+ // A clear centre does not prove that the requested footprint fits, or
+ // that the last leg reaches it. In the starting cell there is no graph
+ // edge: test the leg from the actual position, not from the centre.
+ auto landing=[&](int k){
+  if(k==start)return swept(g,from,exact?goal:point(k),heavy,crush);
+  return !exact||swept(g,point(k),goal,heavy,crush);
+ };
+ if(!traversable(end%n,end/n)||!landing(end)){
   float best=1.e9f;int replacement=-1;
-  for(int dz=-4;dz<=4;dz++)for(int dx=-4;dx<=4;dx++){int x=end%n+dx,z=end/n+dz;if(!traversable(x,z))continue;auto q=point(x+n*z);float score=d2(q,goal)+.002f*d2(q,from);if(score<best&&(!exactFoot||footSegment(g,q,goal))){best=score;replacement=x+n*z;}}
-  if(replacement<0){if(exactFoot)finePassage(g,from,goal,path);return;}end=replacement;if(!exactFoot)goal=point(end);
+  for(int dz=-4;dz<=4;dz++)for(int dx=-4;dx<=4;dx++){
+   int x=end%n+dx,z=end/n+dz;if(!traversable(x,z))continue;
+   int k=x+n*z;auto q=point(k);float score=d2(q,goal)+.002f*d2(q,from);
+   if(score<best&&landing(k)){best=score;replacement=k;}
+  }
+  if(replacement<0){if(order)order->pending.reset();if(!heavy&&exact)finePassage(g,from,goal,path);return;}
+  end=replacement;
  }
- if(start==end){if(exactFoot&&!footSegment(g,from,goal))finePassage(g,from,goal,path);return;}
+ if(!exact)goal=point(end);
+ if(start==end){if(order)order->pending.reset();return;}
  // Endpoints may straddle a single fine-voxel wall. Cache four undirected edges
  // per cell and footprint; the first edge starts at the actor, not the cell center.
  auto edge=[&](int a,int to){if(a==start)return swept(g,from,point(to),heavy,crush);int lo=std::min(a,to),hi=std::max(a,to),delta=hi-lo;
@@ -88,10 +99,64 @@ void Game::Impl::findRoute(Game& g,Kind kind,V2 from,V2& goal,std::vector<V2>& p
   if(!(state&bit)){state|=uint8_t(bit);if(swept(g,point(lo),point(hi),heavy,crush))state|=uint8_t(bit<<4);}
   return (state&(bit<<4))!=0;
  };
- auto h=[&](int k){int x=std::abs(k%n-end%n),z=std::abs(k/n-end/n);return float(std::max(x,z))+.4142f*std::min(x,z);};++search;heap.clear();nav[start]={search,0,-1};heap.push_back({h(start),0,start});int closest=start;float bestH=h(start);int expanded=0;
- while(!heap.empty()&&expanded<1650){std::pop_heap(heap.begin(),heap.end());auto a=heap.back();heap.pop_back();if(a.g>nav[a.cell].g)continue;++expanded;float heur=h(a.cell);if(heur<bestH){bestH=heur;closest=a.cell;}if(a.cell==end)break;int x=a.cell%n,z=a.cell/n;for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++)if((dx||dz)&&traversable(x+dx,z+dz)){if(dx&&dz&&(!traversable(x+dx,z)||!traversable(x,z+dz)))continue;int k=x+dx+(z+dz)*n;float cost=a.g+(dx&&dz?1.41422f:1.f);auto& b=nav[k];if((b.search==search&&b.g<=cost)||!edge(a.cell,k))continue;b={search,cost,a.cell};heap.push_back({cost+h(k),cost,k});std::push_heap(heap.begin(),heap.end());}}
- if(!heavy&&closest!=end&&finePassage(g,from,goal,path))return;
- for(int k=closest;k!=start;k=nav[k].parent)path.push_back(point(k)); // back() is the next waypoint
+ auto h=[&](int k){int x=std::abs(k%n-end%n),z=std::abs(k/n-end/n);return float(std::max(x,z))+.4142f*std::min(x,z);};
+ auto* saved=order?order->pending.get():nullptr;
+ if(saved&&(saved->bank!=bank||saved->end!=end||d2(saved->from,from)>0||saved->stale(g.world,epoch))){
+  order->pending.reset();saved=nullptr;
+ }
+ if(saved&&saved->open.empty())return; // Exhausted this component; retry on a walk edit.
+ const uint32_t tag=saved?saved->tag:++search;
+ auto& open=saved?saved->open:heap;
+ auto node=[&](int k)->NavCell&{return saved?saved->node(k,g.world):nav[k];};
+ int closest=saved?saved->closest:start;float bestH=h(closest);
+ int budget=1650;
+ if(saved){
+  // Share one extra slice per tick across all waiting orders. Actual
+  // strides are still swept even if a waypoint has already been queued.
+  if(routeFrame!=frame){
+   routeFrame=frame;int waiting=0;
+   for(const auto& c:controls)if(c.pending&&!c.pending->open.empty())++waiting;
+   routeSlice=std::max(1,1024/waiting);
+  }
+  budget=routeSlice;
+ }else{
+  open.clear();nav[start]={tag,0,-1};open.push_back({bestH,0,start});
+  if(order){frontier.clear();frontier.push_back(start);}
+ }
+ while(!open.empty()&&budget-->0){
+  std::pop_heap(open.begin(),open.end());auto a=open.back();open.pop_back();
+  if(a.g>node(a.cell).g)continue;
+  float heur=h(a.cell);if(heur<bestH){bestH=heur;closest=a.cell;}if(a.cell==end)break;
+  int x=a.cell%n,z=a.cell/n;
+  for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++)if((dx||dz)&&traversable(x+dx,z+dz)){
+   if(dx&&dz&&(!traversable(x+dx,z)||!traversable(x,z+dz)))continue;
+   int k=x+dx+(z+dz)*n;float cost=a.g+(dx&&dz?1.41422f:1.f);auto& b=node(k);
+   if((b.search==tag&&b.g<=cost)||!edge(a.cell,k))continue;
+   if(order&&!saved&&b.search!=tag)frontier.push_back(k);
+   b={tag,cost,a.cell};open.push_back({cost+h(k),cost,k});std::push_heap(open.begin(),open.end());
+  }
+ }
+ // A partial route is useful on an ordinary long trip. At a barrier the
+ // nearest visited point may instead be the very same starting square.
+ // Keep the search, including parents behind the start, rather than looping.
+ if(order&&closest!=end&&!open.empty()&&(saved||bestH>h(start)-1.f)){
+  if(!saved){
+   auto& next=order->pending=std::make_unique<RouteSearch>();
+   int cols=(n+RouteSearch::side-1)/RouteSearch::side;
+   next->pages.resize(size_t(cols)*cols);next->from=from;next->end=end;next->bank=bank;next->tag=tag;next->epoch=epoch;
+   for(int k:frontier)next->node(k,g.world)=nav[k];
+   next->open.swap(open);
+   if(!heavy&&finePassage(g,from,goal,path)){next.reset();return;}
+  }
+  order->pending->closest=closest;
+  return;
+ }
+ if(!heavy&&closest!=end&&!saved&&finePassage(g,from,goal,path))return;
+ for(int k=closest;k!=start;k=node(k).parent)path.push_back(point(k)); // back() is the next waypoint
+ if(saved){
+  if(closest==start){saved->pages.clear();saved->open.shrink_to_fit();}
+  else order->pending.reset();
+ }
 }
 void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const auto& s=spec(u.kind);bool air=s.airborne;u.moving=travel;u.goal=travel?dest:u.pos;u.motion=0;c.replan=std::max(0.f,c.replan-tick);
  // Decay on every stride, including a stop, blocked route or bog. Add only motion actually made.
@@ -104,9 +169,30 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
  if(u.kind==Kind::Heli)u.discDrive=dot(u.discDrive,u.discDrive)<1.e-6f?V2{}:u.discDrive*(1-headFollow);
  if(u.bog>0){u.bog=std::max(0.f,u.bog-tick);return;}
  if(air&&u.kind==Kind::Plane&&!travel){c.orbit+=tick*1.08f;dest=bounded(g,c.point+front(c.orbit)*3.15f);travel=true;}
- V2 delta=dest-u.pos;float distance=len(delta);if(!travel||(distance<.33f&&(!squad(u.kind)||footSegment(g,u.pos,dest,true)))){if(!air)u.y=figureSupportHeight(g.world,u.pos);u.mud=std::max(0.f,u.mud-.003f*tick);u.moving=false;return;}
+ // Sweep the whole flight footprint, including thin columns between tick
+ // endpoints. Both poses must clear the roof before interpolating across it.
+ auto lift=[&](V2 p){
+  int x0=int((std::min(u.pos.x,p.x)-s.radius)*BrickEdge),x1=int((std::max(u.pos.x,p.x)+s.radius)*BrickEdge);
+  int z0=int((std::min(u.pos.z,p.z)-s.radius)*BrickEdge),z1=int((std::max(u.pos.z,p.z)+s.radius)*BrickEdge);
+  float roof=0;
+  for(int z=z0;z<=z1;++z)for(int x=x0;x<=x1;++x)
+   roof=std::max(roof,g.world.height({(x+.5f)*Pitch,(z+.5f)*Pitch}));
+  const float level=g.world.terrainSupport(p)+altitude(u.kind);
+  // Cruise is a translation target, not a takeoff order. Preserve a low
+  // hover over open ground, but still clear raised scenery and settle back
+  // from above cruise when the supporting skyline disappears.
+  if(!travel&&u.y<=level&&u.y>roof&&roof<=g.world.ground(p))return true;
+  const float clearance=roof+1.45f,cruise=std::max(level,clearance);
+  bool clear=u.y>=clearance;u.y+=std::clamp(cruise-u.y,-tick*4.f,tick*7.f);return clear;
+ };
+ V2 delta=dest-u.pos;float distance=len(delta);
+ if(!travel||(distance<.33f&&(!squad(u.kind)||footSegment(g,u.pos,dest,true)))){
+  c.pending.reset();
+  if(air)lift(u.pos);else u.y=figureSupportHeight(g.world,u.pos);
+  u.mud=std::max(0.f,u.mud-.003f*tick);u.moving=false;return;
+ }
  bool heavy=!squad(u.kind);V2 heading=norm(delta);float speed=s.speed;
- float mud=0;auto surf=g.world.conditions(u.pos);if(!air){mud=walkingMud(g.world,u.pos,surf);speed*=heavy?(1.f-.55f*mud)*(1.f-.17f*surf.snow):walkingGrip(mud,surf.snow);u.mud=std::clamp(u.mud+tick*(mud>.12f?mud*.17f:-.037f),0.f,1.f);
+ if(!air){auto surf=g.world.conditions(u.pos);float mud=walkingMud(g.world,u.pos,surf);speed*=heavy?(1.f-.55f*mud)*(1.f-.17f*surf.snow):walkingGrip(mud,surf.snow);u.mud=std::clamp(u.mud+tick*(mud>.12f?mud*.17f:-.037f),0.f,1.f);
   if(heavy&&mud>.78f){c.exposure+=tick*(.4f+mud);if(c.exposure>5.f+float(u.id%6)*.48f){u.bog=1.8f+float(u.id%3)*.4f;c.exposure=-6;flash(g,FxKind::Splash,Mat::Clay,center(u),.55f);return;}}else c.exposure=std::max(-6.f,c.exposure-tick);
   if(!s.tracked&&g.world.wireContact(u.pos,u.pos,.40f,false))speed*=squad(u.kind)?.28f:.65f;
   if(!c.path.empty()&&d2(c.navGoal,dest)>6.25f){c.path.clear();c.replan=0;}
@@ -118,7 +204,10 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
   if(c.path.empty()){
    float stride=std::min(distance,speed*tick);
    float probe=s.tracked?stride:std::min(distance,std::max(.62f,stride));
-   if(!possible(heading,probe)&&c.replan<=0)route(g,u,c,dest);
+   if(!possible(heading,probe)&&c.replan<=0){
+    route(g,u,c,dest);
+    if(c.pending||(c.path.empty()&&d2(u.goal,dest)>0))return;
+   }
   }
   if(!c.path.empty()){delta=c.path.back()-u.pos;distance=len(delta);heading=norm(delta);}
   float stride=std::min(speed*tick,distance);
@@ -127,6 +216,8 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
   auto steer=norm(heading+repel*.48f);if(dot(steer,heading)>.5f&&possible(steer,stride))heading=steer;else if(!possible(heading,stride)){if(c.replan<=0)route(g,u,c,dest);return;}
  }
  V2 p=bounded(g,u.pos+heading*std::min(speed*tick,distance)),step=p-u.pos;float moved=len(step);
+ if(air&&!lift(p))return;
+ c.pending.reset();
  if(squad(u.kind)&&u.members){
   // An order marker may lead a file around a beam, not march off without its
   // people when e.g. a parked vehicle plugs a doorway. Always allow closing.
@@ -141,8 +232,7 @@ void Game::Impl::drive(Game& g,Unit& u,Control& c,V2 dest,bool travel){const aut
  if(u.kind==Kind::Heli)u.discDrive=u.discDrive+step*(headFollow/(tick*s.speed));
  if(s.tracked&&(moved>0||u.yaw!=oldYaw))
   u.treadBias=u.treadBias+treadBiasStep(u.kind,g.players[u.owner].faction,step,moved,oldYaw,u.yaw-oldYaw);
- if(air){float cruise=std::max(g.world.terrainSupport(p)+altitude(u.kind),g.world.height(p)+1.45f);u.y+=std::clamp(cruise-u.y,-tick*4.f,tick*7.f);}
- else {
+ if(!air){
   if(heavy&&moved>0)g.surfaceMarks.vehicleStep(g.world,u.kind,g.players[u.owner].faction,c.wheelpaths,u.previous.pos,p,oldYaw,u.yaw,g.time-tick,tick);
   u.y=figureSupportHeight(g.world,p);
  }

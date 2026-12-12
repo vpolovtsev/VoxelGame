@@ -51,6 +51,65 @@ void stoppedLoad(Game& g,std::ostream& out){
     require(lowest>.14f&&worstGap<.001f,"Late opening step collapsed a hip or separated a boot from its cuff");
     out<<"  Interrupted loaded opening: minimum hip above ankle "<<lowest<<", cuff error "<<worstGap<<".\n";
 }
+// Sample actual outsole vertices through heel strike, flat support and
+// toe-off. A box can appear grounded while the rounded leather floats.
+void rollingContact(Game& g,const std::vector<MeshVertex>& vertices,const std::vector<uint32_t>& indices,
+                    const std::vector<MeshRange>& ranges,std::ostream& out){
+    float gap=0,slip=0,drift=0,shortest=1;
+    for(bool loaded:{false,true}){
+        Unit u;u.id=3;u.kind=loaded?Kind::AntiTank:Kind::Rifle;u.members=1;u.pos={5,5};u.y=2;
+        auto& walk=u.squadState.walk;walk.kind=u.kind;walk.count=1;walk.anchor=u.pos;
+        auto& wearer=walk.members[0];wearer.identity=loaded?0:4; // longer free stride vs longer double support
+        const auto* rig=rosterRig(u.kind,Faction::NATO);
+        const RosterMount* shoe[2]{};
+        for(const auto& m:rig->mounts)if(m.joint==J::Foot)shoe[m.side>0]=&m;
+        const float stride=gait::stride(wearer.identity,loaded),stance=gait::stance(loaded);
+        const float seed=gait::memberOffset(gait::actorOffset(u.id),wearer.identity);
+        std::vector<Part> parts;
+        auto boots=[&](float cycle,float speed){
+            const MemberPose start{u.pos,2,0,0,0,0};
+            MemberPose p=start;p.travelPhase=(cycle-seed)*stride;p.pos.z+=p.travelPhase;p.speed=speed;
+            gait::eachHeel(u.id,u.kind,wearer.identity,start,p,[&](int k,float,SolePlant hit,float){p.soles[k]=hit;});
+            wearer.previous=wearer.current=p;parts.clear();squadParts(g,u,Faction::NATO,0,1,parts,true);
+            return std::array<Part,2>{piece(parts,*shoe[0]),piece(parts,*shoe[1])};
+        };
+        for(int side=0;side<2;++side){
+            const float strike=side?3.f:3.5f;
+            for(float speed:{.5f,1.f}){
+                int pivot=-1;float planted=0;
+                for(int n=0;n<40;++n){
+                    const auto p=boots(strike+stance*((n+.5f)/40),speed)[side];
+                    const auto& r=ranges[p.mesh];V3 low{0,1.e4f,0};int contact=-1;
+                    for(unsigned j=r.first;j<r.first+r.count;++j){
+                        const V3 q=vertices[indices[j]].pos;
+                        const V3 point=p.center+rotated(p,{q.x*p.half.x,q.y*p.half.y,q.z*p.half.z});
+                        if(point.y<low.y){low=point;contact=int(indices[j]);}
+                    }
+                    gap=std::max(gap,std::abs(low.y-2));
+                    // The centre must move while the heel lifts. The same
+                    // patch of leather, while it bears weight, must not.
+                    if(contact!=pivot){pivot=contact;planted=low.z;}
+                    else slip=std::max(slip,std::abs(low.z-planted));
+                }
+            }
+            // Interrupt the return while the other boot is flat. The
+            // moving shoe should set down under the wearer, not freeze
+            // at full extension or tow its opposite number along with it.
+            const float interrupted=strike+stance+.32f*(1-stance);
+            const auto moving=boots(interrupted,1),rest=boots(interrupted,0);
+            const float gain=std::abs(moving[side].center.z-moving[1-side].center.z)-
+                             std::abs(rest[side].center.z-rest[1-side].center.z);
+            shortest=std::min(shortest,gain);
+            require(std::abs(rest[side].center.y-rest[side].half.y-2)<.001f,"Interrupted swing did not settle");
+            for(float speed:{.7f,.4f,.1f,0.f})
+                drift=std::max(drift,len(boots(interrupted,speed)[1-side].center-moving[1-side].center));
+        }
+    }
+    out<<"  Rolling tread: maximum leather gap "<<gap<<", slip "<<slip<<", halt drift "<<drift
+       <<", minimum step gathered "<<shortest<<".\n";
+    require(gap<.0005f&&slip<.0005f,"Curved outsole slipped or lost contact during heel or toe roll");
+    require(drift<.0005f&&shortest>.035f,"Stopping mid-return dragged the supporting boot or left the legs split");
+}
 void clippedPlant(Game& g,const std::vector<MeshVertex>& v,const std::vector<uint32_t>& ix,
                   const std::vector<MeshRange>& ranges,std::ostream& out){
     Unit u;u.kind=Kind::Rifle;u.members=1;u.id=7;u.pos={5.2f,5.80f};u.y=2;
@@ -170,7 +229,7 @@ bool gaitStudy(std::ostream& out){
             // The moving load pivots near its straps. Over the next two steps
             // the bottom should travel farther relative to the shirt than the
             // upper lip does. Checking displacement rejects a rigid backpack.
-            const float size=bag->size.y*.5f;
+            const float size=piece(at,*bag).half.y;
             const auto compare=[&](const std::vector<Part>& p,float dy){return relative(piece(p,*shirt),piece(p,*bag),dy);};
             V3 top=compare(at,size),bottom=compare(at,-size);float maxTop=0,maxBottom=0;
             for(int j=1;j<=16;++j){auto frame=sample(first.born+j*.047f,1);
@@ -179,6 +238,7 @@ bool gaitStudy(std::ostream& out){
             require(maxBottom>.015f&&maxTop<.72f*maxBottom,"The carried load didn't settle around its retained shoulder attachment");
         }
     }
+    rollingContact(g,vertices,indices,ranges,out);
     stoppedLoad(g,out);clippedPlant(g,vertices,indices,ranges,out);
     turningLaunch(out);
     out<<"  First steps of rifle and support wearers: max rest fore-aft spread "<<worstSpread

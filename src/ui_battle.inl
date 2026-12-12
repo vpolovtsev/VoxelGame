@@ -75,6 +75,7 @@ void marker(const Game& g,const View& v){
 void drag(const View& v){if(!v.dragging)return;float a=v.dragStart.x/scale,b=v.dragStart.y/scale;Box r{std::min(a,cx),std::min(b,cy),std::abs(cx-a),std::abs(cy-b)};fill(r,teal,.13f);outline(r,shadow,2.7f);outline(r,teal,1.1f);}
 void fieldHover(const Game& g,const View& v,const Roster& s){
  if(region(cx,cy)||v.aiming!=Action::None||v.dragging||v.help||(!s.hoverUnit&&!s.hoverBase))return;
+ if((s.hoverUnit&&s.n==1&&s.first==s.hoverUnit)||(s.hoverBase&&s.base==s.hoverBase))return;
  auto u=s.hoverUnit;auto b=s.hoverBase;int owner=u?u->owner:b->owner;const char* name=u?unitName(u->kind,faction(g,owner)):spec(b->kind).name;
  float w=std::clamp(std::max(118.f,float(S(name).size())*8+28),118.f,255.f),x=std::clamp(cx+15.f,4.f,W-w-4.f),y=std::clamp(cy-46.f,4.f,H-48.f);Box box{x,y,w,42};fill(box,ink,.98f);fill({x,y,2,42},ownerColor(g,owner));text({x+8,y+1,w-16,16},owner==0?"YOUR COMMAND":friendly(g,owner)?"ALLIED COMMAND":"OPPOSING COMMAND",Micro,secondary);text({x+8,y+17,w-16,21},name,Bold);float health=u?u->hp/std::max(1.f,spec(u->kind).hp):b->health;meter({x+1,y+39,w-2,3},health,ownerColor(g,owner));
 }

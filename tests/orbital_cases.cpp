@@ -1,5 +1,6 @@
 #include "../src/game.hpp"
 #include "../src/orbital.hpp"
+#include "../src/freight_pose.hpp"
 #include <ostream>
 #include <stdexcept>
 #include <utility>
@@ -120,6 +121,72 @@ struct Encounter {
     }
 };
 
+// Both defects are off the centerline. The post must veto grading even
+// though the nearby crater is itself repairable under the parked launcher.
+void blockedBerth(Encounter& e,V2 bay,V2 side) {
+    auto& g=e.g;auto& w=g.world;auto& o=g.orbit;auto& bank=g.players[0].credits;
+    // The rear outside corner rests beyond both the main lane and the pad.
+    V2 post=bay+side*1.5f,cut=bay+side*2.65f+e.outward*1.5f;
+    int x=int(post.x/Pitch),z=int(post.z/Pitch),y=int(w.ground(post)/Pitch);
+    int cx=int(cut.x/Pitch),cz=int(cut.z/Pitch),grade=int(w.ground(cut)/Pitch);
+    Mat coat=w.get(cx,grade-1,cz);
+    expect(w.get(x,y,z)==Mat::Air && (coat==Mat::Asphalt || coat==Mat::Concrete),"No surveyed loading berth");
+    w.set(x,y,z,Mat::Steel);
+    for(int k=1;k<=6;++k)w.set(cx,grade-k,cz,Mat::Air);
+    e.phase(LaunchPhase::Loading,180);
+    e.ticks(4);
+    expect(o.laneBlocked && o.elapsed==0 && len(o.cargo-bay)<.01f && cargoExposed(o),
+           "Loading advanced into a blocked siding or stopped the wrong road leg");
+    float before=bank,depth=w.ground(cut);
+    expect(before>=roadRepairCost() && !orderOrbit(g,0,OrbitOrder::RepairLane).ok && bank==before &&
+           w.get(x,y,z)==Mat::Steel && w.ground(cut)==depth,"Partial siding repair charged through a hard obstruction");
+    w.set(x,y,z,Mat::Air);
+    e.tick();
+    before=bank;
+    expect(o.laneBlocked && o.elapsed==0 && orderOrbit(g,0,OrbitOrder::RepairLane).ok &&
+           bank==before-roadRepairCost() && w.ground(cut)==grade*Pitch && w.get(cx,grade-1,cz)==coat,
+           "Removing a hard post did not make the remaining siding crater serviceable");
+    e.tick();
+    expect(!o.laneBlocked && o.elapsed>0 && len(o.cargo-bay)<.01f,"Clearing the berth did not restart loading");
+}
+
+void blockedSlide(Encounter& e,V2 bay,V2 side) {
+    auto& g=e.g;auto& w=g.world;auto& o=g.orbit;auto& ai=g.players[1];
+    e.phase(LaunchPhase::Loading,180);
+    // Only the forward end of the launcher sweeps here, partway into
+    // its slide. A single long clock step must not skip that crossing.
+    V2 post=bay+side*.35f-e.outward*2.4f;
+    int x=int(post.x/Pitch),z=int(post.z/Pitch),y=int(w.ground(post)/Pitch);
+    expect(w.get(x,y,z)==Mat::Air,"Expected a clear approach to the pad");
+    w.set(x,y,z,Mat::Steel);
+    stepOrbit(g,o.duration);
+    V2 stopped=xz(freight::current(g).center);
+    float offset=dot(stopped-bay,side),held=o.elapsed,fee=roadRepairCost();
+    expect(o.phase==LaunchPhase::Loading && o.laneBlocked && offset<1.97f &&
+           offset>dot(post-bay,side)+FreightLauncher.halfWidth && len(o.cargo-bay)<.01f,
+           "Launcher did not stop short of the post during the lateral handoff");
+    stepOrbit(g,SimulationStep);
+    expect(o.laneBlocked && o.elapsed==held && len(xz(freight::current(g).center)-stopped)<.001f,
+           "Blocked loading carriage drifted on a retry");
+    ai.credits=fee-1;
+    expect(ai.income>0 && !planOrbitAI(g,1),"AI saved its income for an unrepairable siding post");
+    ai.credits=fee*2;
+    expect(!planOrbitAI(g,1) && ai.credits==fee*2 && w.get(x,y,z)==Mat::Steel,
+           "AI paid to grade through a hard siding obstruction");
+    w.set(x,y,z,Mat::Air);
+    for(int k=1;k<=6;++k)w.set(x,y-k,z,Mat::Air);
+    ai.credits=fee-1;
+    expect(planOrbitAI(g,1) && ai.credits==fee-1 && w.ground(post)<y*Pitch,
+           "AI failed to reserve for repairable damage in the next lateral stride");
+    ai.credits=fee*2;
+    expect(!planOrbitAI(g,1) && ai.credits==fee && w.ground(post)==y*Pitch && o.elapsed==held &&
+           !orderOrbit(g,1,OrbitOrder::RepairLane).ok && ai.credits==fee,
+           "AI road crew failed to repave the obstructed column exactly once");
+    stepOrbit(g,SimulationStep);
+    expect(!o.laneBlocked && o.elapsed>held && dot(xz(freight::current(g).center)-stopped,side)<0,
+           "Serviced carriage did not move toward the centerline on the next tick");
+}
+
 bool allSeen(const Game& g, int player) {
     uint16_t bit = uint16_t(1u << g.players[player].team);
     const auto& fog = g.visionMask();
@@ -169,7 +236,7 @@ void teamRecon(Game& g, std::ostream& out) {
     expect(orderOrbit(g, 1, OrbitOrder::Dispatch).ok && !orderOrbit(g, 0, OrbitOrder::Dispatch).ok &&
            ally.credits == balance, "Allied dispatch failed, charged twice, or restarted the carrier");
 
-    V2 bay = e.pad+e.outward*4.8f;
+    V2 bay = e.pad+e.outward*freight::BayStandoff;
     V2 right{-e.outward.z,e.outward.x};
     V2 obstruction = (e.works+bay)*.5f + right*.625f; // misses the old center-wheel clearance
     int x = int(obstruction.x/Pitch), z = int(obstruction.z/Pitch), y = int(g.world.ground(obstruction)/Pitch);
@@ -216,7 +283,7 @@ void teamRecon(Game& g, std::ostream& out) {
            "A second click before the next tick billed the same road works twice");
     e.tick();
     expect(!o.laneBlocked && len(o.cargo-held)>0,"The repaved road did not carry the stalled freight forward");
-    e.phase(LaunchPhase::Loading, 180);
+    blockedBerth(e,bay,right);
     expect(len(o.cargo-bay)<.01f && cargoExposed(o) && !o.recon[team], "Did not stop and load at the offset bay");
     // A linked builder sees the bare destination while the carrier is still
     // at the bay. Use the same wire blueprint, site and crew after rollout.
@@ -257,6 +324,7 @@ void teamRecon(Game& g, std::ostream& out) {
     expect(g.issue(0,barrier).ok, "Vacating the launch pad did not release the same lawful construction site");
     stepOrbit(g,o.duration-o.elapsed);
     expect(orderOrbit(g,1,OrbitOrder::Dispatch).ok,"Next completed shipment failed to dispatch");
+    blockedSlide(e,bay,right);
     e.until([&]{return o.laneBlocked;},360,"Loaded launcher crossed a player's occupied road");
     expect(o.phase==LaunchPhase::Rollout && len(o.cargo-e.pad)>1.f && !o.comms[team],
            "The second payload did not stop before the player-built obstruction");

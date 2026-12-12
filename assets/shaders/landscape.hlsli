@@ -1,12 +1,12 @@
 // Continuous natural top skin. Authored and broken solids have separate ray contacts.
 // Packed samples are at the centers of 1/8-unit columns, not their corners.
-struct LandPatch { float4 height; uint4 mat; float2 f; };
+struct LandPatch { float4 height; uint4 mat,traffic; float2 f; };
 #include "landscape_volume.hlsli"
 LandPatch landPatch(float2 xz,bool surveyed) {
     float2 uv=xz*8-.5; int2 a=(int2)floor(uv);
     uint4 v=uint4(landAt(a,surveyed),landAt(a+int2(1,0),surveyed),
                   landAt(a+int2(0,1),surveyed),landAt(a+1,surveyed));
-    LandPatch l;l.height=(v&65535u)/1024.;l.mat=(v>>16)&127u;l.f=frac(uv);return l;
+    LandPatch l;l.height=(v&65535u)/1024.;l.mat=(v>>16)&127u;l.traffic=(v&LandTraffic)>>16;l.f=frac(uv);return l;
 }
 float4 areaWeights(float2 f){return float4((1-f.x)*(1-f.y),f.x*(1-f.y),(1-f.x)*f.y,f.x*f.y);}
 float2 landSlope(LandPatch l){return 8*float2(lerp(l.height.y-l.height.x,l.height.w-l.height.z,l.f.y),
@@ -68,7 +68,7 @@ bool refineLand(float3 d,uint m,bool surveyed,inout float3 p,inout float3 n,out 
 }
 // Fresh stock and an intact finish can share a material ID (e.g. asphalt
 // section versus road seal). Tag only the local shading key, never world data.
-static const uint FreshStock=128u;
+static const uint RoadStock=LandTraffic>>16,FreshStock=256u;
 struct Cover {uint4 mat,fine,chipped;float4 weight,detail,chips;bool exposed;};
 Cover singleCover(uint m){Cover c=(Cover)0;c.mat.x=m;c.weight.x=1;c.exposed=true;return c;}
 float extractWeight(inout Cover c,uint id){
@@ -117,7 +117,10 @@ float4 coatWeights(float2 xz,LandPatch l,float4 wf){
         // A narrow stripe or isolated spot has opposing crossings. Do not
         // invent a broad half-plane there or erase a one-column detail.
         float confidence=smoothstep(.52,.70,g/mass)*smoothstep(0,.15,min(wb,1-wb));
-        float d=-dot(moment,grad)/(mass*max(.0001,g))+.10*(noise2(xz*6.7)-.5);
+        // The first tap (hence the fitted gradient) can change sides along
+        // a diagonal boundary. The signed offset must change with it.
+        float ragged=(max(left,right)<=6?.62:.10)*(right>left?1:-1);
+        float d=-dot(moment,grad)/(mass*max(.0001,g))+ragged*(noise2(xz*6.7)-.5);
         float b=lerp(wb,smoothstep(-.50,.50,d),confidence);
         wf*=side?b/wb:(1-b)/(1-wb);
     }
@@ -152,6 +155,11 @@ Cover landCover(float2 xz,LandPatch l,bool surveyed) {
     // Fit the original boundary before removing the fraction which was lost.
     // The height and material of the fresh stock stay at their true pitch.
     float4 wf=coatWeights(xz,l,fine)*survives;
+    // Two adjacent samples of the same cap can be a wheel rut and a
+    // standing crop. Resolve that distinction per tap, not by nearest pixel.
+    // Tagged taps won't match a coarse field ID below: retain just their
+    // fine weights, not a hard switch for the rest of the footprint.
+    l.mat|=(l.mat==3 || l.mat==5 || l.mat==6)?l.traffic:0u;
     [branch] if(all(ids==ids.x) || any(ids==14) || any(l.mat==14) || any(ids==15) || any(l.mat==15) || any(l.mat==27)){cover.mat=l.mat;cover.weight=wf;}
     else {
         // Compare each fine tap to its own coarse patch, not just one side.

@@ -317,7 +317,72 @@ void groundCoverOwnership(std::ostream& out){
          "Ground fire clipped owned wall fabric without a physical hit and matching building damage");
  out<<"  Marked neutral cover: "<<initial-remaining<<"/"<<initial<<" concrete voxels removed, nearby factory health unchanged. Marked owned wall: health "<<intactBarracks<<" -> "<<g.building(grazed)->health<<".\n";
 }
+void navigationAndClearance(){
+ Field s;auto& g=s.g;g.players[1].credits=0;g.sectors.clear();g.orbit.comms[0]=true;
+ const Id id=s.armor[0];auto move=[&](V2 p){require(g.issue(0,task(Action::Move,id,p)).ok,"Movement order rejected");};
+ auto wall=[&](int x,int lo,int hi,Mat m){
+  for(int z=lo*BrickEdge;z<hi*BrickEdge;++z)for(int y=2*BrickEdge;y<3*BrickEdge;++y)g.world.set(x*BrickEdge,y,z,m);
+ };
+ wall(30,27,34,Mat::Brick);
+ const V2 centre{29.5f,30.5f},click{29.99f,30.5f};
+ require(g.world.passable(centre,true)&&!g.world.passable(click,true),"Expected only the off-centre vehicle footprint to be blocked");
+ for(Kind kind:{Kind::Tank,Kind::Jammer})for(V2 start:{centre,centre-V2{3,0}}){
+  s.pose(id,kind,start);move(click);s.ticks(24,true);const auto& u=*g.unit(id);
+  require(!u.moving&&len(u.pos-click)<1.f&&g.world.passable(u.pos,true)&&len(u.goal-u.pos)<.01f,
+          "Blocked vehicle click did not finish on clear ground beside the wall");
+ }
+ // Reaching either end requires substantial travel away from the destination.
+ // One order must survive many search slices without accepting a wall crossing.
+ wall(79,10,150,Mat::Brick);
+ const V2 start{78.5f,80.5f},end{138.5f,80.5f};
+ s.pose(id,Kind::Jammer,start);move(end);bool crossed=false;
+ for(int i=0;i<640&&g.unit(id)->moving;++i){
+  // Remote edits on every tick must not discard the search frontier.
+  if(i<60)g.world.set(154*BrickEdge,16,6*BrickEdge,i%2?Mat::Air:Mat::Brick);
+  s.ticks(1,true);const auto& u=*g.unit(id);
+  require(len(u.pos-u.previous.pos)<=spec(u.kind).speed*SimulationStep+.001f&&g.world.passable(u.pos,true),
+          "Long detour teleported or entered solid fabric");
+  if(u.previous.pos.x<79&&u.pos.x>=79){
+   require(u.pos.z<10||u.pos.z>150,"Long detour cut through the wall");crossed=true;
+  }
+ }
+ require(crossed&&!g.unit(id)->moving&&len(g.unit(id)->pos-end)<.45f,"Long barrier kept repeating the same partial route");
+ // Open a passage on the direct line, then off to the side in an already
+ // explored cell. The straight-ahead probe cannot see the second opening.
+ const V2 near=start+V2{6,0};
+ for(int gap:{79,82}){
+  s.pose(id,Kind::Jammer,start);move(near);s.ticks(1,true);
+  wall(79,gap,gap+3,Mat::Air);s.ticks(45,true);
+  require(!g.unit(id)->moving&&len(g.unit(id)->pos-near)<.45f,"An edit did not release a pending vehicle route");
+  wall(79,gap,gap+3,Mat::Brick);
+ }
+
+ const V2 apron{39.5f,38.5f},roof{40.5f,38.5f};
+ auto tower=[&](int low,int high,Mat m){
+  for(int x=40*BrickEdge;x<41*BrickEdge;++x)for(int z=38*BrickEdge;z<39*BrickEdge;++z)
+   for(int y=low;y<high;++y)g.world.set(x,y,z,m);
+ };
+ tower(16,82,Mat::Concrete);const float top=g.world.height(roof);
+ const float cruise=s.pose(id,Kind::Recon,apron).y;require(cruise<top,"Hover exercise needs a roof above cruising altitude");
+ move(roof);g.step(SimulationStep*.5f);bool climbed=false;
+ for(int i=0;i<20;++i){
+  s.ticks(1,true);const auto& u=*g.unit(id);const auto mid=g.pose(u);
+  require(u.y-u.previous.y<=7.f*SimulationStep+.001f&&std::abs(mid.y-(u.y+u.previous.y)*.5f)<.001f,
+          "Aircraft snapped over a rooftop instead of climbing through the tick");
+  climbed|=u.y>cruise&&u.pos.x<40;
+  require(u.y>g.world.height(u.pos)&&mid.y>g.world.height(mid.pos),"Aircraft crossed solid scenery during approach");
+ }
+ const auto& hover=*g.unit(id);const auto at=hover.pos;const float high=hover.y;
+ require(climbed&&!hover.moving&&at.x>=40&&len(at-roof)<.45f&&high>top,"Aircraft failed to hover above the stair housing");
+ tower(82,96,Mat::Concrete);s.ticks(8,true);
+ require(!hover.moving&&len(hover.pos-at)<.001f&&hover.y>g.world.height(at)&&hover.y>high,
+         "Stationary aircraft ignored scenery raised under its hover");
+ tower(16,96,Mat::Air);s.ticks(18,true);
+ require(!hover.moving&&len(hover.pos-at)<.001f&&std::abs(hover.y-cruise)<.01f,
+         "Hover did not settle back to cruise altitude over cleared ground");
+}
 void logisticsAndContact(){
+ navigationAndClearance();
  Field s;auto& g=s.g;g.players[1].credits=0;g.sectors.clear();
  // Both neighboring coarse centers are clear. Only a swept edge notices this wall.
  for(int z=25*8;z<32*8;z++)for(int y=16;y<32;y++)g.world.set(30*8,y,z,Mat::Brick);

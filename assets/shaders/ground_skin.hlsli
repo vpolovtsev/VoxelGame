@@ -1,6 +1,9 @@
 // Projected ground photographs. Tile widths are metres, including the second
 // stock in a mixed cover. Nothing here changes the ray contact or a land ID.
-static const float PhotoMeters[18]={2.10,2.,1.50,1.80,3.,1.805,1.44,1.80,2.,2.,2.2,1.50,2.51,1.5,2.,2.16,2.,1.8};
+static const float PhotoMeters[PairedStocks]={
+    2.10,2.,1.50,1.80,3.,1.805,1.44,1.80,2.,2.,2.2,1.50,2.51,1.5,2.,2.16,2.,1.8,
+    15.,25.,20.,15.,30.,80.,90.
+};
 struct GroundStock {uint other;float share;};
 GroundStock groundStock(uint slice,bool exposed){
     GroundStock g;g.other=slice;g.share=0;
@@ -8,7 +11,7 @@ GroundStock groundStock(uint slice,bool exposed){
         // Urban turf exposes dead stems over fine earth, not the screened
         // aggregate bed reserved for an actual road shoulder or drive.
         g.other=bounds.z==0?14u:bounds.z==3?15u:0u;
-        g.share=bounds.z==0?.29:bounds.z==3?.52:.36;
+        g.share=bounds.z==0?.34:bounds.z==3?.43:.20;
     }
     if(!exposed && bounds.z==2 && slice==0){g.other=13;g.share=.48;}       // litter around moss hummocks
     if(slice==13){g.other=1;g.share=.24;}                                   // openings through leaves to humus
@@ -85,7 +88,10 @@ SurfaceResponse groundPhoto(uint slice,GroundStock g,float2 uv,float2 gx,float2 
     }
     SurfaceResponse base=(SurfaceResponse)0;
     [branch] if(distant<1 && (blend<1 || slice==14)){
-        float2 chart=.88*uv+.32*sin(1.9*uv.yx+3*float2(var,macro));
+        // A 90 m patch must not wriggle by metres with each clump of
+        // companion grass. Keep the bend in the lattice's own frequency band.
+        float2 bend=slice>=18?float2(1.7,-.9):3*float2(var,macro);
+        float2 chart=.88*uv+.32*sin(1.9*uv.yx+bend);
         float2 xy=float2(chart.x-.57735*chart.y,1.15470*chart.y);
         int2 cell=(int2)floor(xy);float2 f=frac(xy);bool low=f.x+f.y<1;
         float3 w=low?float3(1-f.x-f.y,f):float3(f.x+f.y-1,1-f.x,1-f.y);
@@ -124,6 +130,76 @@ SurfaceResponse groundPhoto(uint slice,GroundStock g,float2 uv,float2 gx,float2 
     }
     if(slice==14)blend*=.88-.60*smoothstep(.23,.41,dot(base.base,float3(.21,.72,.07)));
     return mixResponse(base,s,blend);
+}
+// Photographs spanning a clearing, not a magnified blade or stone. Keep the
+// low-frequency breakup registered to its own normal, cavity and roughness.
+// The same physical footprint drives both bands through camera turns/zoom.
+SurfaceResponse aerialPhoto(uint slice,float2 xz,float3 n,Footprint f){
+    float k=3.25/PhotoMeters[slice];
+    GroundStock single;single.other=slice;single.share=0;
+    SurfaceResponse a=groundPhoto(slice,single,xz*k,f.dx.xz*k,f.dy.xz*k,float3(1,0,0),float3(0,0,1),0,0);
+    a.bump-=n*dot(a.bump,n);
+    return a;
+}
+// The 80–90 m plates change slowly across an entire street. A continuous
+// warp with the matching Jacobian suffices; no three-way quilt at this scale.
+SurfaceResponse fieldPhoto(uint slice,float2 xz,float3 n,Footprint f){
+    float k=3.25/PhotoMeters[slice];
+    SurfaceResponse a=companionPhoto(slice,xz*k,f.dx.xz*k,f.dy.xz*k,float3(1,0,0),float3(0,0,1),.37,.63);
+    a.bump-=n*dot(a.bump,n);
+    return a;
+}
+float luminanceOf(float3 c){return dot(c,float3(.2126,.7152,.0722));}
+void landscapeStock(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,float macro,float var,uint region){
+    bool grass=m==4,road=m==7 || m==9,desert=region==1 && m==5;
+    bool mineral=m==1 || m==2 || m==27 || (region==1 && !desert) || region==3;
+    uint stock=grass?18:road?22:desert?21:mineral?20:19;
+    SurfaceResponse a=aerialPhoto(stock,p.xz,n,f);
+    float tone=luminanceOf(a.base);
+    float strength=1;
+    [branch] if(grass){
+        // Separate exposed fines from the green portions of both photographs.
+        // The 90 m survey controls the distribution of whole populations;
+        // the 15 m exposure supplies the broken margins of individual tufts.
+        SurfaceResponse field=fieldPhoto(24,p.xz,n,f);
+        float leaf=(a.base.g-a.base.b)/max(.04,a.base.r);
+        float colony=(field.base.g-field.base.b)/max(.025,field.base.r);
+        float growth=smoothstep(.33,.74,leaf+.33*(colony-.83)+.26*(macro-.5));
+        float3 straw=region==2?float3(.90,.69,.36):float3(1.26,.99,.57);
+        float3 green=region==2?float3(.31,.53,.23):region==0?float3(.58,.76,.32):float3(.39,.68,.25);
+        float3 stand=lerp(straw,green,growth)*tone;
+        float ground=clamp(luminanceOf(field.base)/.074,.44,2.25);
+        stand*=.45+.55*ground;
+        // Pigment stays visible through the fine blades rather than dissolving
+        // to the mean of a 2.5 m tile as the observer pulls back.
+        float grain=clamp(luminanceOf(s.base)/(region==2?.164:.132),.32,2.25);
+        s.base=lerp(s.base,stand*(.38+.62*grain),region==2?.61:.78);
+        s.bump+=.44*field.bump;
+    }else if(road){
+        // The wide exposure contains worn aggregate and linear traffic stains.
+        // Only a trace of that weathering belongs on concrete.
+        strength=m==7?.77:.34;
+        float wear=clamp(tone/.13,.23,1.9);
+        s.base*=lerp(1,wear,strength);
+    }else if(desert){
+        s.base=lerp(s.base,a.base*float3(1.23,1.12,.92),.69);
+        s.base*=.95+.10*macro;
+    }else if(f.wheelway && region==4 && (m==3 || m==5 || m==6)){
+        // Churned ruts keep the grain of the fine earth. Pale rolled fines
+        // on the shoulder are a little drier, not a strip of beach sand.
+        float flour=smoothstep(.06,.21,tone+.06*(var-.5));
+        float3 soil=a.base*float3(.84,.94,1.03)*(m==5?1.02:.80);
+        s.base=lerp(s.base,soil,.58+.24*flour);
+    }else{
+        // Preserve the different reflectance of clay, litter, aggregate and
+        // cut stubble. The two scans' means are measured in linear light.
+        float broken=clamp(tone/(mineral?.159:.138),.32,2.15);
+        s.base*=.20+.80*broken;
+        if(m==3 || m==6)s.base=lerp(s.base,a.base*float3(.85,.85,.80),region==4?.28:.16);
+    }
+    s.bump+=a.bump*strength;
+    s.ao*=lerp(1,a.ao,.32*strength);
+    s.rough=lerp(s.rough,a.rough,.29*strength);
 }
 void repairedPavement(inout SurfaceResponse s,float3 p,Footprint f,float macro,float var){
     // Individual saw-cut utility reinstatements, not a tiling crack overlay.

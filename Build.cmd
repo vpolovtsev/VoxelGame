@@ -19,9 +19,20 @@ if not defined VSPATH goto notools
 call "%VSPATH%\Common7\Tools\VsDevCmd.bat" -no_logo -arch=x64 -host_arch=x64 || exit /b 1
 :configured
 cd /d "%ROOT%"
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo || exit /b 1
+if /i "%~1"=="check" goto checks
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFIELD_HEADLESS_CHECKS=OFF || exit /b 1
 cmake --build build --parallel || exit /b 1
 echo Fieldglass ready: "%ROOT%\build\bin\Fieldglass.exe"
+popd
+exit /b 0
+:checks
+rem Only the CTest cases run without a rendered world. Reuse the same C++
+rem objects and data; never substitute preview shaders into a player build.
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFIELD_HEADLESS_CHECKS=ON || exit /b 1
+cmake --build build --parallel --target FieldglassCheck || exit /b 1
+set "filter=%~2"
+if not defined filter set "filter=."
+ctest --test-dir build --parallel 4 --output-on-failure --no-tests=error -R "%filter%" || exit /b 1
 popd
 exit /b 0
 :notools

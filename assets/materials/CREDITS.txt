@@ -1,8 +1,8 @@
 FIELDGLASS | PHOTOGRAPHIC SURFACE LIBRARY
 
-Slices 00–17 are derivatives of tiling PBR surface captures. Each uses the
+Slices 00–24 are derivatives of tiling PBR surface captures. Each uses the
 source's base color, DirectX normal, roughness and ambient-occlusion maps from
-the same capture. Wreck metal (color slice 18 only) is credited separately below.
+the same capture. Wreck metal (color slice 25 only) is credited separately below.
 
 Slice  Surface     Original and creator(s)                          Tile width
 00     Turf        Ground 037 — ambientCG (Lennart Demes)                 2.1 m
@@ -54,9 +54,28 @@ Slice  Surface     Original and creator(s)                          Tile width
                    (photography), Jenelle van Heerden (processing)
                    https://polyhaven.com/a/worn_corrugated_iron
                    Galvanized roofing sheets with old, peeling paint.
+18     Sward       Aerial Grass Rock — Rob Tuytel                        15 m
+                   https://polyhaven.com/a/aerial_grass_rock
+19     Earth       Dirt Aerial 03 — Rob Tuytel                           25 m
+                   https://polyhaven.com/a/dirt_aerial_03
+20     Stone       Aerial Ground Rock — Rob Tuytel                       20 m
+                   https://polyhaven.com/a/aerial_ground_rock
+21     Sand        Coast Sand 02 — Rob Tuytel                            15 m
+                   https://polyhaven.com/a/coast_sand_02
+22     Pavement    Aerial Asphalt 01 — Rob Tuytel                        30 m
+                   https://polyhaven.com/a/aerial_asphalt_01
+23     Snow        Snow Field Aerial — Rob Tuytel                        80 m
+                   https://polyhaven.com/a/snow_field_aerial
+24     Pasture     Rocky Terrain 02 — Amal Kumar                         90 m
+                   https://polyhaven.com/a/rocky_terrain_02
+
+Reference sheet: references/field-realism/terrain-plates.jpg. The seven
+landscape stocks are full-tile reductions of the diffuse maps, before game
+lighting. In play they provide broader changes in colour, cover and relief
+behind the close-up surfaces, not pictures projected from the camera.
 
 LICENSE EVIDENCE
-The eighteen PBR sources listed above are licensed CC0 1.0 Universal.
+The twenty-five PBR sources listed above are licensed CC0 1.0 Universal.
 Poly Haven's asset license covers textures and permits modification and
 redistribution, including inclusion in a commercial product:
   https://polyhaven.com/license
@@ -69,7 +88,7 @@ Full legal text accompanies this library in CC0-1.0.txt (SPDX text copy from
 https://github.com/spdx/license-list-data/blob/main/text/CC0-1.0.txt).
 No preview artwork, logos, example renders or author portraits are included.
 
-TRANSFORMS AND SAMPLING (PBR slices 00–17)
+TRANSFORMS AND SAMPLING (PBR slices 00–24)
 - Lossless 1024 x 1024 PNG source maps from masters available at 8K or 16K.
   The entire source tile is used without crops, mirroring or rescaling. The
   published Diffuse/Color map supplies albedo. We do not multiply it by AO,
@@ -91,13 +110,13 @@ TRANSFORMS AND SAMPLING (PBR slices 00–17)
   box, down to 1x1; small sub-block mips repeat to fill one BC7 block. Color
   uses the encoder's slow BC7 profile, data uses the four-channel alpha_slow
   profile. Original height, metallic and other optional maps are not baked in.
-- The two PBR files contain 18 slices x 11 mips each; each DDS is 25,166,452
+- The two PBR files contain 25 slices x 11 mips each; each DDS is 34,953,348
   bytes. Wreck metal extends only the immutable color array; the original
-  cloud layer extends only the detail array. Both use slot 18 independently.
+  cloud layer extends only the detail array. Both use slot 25 independently.
   No runtime decoding, mip generation, download or fallback texture.
 
 PHOTO-DERIVED WRECK METAL — CC BY 3.0 (not CC0)
-wreck-metal.dds, base-color slice 18 (opaque sRGB, approx. 1.72 m per tile).
+wreck-metal.dds, base-color slice 25 (opaque sRGB, approx. 1.72 m per tile).
 Adapted from “A burnt-out car at Kinglake after the 'Black Saturday' bushfires”
 by Nick Pitsas, CSIRO. Credit: Nick Pitsas / CSIRO, ScienceImage 10659.
 Record: http://www.scienceimage.csiro.au/image/10659
@@ -131,7 +150,7 @@ REPRODUCTION
 sources.json records the exact source IDs, author roles, licenses, tile sizes
 where published, source filenames/URLs or ZIP members, byte counts and SHA-256
 hashes. Poly Haven entries also give the publisher MD5 and listing URL. The
-manifest locks both finished arrays and the 3,184-byte self-test reference.
+manifest locks both finished arrays and the 4,416-byte self-test reference.
 That reference stores the checksum of each compressed mip and independent
 source-domain property means at 64 texels per mip; the D3D self-test compares
 actual decoded samples, not just filenames or the DDS header.

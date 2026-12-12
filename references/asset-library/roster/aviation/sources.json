@@ -12,18 +12,18 @@
     "creator_profile": "https://sketchfab.com/iedalton",
     "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license."
   },
-  "aviation-gripen": {
-    "title": "JAS 39 Gripen",
-    "author": "Emanuelb",
-    "source": "https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab",
-    "license": "CC BY 4.0",
-    "license_url": "https://creativecommons.org/licenses/by/4.0/",
-    "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Detached the two complete modeled foreplanes. Added local slate, steel and canopy material swatches to the source’s untextured neutral finish. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
-    "original": "references/asset-library/roster/aviation/originals/gripen.glb",
-    "original_sha256": "24984ca45f6d02b525f3a82955820a2bee783b2375a7a76ee5db0202c61c3e23",
-    "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-151/d0bd590a518643fd9780ac067737b7ab.glb",
-    "creator_profile": "https://sketchfab.com/Emanuelb",
-    "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license."
+  "aviation-chengdu": {
+    "title": "Chengdu J-10 — 65357",
+    "author": "mgg8",
+    "source": "https://sketchfab.com/3d-models/chengdu-j-10-65357-6060d4d53f2c4e80abdf4059b912db3a",
+    "license": "Creative Commons Zero v1.0 Universal (CC0-1.0)",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original": "references/asset-library/roster/aviation/originals/chengdu.glb",
+    "original_sha256": "e447107c6e5877e336b2810ae88f9b5fa8329586b32486abba21ac8fb1159cc2",
+    "retrieval": "https://airmuseums.co.uk/models/aircraft/chengdu-j-10.glb",
+    "creator_profile": "https://sketchfab.com/mgg8",
+    "attribution": "Aviation Gazetteer: https://airmuseums.co.uk/hangar/chengdu-j-10 (public GLB download). The artist describes the original as a procedural Blender model created with AI assistance.",
+    "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Kept the artist’s exterior, raised glazing frames and painted surfaces. Separated both foreplanes for the paired game animation. Omitted static display extras, interior and lettering. Rejoined paint seams, simplified the mesh and adapted the projected maps, glazing and trim for a fictional game livery. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1."
   },
   "aviation-flanker": {
     "title": "Sukhoi Su-27 Flanker",

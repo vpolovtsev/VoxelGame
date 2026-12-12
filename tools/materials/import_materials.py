@@ -21,7 +21,7 @@ import ispc_texcomp as bc
 import numpy as np
 from PIL import Image
 
-SIZE, LAYERS, MIPS = 1024, 18, 11
+SIZE, LAYERS, MIPS = 1024, 25, 11
 FORMATS = (99, 98)  # DXGI_FORMAT_BC7_UNORM_SRGB, DXGI_FORMAT_BC7_UNORM
 NAMES = ('albedo.dds', 'detail.dds', 'probes.bin')
 

@@ -72,10 +72,10 @@ void chart(const Game& g,const View& v,Box box){
    auto p=locate(pose.pos);ownership(p.x,p.y,g,u.owner,1.7f);
   }
   std::array<Pixel,4> loop{};for(int i=0;i<4;++i){auto ray=v.camera.ray(i==0||i==3?0.f:float(v.width),i<2?0.f:float(v.height),v.width,v.height);float t=(v.camera.center.y-ray.origin.y)/ray.dir.y;loop[i]=locate(xz(ray.origin+ray.dir*t));}
-  for(int i=0;i<4;++i){auto a=loop[i],b=loop[(i+1)%4];line(a.x,a.y,b.x,b.y,shadow,2.3f,.8f);line(a.x,a.y,b.x,b.y,paper,1,.95f);}rt->PopAxisAlignedClip();area(chart,UiCmd::MapJump,0,"Click the chart to recenter the camera");
+  for(int i=0;i<4;++i){auto a=loop[i],b=loop[(i+1)%4];line(a.x,a.y,b.x,b.y,shadow,2.3f,.8f);line(a.x,a.y,b.x,b.y,paper,1,.95f);}rt->PopAxisAlignedClip();area(chart,UiCmd::MapJump,0,"Click or drag on the chart to move the camera");
  }
  outline(inset(chart,.5f),rule);
  const int minute=int(solarHour(g.presentationTime(),g.config.startHour)*60.f)%1440;
  text({chart.x,chart.y+chart.h+3,77,17},print("LOCAL  %02d:%02d",minute/60,minute%60),Micro,paper);
- text({chart.x+79,chart.y+chart.h+3,chart.w-79,17},"RECENTER",Micro,secondary,2);
+ text({chart.x+79,chart.y+chart.h+3,chart.w-79,17},"DRAG TO PAN",Micro,secondary,2);
 }

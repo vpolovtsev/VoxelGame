@@ -10,7 +10,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
-from import_materials import (OUT, WORK, SIZE, MIPS, Image, bc, np, dds_header,
+from import_materials import (OUT, WORK, SIZE, MIPS, LAYERS, Image, bc, np, dds_header,
                               encode, encode_srgb, half, linear, unorm)
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
@@ -147,7 +147,7 @@ def cook(proof_path):
             rgb = impression(plate(name), stock, aspect)
             def fmt(c):
                 return '/'.join(f'{v:.5f}' for v in c)
-            print(f'{18+stock} {name}, source linear-light probes: ' + ', '.join(
+            print(f'{LAYERS+stock} {name}, source linear-light probes: ' + ', '.join(
                 f'{uv}: {fmt(rgb[int(uv[1]*SIZE), int(uv[0]*SIZE)])}' for uv in probes))
             thumbs = []
             for mip in range(MIPS):

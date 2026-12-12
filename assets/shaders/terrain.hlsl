@@ -105,7 +105,6 @@ Traced terrainPS(float4 sv:SV_Position){
         float2 g=smoothSlope(p.xz,l,surveyed);n=normalize(float3(-g.x,1,-g.y));
         outside=false;ground=true;m=relief.mat;mode=0;printed=0;
     }
-    bool wheelway=false;
     float3 stemAxis=float3(0,1,0);float2 right=float2(1,0);bool ridgeAlongF=false;
     float canopy=0;
     float fog=0,farHaze=0;Cover cover=singleCover(m);Apron a=(Apron)0;
@@ -125,7 +124,7 @@ Traced terrainPS(float4 sv:SV_Position){
             cover=landCover(p.xz,l,surveyed);
             // Sun rays trace the real edited world. Lift from the *physical*
             // support just enough to clear quantization without dark terraces.
-            uint cap=landAt((int2)floor(p.xz*8),surveyed);float packedH=landHeight(cap);wheelway=(cap&LandTraffic)!=0;
+            float packedH=landHeight(landAt((int2)floor(p.xz*8),surveyed));
             shadowP=p;shadowP.y=max(p.y+.0625,floor(packedH*8+.5)*.125+.002);shadowN=n;
         }else if(mode==2){
             // The edited volume supplied this section; its distant top sheet
@@ -152,8 +151,8 @@ Traced terrainPS(float4 sv:SV_Position){
     }
     float macro=.68*noise2(p.xz*.105+p.y*.024)+.32*noise2(p.xz*.247+float2(5,13));
     float var=noise2(p.xz*.331+float2(.23,-.36)*p.y+float2(3,9));
-    if(outside){cover=apronCover(a,macro,var);m=cover.mat[cover.weight.x+cover.weight.y>cover.weight.z+cover.weight.w?0:2];}
-    Footprint f=pixelFootprint(n);f.right=right;f.ridgeAlongF=ridgeAlongF;f.land=ground;f.wheelway=wheelway;
+    if(outside){cover=apronCover(a,macro,var);m=cover.mat[cover.weight.x+cover.weight.y>cover.weight.z+cover.weight.w?0:2]&127u;}
+    Footprint f=pixelFootprint(n);f.right=right;f.ridgeAlongF=ridgeAlongF;f.land=ground;
     ShellShape stamp=(ShellShape)0;bool marked=printed!=0 && !outside;
     [branch] if(marked)stamp=shellShapes[printed-1];
     // Burned sheetwork is its own photographed stock, not a layer of ink on

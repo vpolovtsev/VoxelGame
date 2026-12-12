@@ -7,7 +7,7 @@
     ],
     "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
     "credit": "twinboom",
-    "depiction": "Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe.",
+    "depiction": "Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.",
     "parts": [
       {
         "node": "Scout shell",
@@ -37,7 +37,7 @@
     ],
     "asset": "references/asset-library/roster/drones/scout-vtail.glb",
     "credit": "wildfire",
-    "depiction": "Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller.",
+    "depiction": "Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.",
     "parts": [
       {
         "node": "V-tail survey glider",
@@ -55,7 +55,7 @@
     ],
     "asset": "references/asset-library/roster/drones/loiter-delta.glb",
     "credit": "zephyr",
-    "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+    "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
     "parts": [
       {
         "node": "Delta shell",
@@ -67,7 +67,7 @@
         "pivot": [
           0.48686423,
           0.12880786,
-          -0.19270879
+          -0.19270878
         ],
         "axis": [
           0.94593827,
@@ -82,7 +82,7 @@
         "pivot": [
           -0.48686423,
           0.12880786,
-          -0.19270879
+          -0.19270878
         ],
         "axis": [
           0.94593663,
@@ -97,7 +97,7 @@
         "pivot": [
           -3e-08,
           0.12983597,
-          -0.04224767
+          -0.04224766
         ],
         "axis": [
           0.0,
@@ -115,7 +115,7 @@
     ],
     "asset": "references/asset-library/roster/drones/fpv-violet.glb",
     "credit": "racing-duo",
-    "depiction": "Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+    "depiction": "Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model.",
     "parts": [
       {
         "node": "Racer frame",
@@ -125,9 +125,9 @@
         "node": "Rear rotor L",
         "joint": "rotor",
         "pivot": [
-          -0.18909272,
-          0.08748221,
-          -0.26103456
+          -0.18902725,
+          0.08746058,
+          -0.26094418
         ],
         "axis": [
           0.0,
@@ -140,9 +140,9 @@
         "node": "Forward rotor L",
         "joint": "rotor",
         "pivot": [
-          -0.18909272,
-          0.08748221,
-          0.26103456
+          -0.18902725,
+          0.08746058,
+          0.26094418
         ],
         "axis": [
           0.0,
@@ -155,9 +155,9 @@
         "node": "Rear rotor R",
         "joint": "rotor",
         "pivot": [
-          0.18909272,
-          0.08748221,
-          -0.26103456
+          0.18902725,
+          0.08746058,
+          -0.26094418
         ],
         "axis": [
           0.0,
@@ -170,9 +170,9 @@
         "node": "Forward rotor R",
         "joint": "rotor",
         "pivot": [
-          0.18909272,
-          0.08748221,
-          0.26103456
+          0.18902725,
+          0.08746058,
+          0.26094418
         ],
         "axis": [
           0.0,
@@ -191,7 +191,7 @@
     ],
     "asset": "references/asset-library/roster/drones/fpv-ember.glb",
     "credit": "racing-duo",
-    "depiction": "Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+    "depiction": "Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model.",
     "parts": [
       {
         "node": "Racer frame",

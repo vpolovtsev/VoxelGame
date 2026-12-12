@@ -6,7 +6,8 @@
 #include "aftermath_state.hpp"
 #include <deque>
 namespace vf {
-inline constexpr float SimulationStep=.1f;
+inline constexpr double SimulationPeriod=.1;
+inline constexpr float SimulationStep=float(SimulationPeriod);
 // Horizontal scene scale only. Terrain voxels, actor footprints and local effects retain their pitch.
 constexpr float OperationalMetersPerUnit = 160.f;
 constexpr float EffectMetersPerUnit = 25.f;

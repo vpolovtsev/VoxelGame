@@ -12,6 +12,7 @@ namespace vf {
 namespace {
 constexpr wchar_t WindowClass[] = L"FieldglassOperationsWindow";
 constexpr wchar_t WindowTitle[] = L"FIELDGLASS  |  Skirmish Command";
+constexpr float BriefingYaw = 1.2f, TacticalSpan = 39.f, Overhead = 1.565f;
 
 void paintPreparation(HWND window, HDC dc, const wchar_t* operation,
                       const wchar_t* region, const wchar_t* lobby) {
@@ -48,6 +49,13 @@ V2 plane(Ray r, float y) {
 }
 bool includes(const std::vector<Id>& ids, Id id) {
     return std::find(ids.begin(), ids.end(), id) != ids.end();
+}
+bool screened(const Game& g, V3 back, V3 point) {
+    // Orthographic ray through this part of the displayed body. Use the same
+    // live/survey split as a mouse pick, including through a damaged roof.
+    const float depth = (CameraRayRoof - point.y) / back.y;
+    const auto h = pickField(g, {point + back * depth, back * -1.f});
+    return h.hit && h.distance + .02f < depth;
 }
 } // namespace
 float overviewSpan(const View& v, int edge) {
@@ -142,6 +150,7 @@ bool App::open(HINSTANCE instance, int w, int h, int show, std::string& error, b
     return true;
 }
 void App::center(V2 p) {
+    key[VK_SPACE] = false;
     float h = v.screen == Screen::Battle && !game.visibleTo(0, p) ? game.world.surveyedGround(p)
                                                                   : game.world.ground(p);
     v.camera.center = {p.x, h + .6f, p.z};
@@ -162,18 +171,17 @@ void App::refitZoomLimit() {
 void App::resetCamera(bool preview) {
     float size = float(game.world.size);
     V2 mid{size * .5f, size * .5f}, startPos = game.map.starts.empty() ? mid : game.map.starts[0];
-    v.camera.yaw = .68f;
+    v.camera.yaw = preview ? BriefingYaw : .68f;
     v.camera.elevation = .87f;
     zoomLimit = overviewSpan(v, game.world.size);
-    if (preview) {
-        v.camera.span = std::min(53.f, size * .64f);
-        center(mid * .79f + startPos * .21f - xz(v.camera.right()) * (v.camera.span * .11f));
-    } else {
-        v.camera.span = std::min(39.f, size * .5f);
-        center(startPos + norm(mid - startPos) * 4.f);
-    }
+    const V2 yard = startPos + norm(mid - startPos) * 4.f;
+    // Preview the player's actual starting street and roster, not an
+    // arbitrary empty strip halfway to the center of a large theater.
+    v.camera.span = preview ? 15.f : TacticalSpan;
+    center(preview ? yard - xz(v.camera.right()) * (v.camera.span * .16f) : yard);
 }
 void App::pan(float right, float up) {
+    key[VK_SPACE] = false;
     V2 d = xz(v.camera.right()) * right + norm(xz(v.camera.up())) * up;
     v.camera.center.x += d.x;
     v.camera.center.z += d.z;
@@ -301,8 +309,14 @@ void App::start() {
 }
 void App::cancel() {
     v.aiming = Action::None;
+    releaseDrag();
+}
+void App::releaseDrag() {
+    // WM_SIZE can run inside the window manager's own capture loop.
+    if (!leftDown && !middleDown && !chartDrag)
+        return;
     v.dragging = false;
-    leftDown = false;
+    leftDown = chartDrag = false;
     middleDown = orbitDrag = false;
     if (hwnd && GetCapture() == hwnd)
         ReleaseCapture();
@@ -313,6 +327,8 @@ void App::syncSelection() {
         v.selected.end());
     if (v.building && !game.building(v.building))
         v.building = 0;
+    if (v.selected.empty())
+        key[VK_SPACE] = false;
     bool unitAim =
         v.aiming == Action::AttackMove || v.aiming == Action::FireGround || v.aiming == Action::DeployMines;
     if ((unitAim && v.selected.empty()) || (v.aiming == Action::Rally && !v.building))
@@ -375,7 +391,9 @@ Hit pickField(const Game& game, Ray ray) {
 }
 void App::pickPoint() {
     v.pointValid = false;
-    if (v.screen != Screen::Battle || v.help || v.width < 1 || v.height < 1)
+    if (v.screen != Screen::Battle || v.help || v.cursor.x < 0 || v.cursor.y < 0 ||
+        v.cursor.x >= v.width || v.cursor.y >= v.height ||
+        (hudReady && ui.hit(v.cursor.x, v.cursor.y).cmd != UiCmd::None))
         return;
     Ray ray = v.camera.ray(v.cursor.x, v.cursor.y, v.width, v.height);
     auto hit = pickField(game, ray);
@@ -647,15 +665,73 @@ void App::command(Intent i) {
     default:
         break;
     }
-    if (oldScreen != v.screen || oldHelp != v.help)
+    if (oldScreen != v.screen || oldHelp != v.help) {
+        std::fill(std::begin(key), std::end(key), false);
         hudReady = false;
+    }
+}
+void App::focusSelection(float dt) {
+    V3 focus{};
+    unsigned count = 0;
+    const auto& camera = v.camera;
+    const V3 right = camera.right(), up = camera.up();
+    const V3 absRight{std::abs(right.x), 0, std::abs(right.z)};
+    const V3 absUp{std::abs(up.x), std::abs(up.y), std::abs(up.z)};
+    float left = CameraDepthRange, rightEdge = -left, bottom = left, top = -left;
+
+    // A tap frames without changing the angle. While following a single
+    // formation at inspection scale, ease up over foreground scenery. Never
+    // steer against an explicit orbit or tilt, and never move the actors.
+    const bool inspect = dt > 0 && v.selected.size() == 1 && camera.span < 12.f &&
+                         camera.elevation < Overhead && !orbitDrag && !key['E'] && !key['Q'] &&
+                         !key[VK_PRIOR] && !key[VK_NEXT];
+    const V3 back = inspect ? camera.back() : V3{};
+    int blocked = 0, bodies = 0;
+    for (Id id : v.selected) {
+        const Unit* u = game.unit(id);
+        if (!u)
+            continue;
+        V3 sum{};
+        const int seen = display::bodies(game, *u, game.pose(*u), [&](const display::Body& b) {
+            sum = sum + b.center;
+            const float x = dot(b.center, right), y = dot(b.center, up);
+            const float w = dot(b.half, absRight), h = dot(b.half, absUp);
+            left = std::min(left, x - w);
+            rightEdge = std::max(rightEdge, x + w);
+            bottom = std::min(bottom, y - h);
+            top = std::max(top, y + h);
+            if (inspect && screened(game, back, b.foot + V3{0, Pitch * .5f, 0}))
+                ++blocked;
+        });
+        if (seen) {
+            focus = focus + sum * (1.f / seen);
+            ++count;
+            bodies += seen;
+        }
+    }
+    if (!count) {
+        key[VK_SPACE] = false;
+        return;
+    }
+    v.camera.center = focus * (1.f / count);
+    clampCamera();
+    const float x = dot(camera.center, right), y = dot(camera.center, up);
+    // Preserve the chosen magnification unless a split group would spill
+    // outside the central 80% of the frame.
+    const float fit = 2.5f * std::max(std::max(x-left, rightEdge-x) * v.height / v.width,
+                                      std::max(y-bottom, top-y));
+    v.camera.span = std::clamp(fit, camera.span, zoomLimit);
+    if (blocked * 2 > bodies) {
+        v.camera.elevation = std::min(Overhead, camera.elevation + 1.2f * dt);
+        refitZoomLimit();
+    }
 }
 void App::keydown(unsigned k, bool repeat) {
-    if (k > 255)
+    // Auto-repeat can outlive a focus change, a menu transition or a
+    // canceled follow. Only a fresh physical press can start a gesture.
+    if (k > 255 || repeat)
         return;
-    key[k] = true;
-    if (repeat)
-        return;
+    key[k] = v.screen == Screen::Battle && !v.help;
     if(k==VK_F11){toggleFullscreen();return;}
     if(k==VK_F4){cycleSampling();return;}
     if(k==VK_F6){command({UiCmd::SyncDisplay});return;}
@@ -670,7 +746,7 @@ void App::keydown(unsigned k, bool repeat) {
     if (k == VK_ESCAPE) {
         if (v.help)
             command({UiCmd::Help});
-        else if (v.aiming != Action::None || leftDown)
+        else if (v.aiming != Action::None || leftDown || middleDown || chartDrag)
             cancel();
         else if (v.screen==Screen::Battle && v.orbitalDesk)
             command({UiCmd::Spaceport});
@@ -709,6 +785,7 @@ void App::keydown(unsigned k, bool repeat) {
             notify("Group " + std::to_string(g + 1) + " assigned");
         } else {
             cancel();
+            key[VK_SPACE] = false;
             v.selected = groups[g];
             v.building = groupBuildings[g];
             syncSelection();
@@ -726,36 +803,9 @@ void App::keydown(unsigned k, bool repeat) {
     else if (k=='T'||k=='B') command({UiCmd::Build,int(k=='T'?Build::Trench:Build::Bunker)});
     else if (k == VK_SPACE || k == 'H') {
         if (k == VK_SPACE && !v.selected.empty()) {
-            V3 focus{};
-            unsigned count = 0;
-            const V3 right=v.camera.right(),up=v.camera.up();
-            const V3 absRight{std::abs(right.x),0,std::abs(right.z)},absUp{std::abs(up.x),std::abs(up.y),std::abs(up.z)};
-            float left=CameraDepthRange,rightEdge=-left,bottom=left,top=-left;
-            for (Id id : v.selected) {
-                const Unit* u = game.unit(id);
-                if (!u || u->hp <= 0)
-                    continue;
-                V3 sum{};
-                const int seen=display::bodies(game,*u,game.pose(*u),[&](const display::Body& b){
-                    sum=sum+b.center;
-                    float x=dot(b.center,right),y=dot(b.center,up),w=dot(b.half,absRight),h=dot(b.half,absUp);
-                    left=std::min(left,x-w);rightEdge=std::max(rightEdge,x+w);
-                    bottom=std::min(bottom,y-h);top=std::max(top,y+h);
-                });
-                if(seen) {
-                    focus=focus+sum*(1.f/seen);
-                    ++count;
-                }
-            }
-            if (count) {
-                v.camera.center = focus * (1.f / count);
-                clampCamera();
-                const float x=dot(v.camera.center,right),y=dot(v.camera.center,up);
-                // Do not zoom in on focus. Zoom out only when a split selection
-                // would otherwise leave members outside the central 80% of the view.
-                const float fit=2.5f*std::max(std::max(x-left,rightEdge-x)*v.height/v.width,std::max(y-bottom,top-y));
-                v.camera.span=std::min(std::max(v.camera.span,fit),zoomLimit);
-            }
+            if (v.camera.span == zoomLimit)
+                v.camera.span = TacticalSpan;
+            focusSelection(0);
         } else if (k == VK_SPACE && game.building(v.building))
             center(game.building(v.building)->pos);
         else
@@ -765,6 +815,7 @@ void App::keydown(unsigned k, bool repeat) {
                     v.orbitalDesk = false;
                     v.selected.clear();
                     v.building = b.id;
+                    v.camera.span = TacticalSpan;
                     center(b.pos);
                     break;
                 }
@@ -780,7 +831,12 @@ LRESULT CALLBACK App::procedure(HWND w, UINT m, WPARAM a, LPARAM b) {
     return self ? self->event(m, a, b) : DefWindowProcW(w, m, a, b);
 }
 LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
-    auto mouse = [&] { v.cursor = {float(GET_X_LPARAM(b)), float(GET_Y_LPARAM(b))}; };
+    auto mouse = [&] {
+        POINT p{GET_X_LPARAM(b), GET_Y_LPARAM(b)};
+        v.cursor = {float(p.x), float(p.y)};
+        if (leftDown && !PtInRect(&dragBounds, p))
+            v.dragging = true;
+    };
     switch (m) {
     case WM_NCDESTROY: {
         auto old = hwnd;
@@ -803,6 +859,8 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         return 0;
     }
     case WM_SIZE:
+        hudReady = false;
+        releaseDrag();
         if (a != SIZE_MINIMIZED) {
             pendingW = LOWORD(b);
             pendingH = HIWORD(b);
@@ -829,6 +887,11 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         if (soundReady && fieldLoad == FieldLoad::None)
             audio.ambience(game, v.camera, 0);
         return 0;
+    case WM_INPUTLANGCHANGE:
+    case WM_CANCELMODE:
+        std::fill(std::begin(key), std::end(key), false);
+        releaseDrag();
+        return DefWindowProcW(hwnd, m, a, b);
     case WM_ERASEBKGND:
         return 1;
     case WM_PAINT: {
@@ -853,20 +916,26 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         keydown(unsigned(a), (b & (1ll << 30)) != 0);
         return 0;
     case WM_KEYUP:
+    case WM_SYSKEYUP: // e.g. a key released while Alt is held
         if (a < 256)
             key[a] = false;
-        return 0;
+        return m == WM_SYSKEYUP ? DefWindowProcW(hwnd, m, a, b) : 0;
     case WM_CAPTURECHANGED:
-        if (reinterpret_cast<HWND>(b) != hwnd) {
-            leftDown = middleDown = orbitDrag = v.dragging = false;
-        }
+        if (reinterpret_cast<HWND>(b) != hwnd)
+            releaseDrag();
         return 0;
     case WM_MOUSEMOVE: {
         mouse();
+        if (chartDrag) {
+            auto i = ui.hit(v.cursor.x, v.cursor.y);
+            if (i.cmd == UiCmd::MapJump)
+                command(i);
+            return 0;
+        }
         if (middleDown) {
             if (orbitDrag) {
                 v.camera.yaw=std::remainder(v.camera.yaw+(v.cursor.x-lastPan.x)*.0075f,2*Pi);
-                v.camera.elevation=std::clamp(v.camera.elevation+(lastPan.y-v.cursor.y)*.005f,.48f,1.565f);
+                v.camera.elevation=std::clamp(v.camera.elevation+(lastPan.y-v.cursor.y)*.005f,.48f,Overhead);
                 refitZoomLimit();
             } else {
                 float scale = v.camera.span / v.height;
@@ -874,8 +943,6 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             }
             lastPan = v.cursor;
         }
-        if (leftDown && (std::abs(v.cursor.x - v.dragStart.x) + std::abs(v.cursor.y - v.dragStart.y) > 6))
-            v.dragging = true;
         return 0;
     }
     case WM_MOUSEWHEEL: {
@@ -883,6 +950,7 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             return 0;
         POINT c{GET_X_LPARAM(b), GET_Y_LPARAM(b)};
         ScreenToClient(hwnd, &c);
+        v.cursor = {float(c.x), float(c.y)};
         const float span = std::clamp(v.camera.span * std::pow(.84f, GET_WHEEL_DELTA_WPARAM(a) / float(WHEEL_DELTA)),
                                       2.7f, zoomLimit);
         if (span == zoomLimit) {
@@ -890,6 +958,10 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             // starting at a remote HQ or aiming the wheel near a client edge.
             v.camera.span = span;
             center({game.world.size * .5f, game.world.size * .5f});
+            return 0;
+        }
+        if (key[VK_SPACE]) {
+            v.camera.span = span;
             return 0;
         }
         V2 before = plane(v.camera.ray(float(c.x), float(c.y), v.width, v.height), v.camera.center.y);
@@ -901,8 +973,9 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         return 0;
     }
     case WM_MBUTTONDOWN:
+    case WM_MBUTTONDBLCLK:
         mouse();
-        if (v.screen == Screen::Battle && !v.help) {
+        if (v.screen == Screen::Battle && !v.help && !chartDrag && !leftDown) {
             middleDown = true;
             orbitDrag = (a & MK_CONTROL) != 0 || key[VK_CONTROL];
             lastPan = v.cursor;
@@ -910,23 +983,26 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
         }
         return 0;
     case WM_MBUTTONUP:
-        middleDown = orbitDrag = false;
-        if (!leftDown && GetCapture() == hwnd)
-            ReleaseCapture();
+        if (middleDown)
+            releaseDrag();
         return 0;
     case WM_LBUTTONDOWN: {
         mouse();
-        if (!hudReady)
+        if (!hudReady || middleDown)
             return 0;
         Intent intent = ui.hit(v.cursor.x, v.cursor.y);
         if (intent.cmd != UiCmd::None) {
+            if (intent.cmd == UiCmd::MapJump) {
+                chartDrag = true;
+                SetCapture(hwnd);
+            }
             command(intent);
             return 0;
         }
         if (v.screen != Screen::Battle || v.help)
             return 0;
-        pickPoint();
         if (v.aiming != Action::None) {
+            pickPoint();
             if (v.pointValid)
                 send(v.aiming);
             else
@@ -934,15 +1010,20 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
                                                  : "Select a point inside the map");
             return 0;
         }
+        key[VK_SPACE] = false;
         leftDown = true;
         v.dragging = false;
         v.dragStart = v.cursor;
+        const UINT dpi = GetDpiForWindow(hwnd);
+        const int dx = GetSystemMetricsForDpi(SM_CXDRAG, dpi), dy = GetSystemMetricsForDpi(SM_CYDRAG, dpi);
+        const int x = int(v.cursor.x), y = int(v.cursor.y);
+        dragBounds = {x - dx, y - dy, x + dx + 1, y + dy + 1};
         SetCapture(hwnd);
         return 0;
     }
     case WM_LBUTTONDBLCLK: {
         mouse();
-        if (!hudReady)
+        if (!hudReady || middleDown)
             return 0;
         if (ui.hit(v.cursor.x, v.cursor.y).cmd != UiCmd::None || v.aiming != Action::None)
             return event(WM_LBUTTONDOWN, a, b);
@@ -950,22 +1031,36 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             return 0;
         auto h = pickObject(game,v,v.cursor,PickScope::Player);
         if (const Unit* u = game.unit(h.unit)) {
-            v.selected.clear();
+            key[VK_SPACE] = false;
+            const bool add = (a & MK_SHIFT) || key[VK_SHIFT];
+            if (!add)
+                v.selected.clear();
             v.building = 0;
+            const V3 back = v.camera.back();
             for (auto& q : game.units) {
                 if(q.owner!=0 || q.kind!=u->kind)continue;
-                bool onscreen=false;
-                display::bodies(game,q,game.pose(q),[&](const display::Body& b) {
+                bool onscreen = q.id == h.unit; // the original hit may be on an exposed edge
+                if (!onscreen) display::bodies(game,q,game.pose(q),[&](const display::Body& b) {
+                    if (onscreen) return;
                     const auto p=v.camera.project(b.center,v.width,v.height);
-                    onscreen|=p.x>=0 && p.y>=0 && p.x<v.width && p.y<v.height;
+                    onscreen = p.x >= 0 && p.y >= 0 && p.x < v.width && p.y < v.height &&
+                               ui.hit(p.x,p.y).cmd == UiCmd::None && !screened(game,back,b.center);
                 });
-                if(onscreen)v.selected.push_back(q.id);
+                if (onscreen && (!add || !includes(v.selected, q.id)))
+                    v.selected.push_back(q.id);
             }
         }
         return 0;
     }
     case WM_LBUTTONUP: {
         mouse();
+        if (chartDrag) {
+            auto i = ui.hit(v.cursor.x, v.cursor.y);
+            if (i.cmd == UiCmd::MapJump)
+                command(i);
+            releaseDrag();
+            return 0;
+        }
         if (!leftDown)
             return 0;
         bool add = (a & MK_SHIFT) || key[VK_SHIFT];
@@ -973,8 +1068,10 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             if (!add)
                 v.selected.clear();
             v.building = 0;
-            float x0 = std::min(v.cursor.x, v.dragStart.x), x1 = std::max(v.cursor.x, v.dragStart.x),
-                  y0 = std::min(v.cursor.y, v.dragStart.y), y1 = std::max(v.cursor.y, v.dragStart.y);
+            const float x0 = std::max(0.f, std::min(v.cursor.x, v.dragStart.x));
+            const float x1 = std::min(float(v.width), std::max(v.cursor.x, v.dragStart.x));
+            const float y0 = std::max(0.f, std::min(v.cursor.y, v.dragStart.y));
+            const float y1 = std::min(float(v.height), std::max(v.cursor.y, v.dragStart.y));
             for (auto& u : game.units) {
                 if (u.owner != 0)
                     continue;
@@ -987,19 +1084,17 @@ LRESULT App::event(UINT m, WPARAM a, LPARAM b) {
             }
             if (!v.selected.empty())
                 play(Cue::Select, xz(v.camera.center));
-        } else {
+        } else if (ui.hit(v.cursor.x, v.cursor.y).cmd == UiCmd::None) {
             pickPoint();
             select(v.cursor, add);
         }
-        leftDown = false;
-        v.dragging = false;
-        if (!middleDown && GetCapture() == hwnd)
-            ReleaseCapture();
+        releaseDrag();
         return 0;
     }
-    case WM_RBUTTONDOWN: {
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONDBLCLK: {
         mouse();
-        if (v.screen != Screen::Battle || v.help)
+        if (v.screen != Screen::Battle || v.help || chartDrag || leftDown || middleDown)
             return 0;
         if (v.aiming != Action::None) {
             cancel();
@@ -1065,10 +1160,10 @@ void App::advance(float dt) {
     if (v.screen == Screen::Setup) {
         game.world.stepPaperPreview(dt,game.air);
         previewTime += dt;
-        v.camera.yaw = .68f + .1f * std::sin(previewTime * .075f);
+        v.camera.yaw = BriefingYaw + .1f * std::sin(previewTime * .075f);
     }
-    if (v.screen == Screen::Battle) {
-        if (!v.help) {
+    if (v.screen == Screen::Battle && !v.help) {
+        if (dt > 0) {
             float speed = v.camera.span * dt * .75f;
             int horizontal = (key[VK_RIGHT] || key['D']) - (key[VK_LEFT] || (key['A'] && v.selected.empty())),
                 vertical = (key[VK_UP] || key['W']) - (key[VK_DOWN] || key['S']);
@@ -1077,7 +1172,7 @@ void App::advance(float dt) {
             const int turn = key['E'] - key['Q'], tilt = key[VK_PRIOR] - key[VK_NEXT];
             if (turn || tilt) {
                 v.camera.yaw = std::remainder(v.camera.yaw + turn * dt * 1.22f, 2 * Pi);
-                v.camera.elevation = std::clamp(v.camera.elevation + tilt * dt * .9f, .48f, 1.565f);
+                v.camera.elevation = std::clamp(v.camera.elevation + tilt * dt * .9f, .48f, Overhead);
                 refitZoomLimit();
             }
         }
@@ -1098,13 +1193,15 @@ void App::advance(float dt) {
             cancel();
         }
         syncSelection();
+        if (v.screen == Screen::Battle && key[VK_SPACE] && dt > 0)
+            focusSelection(dt);
         pickPoint();
     }
     if (soundReady) {
         for (auto& s : game.sounds)
             if (v.screen != Screen::Setup)
                 audio.play(s, v.camera);
-        audio.ambience(game, v.camera, v.screen == Screen::Battle && focused ? dt : 0);
+        audio.ambience(game, v.camera, v.screen == Screen::Battle && !v.help && focused ? dt : 0);
     }
     game.sounds.clear();
 }
@@ -1149,7 +1246,7 @@ int App::run() {
             continue;
         }
         auto now = Clock::now();
-        frame(std::chrono::duration<float>(now-prev).count(),v.verticalSync||v.screen!=Screen::Battle||!focused);
+        frame(std::chrono::duration<float>(now-prev).count(),v.verticalSync||v.screen!=Screen::Battle||v.help||!focused);
         prev = now;
     }
     return 0;

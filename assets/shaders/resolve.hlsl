@@ -13,6 +13,9 @@ cbuffer Resolve:register(b1){float4 resolveSize;} // client dimensions and recip
 float3 at(float2 p,float2 inset){return fieldColor.SampleLevel(sampleField,clamp(p,inset,1-inset),0).rgb;}
 float luma(float3 rgb){return dot(rgb,float3(.22,.69,.09));}
 float depthSpan(){return fieldDepthSpan(centerSpan.w,viewBack.y);}
+// Depth decreases down the raster on a level field. Account for this
+// projection before deciding that two rows straddle a silhouette.
+float rowDrop(float lines){return centerSpan.w*viewUp.y/(lines*viewBack.y*depthSpan());}
 float cameraZ(int2 p,int2 end){return sceneDepth.Load(int3(clamp(p,0,end),0))*depthSpan();}
 float gentler(float left,float right){return abs(left)<abs(right)?left:right;}
 float contactLight(int2 pix,int2 extent){
@@ -23,16 +26,21 @@ float contactLight(int2 pix,int2 extent){
     float2 sy=float2(z-cameraZ(pix-ey,end),cameraZ(pix+ey,end)-z);
     float dx=pix.x==0?sx.y:pix.x==end.x?sx.x:gentler(sx.x,sx.y);
     float dy=pix.y==0?sy.y:pix.y==end.y?sy.x:gentler(sy.x,sy.y);
-    float pxPerUnit=extent.y/centerSpan.w,occ=0;
+    // Resolve a foot or wheel contact up close, not just the much wider
+    // wall-foot scale. Grow to several pixels at tactical zoom, then cap
+    // in world space so distant objects cannot acquire screen-space halos.
+    float pitch=centerSpan.w/extent.y,occ=0;
+    float2 radii=clamp(float2(2.5,5)*pitch,float2(.075,.35),float2(.3,.7));
     static const float2 offsets[8]={float2(.26,.06),float2(-.18,.24),float2(-.27,-.11),float2(.11,-.29),float2(.73,-.15),float2(.29,.61),float2(-.68,.20),float2(-.23,-.64)};
     [unroll] for(int i=0;i<8;++i){
-        float2 q=offsets[i];int2 k=(int2)round(q*pxPerUnit);float radius=i<4?.3:.7;
+        float radius=i<4?radii.x:radii.y;
+        int2 k=(int2)round(offsets[i]*(radius/((i<4?.3:.7)*pitch)));
         if(any(pix+k<0)||any(pix+k>end))continue;
         float delta=z+dot(float2(dx,dy),float2(k))-cameraZ(pix+k,end);
-        float rise=smoothstep(.040,.09+.22*radius,delta);
-        occ+=rise*(1-smoothstep(.60*radius+.27,1.35*radius+.54,delta));
+        float rise=smoothstep(.008+.04*radius,.024+.24*radius,delta);
+        occ+=(i<4?.080:.050)*rise*(1-smoothstep(.10+.70*radius,.24+1.45*radius,delta));
     }
-    return 1-occ*.065;
+    return 1-occ;
 }
 // One contact estimate per terrain texel but from the completed native depth,
 // so units can both cast and receive. The second channel guides the final gather.
@@ -100,10 +108,14 @@ Rebuilt prepareTerrainPS(float4 pixel:SV_Position) {
         float band=max(.075,2*centerSpan.w/extent.y)/depthSpan();
         // Current-frame fallback is edge-directed. Interpolate along, not across,
         // a depth break. Four unrelated depths cannot describe a continuous plane.
-        float h=abs(a.w-b.w),v=abs(c.w-d.w);
+        float4 horizontal=(a+b)*.5,vertical=(c+d)*.5;
+        float drop=rowDrop(extent.y),dv=c.w-d.w;
+        // Only remove the expected grade if the two pairs also agree at
+        // their common midpoint. A lone depth step is not a sloping sheet.
+        float tilt=abs(horizontal.w-vertical.w)<=band && abs(dv-2*drop)<abs(dv)?drop:0;
+        float h=abs(a.w-b.w),v=abs(dv-2*tilt);
         float wh=rcp(.12+min(32,h/band)+3*abs(luma(a.rgb)-luma(b.rgb)));
         float wv=rcp(.12+min(32,v/band)+3*abs(luma(c.rgb)-luma(d.rgb)));
-        float4 horizontal=(a+b)*.5,vertical=(c+d)*.5;
         if(h<=band && v<=band){
             // A one-texel rail crossing sky has two individually consistent
             // pairs. Only blend pairs that represent the same depth layer.
@@ -145,15 +157,18 @@ Rebuilt prepareTerrainPS(float4 pixel:SV_Position) {
             float3 lo=value.rgb,hi=value.rgb;
             if(abs(a.w-value.w)<=band){lo=min(lo,a.rgb);hi=max(hi,a.rgb);}
             if(abs(b.w-value.w)<=band){lo=min(lo,b.rgb);hi=max(hi,b.rgb);}
-            if(abs(c.w-value.w)<=band){lo=min(lo,c.rgb);hi=max(hi,c.rgb);}
-            if(abs(d.w-value.w)<=band){lo=min(lo,d.rgb);hi=max(hi,d.rgb);}
-            previous.rgb=clamp(previous.rgb,lo-.018,hi+.018);
+            if(abs(c.w-tilt-value.w)<=band){lo=min(lo,c.rgb);hi=max(hi,c.rgb);}
+            if(abs(d.w+tilt-value.w)<=band){lo=min(lo,d.rgb);hi=max(hi,d.rgb);}
+            // A fixed linear tolerance is huge at night and clips resolved
+            // daylight texture. Keep the bound local to this layer's signal.
+            float3 slack=.002+.09*value.rgb;
+            previous.rgb=clamp(previous.rgb,lo-slack,hi+slack);
             value=lerp(value,previous,saturate(total));
         }
     }
     Rebuilt outp;outp.color=float4(value.rgb,1);outp.depth=saturate(value.w);return outp;
 }
-float furthest(float4 z,float nearZ){float4 q=abs(z-nearZ);return max(max(q.x,q.y),max(q.z,q.w));}
+float furthest(float4 z,float4 plane){float4 q=abs(z-plane);return max(max(q.x,q.y),max(q.z,q.w));}
 Rebuilt terrainResolvePS(float4 pixel:SV_Position) {
     uint w,h;fieldColor.GetDimensions(w,h);float2 extent=float2(w,h),uv=pixel.xy*resolveSize.zw;
     float2 q=uv*extent,quad=(floor(q-.5)+1)/extent;float4 z=sceneDepth.GatherRed(sampleField,quad);
@@ -161,12 +176,16 @@ Rebuilt terrainResolvePS(float4 pixel:SV_Position) {
     // Interpolate a continuous depth sheet, not the space between a roof and
     // its distant background. Never re-use last frame's depth after a camera move.
     float band=max(.08,2.4*centerSpan.w/h)/depthSpan();
-    float4 weight=weights(frac(q-.5))*(1-smoothstep(band,2*band,abs(z-nearest)));
+    float2 sub=frac(q-.5);float drop=rowDrop(h);
+    // Require support on BOTH sides before accepting the projected grade.
+    float tilt=all(abs(z.wz-z.xy-drop)<min(.5*band,.5*drop))?drop:0;
+    float4 plane=nearest+tilt*(step(.5,sub.y)-float4(1,1,0,0));
+    float4 weight=weights(sub)*(1-smoothstep(band,2*band,abs(z-plane)));
     weight/=dot(weight,1);Rebuilt r;r.depth=dot(z,weight);
     // Catmull-Rom has a 4x4 footprint. Check the outer taps too: their
     // negative lobes can otherwise import foreground color onto a flat road.
-    float span=max(max(furthest(sceneDepth.GatherRed(sampleField,quad,int2(-1,-1)),nearest),furthest(sceneDepth.GatherRed(sampleField,quad,int2(1,-1)),nearest)),
-                   max(furthest(sceneDepth.GatherRed(sampleField,quad,int2(-1,1)),nearest),furthest(sceneDepth.GatherRed(sampleField,quad,int2(1,1)),nearest)));
+    float span=max(max(furthest(sceneDepth.GatherRed(sampleField,quad,int2(-1,-1)),plane+tilt),furthest(sceneDepth.GatherRed(sampleField,quad,int2(1,-1)),plane+tilt)),
+                   max(furthest(sceneDepth.GatherRed(sampleField,quad,int2(-1,1)),plane-tilt),furthest(sceneDepth.GatherRed(sampleField,quad,int2(1,1)),plane-tilt)));
     [branch] if(span<=band)r.color=float4(reconstruct(uv,extent),1);
     else r.color=float4(dot(weight,fieldColor.GatherRed(sampleField,quad)),dot(weight,fieldColor.GatherGreen(sampleField,quad)),dot(weight,fieldColor.GatherBlue(sampleField,quad)),1);
     return r;
@@ -201,8 +220,17 @@ float4 resolvePS(float4 pixel:SV_Position):SV_Target {
     // Native and supersampled presets use the original one-stage world resolve.
     float3 result;
     [branch] if(float(h)>resolveSize.y+.5){
-        float2 d=resolveSize.zw*.25;
-        result=(at(uv+float2(-d.x,-d.y),inset)+at(uv+float2(d.x,-d.y),inset)+at(uv+float2(-d.x,d.y),inset)+at(uv+d,inset))*.25;
+        // Integrate the exact pixel box. At 2x a single bilinear sample is
+        // the four equal subpixels; a fractional scale can touch three source
+        // texels per axis. Split their overlap between two linear taps.
+        [branch] if(all(float2(w,h)==2*resolveSize.xy))result=at(uv,inset);
+        else{
+            float2 q=uv*float2(w,h),f=frac(q),mid=(floor(q)+.5)*src;
+            float2 halfWidth=.5*resolveSize.zw*float2(w,h);
+            float2 a=mid-max(0,halfWidth-f)*(src/halfWidth);
+            float2 b=mid+max(0,halfWidth+f-1)*(src/halfWidth);
+            result=(at(a,inset)+at(float2(b.x,a.y),inset)+at(float2(a.x,b.y),inset)+at(b,inset))*.25;
+        }
     }else{
         float3 c=at(uv,inset),wl=at(uv-float2(src.x,0),inset),e=at(uv+float2(src.x,0),inset),n=at(uv-float2(0,src.y),inset),s=at(uv+float2(0,src.y),inset);
         float4 lum=float4(luma(wl),luma(e),luma(n),luma(s));float center=luma(c);
@@ -210,7 +238,10 @@ float4 resolvePS(float4 pixel:SV_Position):SV_Target {
         float2 g=float2(lum.y-lum.x,lum.w-lum.z);float gmax=max(abs(g.x),abs(g.y));result=c;
         [branch] if(hi-lo>=max(.028,.15*hi) && gmax>=.019){
             float diag=min(abs(g.x),abs(g.y))/gmax;float2 axis=float2(-g.y,g.x)*(.64/gmax)*src;
-            result=lerp(c,.5*(at(uv-axis,inset)+at(uv+axis,inset)),.67*diag);
+            // A local peak in fine texture can have a diagonal gradient
+            // without the two sides of a step edge. Keep that sample sharp.
+            float edge=saturate(2*gmax/(hi-lo)-.70);
+            result=lerp(c,.5*(at(uv-axis,inset)+at(uv+axis,inset)),.67*diag*edge);
         }
     }
     result=saturate(result*contactLight(int2(uv*float2(w,h)),int2(w,h)));

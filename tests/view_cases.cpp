@@ -169,7 +169,10 @@ bool voxelImage(const std::filesystem::path& output, std::ostream& out) {
     std::vector<char> unmarked,cutUnmarked;
     for(int marked=0;marked!=2;++marked) {
         g.world.reset(16);g.world.fillTerrain(std::vector<Tile>(256,{2,Mat::Asphalt}));
-        if(marked)g.world.roadMarks.push_back({{8,8},{0,1},{.065f,1.5f},0,.25f});
+        // Keep the same buffers bound on both passes. On some drivers
+        // specializing the null-buffer path changes unrelated lighting by
+        // one code value. The control stripe at x=2 is outside [4,12].
+        g.world.roadMarks.push_back({{marked?8.f:2.f,8},{0,1},{.065f,1.5f},0,.25f});
         g.world.freezeSurvey();
         auto intact=snapshot(marked?"street-painted.bmp":"street-seal.bmp");
         for(int z=48;z<=79;++z)for(int x=60;x<=67;++x)g.world.set(x,15,z,Mat::Air);

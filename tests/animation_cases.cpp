@@ -54,6 +54,20 @@ struct Encounter {
     }
 };
 
+void frameCadence(){
+    auto afterEight=[](int frames,float dt){
+        Encounter e;
+        e.order(e.foot,Action::Move,{20.5f,56});
+        for(int i=0;i<frames;++i)e.g.step(dt);
+        // Interpolation alone can hide a late update: the previous interval
+        // is then sampled at its end rather than the next at its beginning.
+        return e.actor(e.foot).squadState.walk.members[0].current;
+    };
+    auto a=afterEight(64,.125f),b=afterEight(80,.1f);
+    expect(a.travelPhase>1 && len(a.pos-b.pos)<.001f && std::abs(a.travelPhase-b.travelPhase)<.001f,
+           "Frame partitioning changed a walking member's completed stride");
+}
+
 void tankCase(Encounter& e,std::ostream& out){
     const V2 pad=e.actor(e.hull).pos;
     e.order(e.hull,Action::FireGround,pad+V2{7,0});
@@ -253,6 +267,7 @@ bool animation(std::ostream& out){
         // Exercise the same asset-bound release socket as a rendered battle.
         // Headless-only runs otherwise never publish a fitted rig.
         {std::vector<MeshVertex> v;std::vector<uint32_t> i;std::vector<MeshRange> r;unitMeshAtlas(v,i,r);}
+        frameCadence();
         catchupEffects(out);Encounter e;tankCase(e,out);magazineAndShelter(e,out);throwCase(e,out);return true;
     }
     catch(const std::exception& ex){out<<"  Animation encounter: "<<ex.what()<<'\n';return false;}

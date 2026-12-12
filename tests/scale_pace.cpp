@@ -88,6 +88,26 @@ void easternFront(std::ostream& out) {
           "far post out of contact. Stopped hull opened the distant brick panel.\n";
 }
 
+void groupGestures(Driver& d,Pixel tank,Id id) {
+    const auto& g=d.app.match();const auto& v=d.app.view();
+    auto squad=std::find_if(g.units.begin(),g.units.end(),[](const Unit& u){return !u.owner&&u.members>1;});
+    require(squad!=g.units.end(),"Starter formation missing from the yard");
+    auto member=g.memberPose(*squad,0);
+    const auto foot=d.screen(member.pos,member.y+.32f);
+    const Pixel lo{std::min(tank.x,foot.x)-12,std::min(tank.y,foot.y)-12};
+    const Pixel hi{std::max(tank.x,foot.x)+12,std::max(tank.y,foot.y)+12};
+    require(d.exposed(lo),"Starting selection drag lies under the HUD");
+    // The final mouse position may arrive on button-up without an
+    // intermediate WM_MOUSEMOVE (a fast drag on a busy message queue).
+    d.mouse(WM_LBUTTONDOWN,lo,MK_LBUTTON);d.mouse(WM_LBUTTONUP,hi);d.draw();
+    auto has=[&](Id unit){return std::find(v.selected.begin(),v.selected.end(),unit)!=v.selected.end();};
+    require(has(id)&&has(squad->id),"A fast box-select became a click at the release point");
+    d.mouse(WM_LBUTTONDOWN,tank,MK_LBUTTON|MK_SHIFT);d.mouse(WM_LBUTTONUP,tank,MK_SHIFT);
+    require(!has(id)&&has(squad->id),"Shift-click did not toggle just the chosen unit");
+    d.mouse(WM_LBUTTONDBLCLK,tank,MK_LBUTTON|MK_SHIFT);d.mouse(WM_LBUTTONUP,tank,MK_SHIFT);d.draw();
+    require(has(id)&&has(squad->id),"Shift-double-click replaced rather than extended a mixed group");
+}
+
 // Select and inspect a live unit with the shipping HUD, orbit controls and wheel.
 void portrait(Driver& d,const Unit& u,const wchar_t* filename) {
     const auto& g=d.app.match();const auto& v=d.app.view();
@@ -104,7 +124,10 @@ void portrait(Driver& d,const Unit& u,const wchar_t* filename) {
     bool selected=false;
     for(int view=0;view<8;++view) {
         Pixel p=v.camera.project(body,v.width,v.height);p={std::round(p.x),std::round(p.y)};
-        if(d.exposed(p)&&pickObject(g,v,p,PickScope::Player).unit==u.id) {d.click(p);selected=true;break;}
+        if(d.exposed(p)&&pickObject(g,v,p,PickScope::Player).unit==u.id) {
+            if(u.kind==Kind::Tank)groupGestures(d,p,u.id);
+            d.click(p);selected=true;break;
+        }
         if(view<7)orbit(Pi/4,0);
     }
     require(selected&&v.selected.size()==1&&v.selected.front()==u.id,"Actor could not be selected in the tactical view");
@@ -226,6 +249,23 @@ void theaterOverview(Driver& d,std::ostream& out) {
     require(v.width<v.height,"Overview did not acquire the portrait client");fitted();
     orbit(Pi/4,1.565f);fitted();
     require(std::abs(v.camera.yaw-Pi/4)<.005f&&v.camera.elevation>1.56f,"Could not reach diagonal overhead view");
+    d.press('H');
+    require(v.camera.span<48 && g.building(v.building) && g.building(v.building)->kind==Build::HQ,
+            "Headquarters stayed a tiny dot at overview scale");
+    // Scrub the chart while planning. Releasing in the field must neither
+    // confirm the plan nor leak the drag into a new selection.
+    d.press('B');
+    Pixel start{};require(d.find(UiCmd::MapJump,-1,start),"Chart disappeared after the portrait resize");
+    const Pixel to{start.x+63,start.y+49};
+    const auto mark=d.app.interface().hit(to.x,to.y);
+    require(mark.cmd==UiCmd::MapJump,"The compact chart has no interior to drag across");
+    const Id hq=v.building;
+    d.mouse(WM_LBUTTONDOWN,start,MK_LBUTTON);d.mouse(WM_MOUSEMOVE,to,MK_LBUTTON);
+    require(len(xz(v.camera.center)-mark.point*edge)<.02f,"Camera did not follow a chart drag before mouse-up");
+    d.mouse(WM_LBUTTONUP,{v.width*.5f,v.height*.5f});d.mouse(WM_MOUSEMOVE,start);d.draw();
+    require(v.building==hq && v.aiming==Action::Build && !v.dragging &&
+            len(xz(v.camera.center)-mark.point*edge)<.02f,"Chart release escaped into the field or kept dragging");
+    d.press(VK_ESCAPE);
     d.press('H');outward();fitted(); // revisiting the rim and zooming out restores the overview
     d.mapCenter({.5f,.5f});fitted();
     d.capture(L"03-full-theater.bmp");
@@ -242,6 +282,12 @@ void playerClock(const fs::path& dir,std::ostream& out) {
     const auto& g=d.app.match();const auto& v=d.app.view();
     require(v.draft.biome==Biome::Desert&&g.config.biome==v.draft.biome&&g.time==0&&g.world.generation!=initialTerrain,
             "Desert briefing still showed the previous region");
+    const V2 yard=g.map.starts.front();
+    require(d.exposed(d.screen(yard,g.world.height(yard))),"Deployment preview hid the player's starting yard");
+    const bool initialSync=v.verticalSync;
+    d.button(UiCmd::SyncDisplay);
+    require(v.verticalSync!=initialSync&&g.time==0,"Display control failed before deployment");
+    d.button(UiCmd::SyncDisplay);
     d.button(UiCmd::Start);
     require(g.config.biome==Biome::Desert&&g.time==0,"Immediate deployment used the previous survey");
     auto rival=std::find_if(g.units.begin(),g.units.end(),[](const Unit& u){return u.owner==1&&u.kind==Kind::Tank;});
@@ -266,6 +312,12 @@ void playerClock(const fs::path& dir,std::ostream& out) {
     require(v.screen==Screen::Pause&&g.time==frozen&&g.presentationTime()==frame,"Rate change stepped a paused match");
     d.button(UiCmd::Resume);require(std::abs(measure(4)-turn)<.002f,"Fast forward changed the camera rate");
     d.speed(.5f);measure(.5f);
+    const float held=g.time,poseTime=g.presentationTime(),yaw=v.camera.yaw;
+    d.press(VK_F1);SendMessageW(d.app.window(),WM_KEYDOWN,'E',0);wallSecond();
+    require(v.help&&g.time==held&&g.presentationTime()==poseTime,"A match advanced behind the modal manual");
+    d.press(VK_ESCAPE);wallSecond();SendMessageW(d.app.window(),WM_KEYUP,'E',0);
+    require(!v.help&&v.screen==Screen::Battle&&g.time>held&&v.camera.yaw==yaw,
+            "Closing the manual left the clock paused or replayed a swallowed camera gesture");
     d.press('P');d.speed(4);d.button(UiCmd::Climate,int(Climate::Snow));
     require(g.air.weather==Weather::Snow&&g.time>0,"Abandoned field had no distinct weather or clock");
     const auto abandoned=g.world.generation;

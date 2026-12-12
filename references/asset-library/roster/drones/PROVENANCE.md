@@ -1,15 +1,15 @@
 # Drone exterior library
 
-Five small, self-contained rigid GLBs cover twelve playable slots. These are licensed visual counterparts, not documentary renderings of a faction's equipment. There are no payloads, tactical data, real-world attachment recipes, or generated assets. Original downloads and evidence belong to the source library, not the player build.
+Five self-contained rigid GLBs cover twelve playable slots. These are licensed visual counterparts, not documentary renderings of a faction's equipment. Original downloads, editable artwork and inspection images belong to the source library, not the player build.
 
 | Faction | Recon | Loiter | FPV |
 |---|---|---|---|
-| NATO | `scout-twinboom`: IAI-inspired UAV art; class proxy | `loiter-delta`: Zephyr sport flying wing, **not** Switchblade 600 | `fpv-violet`: civilian racing quad, violet livery |
-| China | `scout-vtail`: civilian wildfire-survey aircraft; class proxy | Same Zephyr, **not** CH-901 | `fpv-ember`: second authored racing quad, ember livery |
-| Russia | Same wildfire-survey exterior as China | Same Zephyr, **not** Lancet-3 | Same violet racer as NATO |
-| Iran | Same twin-boom exterior as NATO | Same Zephyr, **not** Meraj-521 | Same ember racer as China |
+| NATO | `scout-twinboom`: slate twin-boom art | `loiter-delta`: Zephyr flying wing with khaki panels | `fpv-violet`: slate quad with tapered rear cover |
+| China | `scout-vtail`: sage wildfire survey glider | Same flying wing | `fpv-ember`: sand quad with clipped front cover |
+| Russia | Same survey glider as China | Same flying wing | Same slate quad as NATO |
+| Iran | Same twin-boom exterior as NATO | Same flying wing | Same sand quad as China |
 
-The racer liveries are the two separate aircraft as composed by the same artist, not four product or nationality claims. The Zephyr is shared deliberately. Its swept planform, rear propeller and contrasting top paint distinguish it from either straight-wing scout even when the actor is very small. Paint is the donor's, not an allegiance marker.
+These are class stand-ins. `violet` and `ember` identify the original files in the artist's racing pair, not the current colors. The glider uses the retained wildfire survey model as the civilian reference: straight high wing, narrow boom and V tail. On the other fixed wings the twin booms and the swept outline remain the strongest cues. The new wear, covers and paint are fictional Fieldglass artwork, not allegiance marks or reproductions of service aircraft.
 
 ## Rights and editable sources
 
@@ -17,7 +17,7 @@ The racer liveries are the two separate aircraft as composed by the same artist,
 
 - **[UAV Low Poly](https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8)** — Shivansh Singh, credited in the original as DoobiDooba; **CC BY 4.0**. The publisher describes an IAI-inspired design, not an exact variant. The embedded paint, normal and material maps are part of the same downloadable work. No external bitmaps or animation clips are linked.
 - **[Automated Wildfire Detecting Drone Model](https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64)** — amadaraju; **CC BY 4.0**. The author identifies it as their model of the *external plane structure*. One constant original vertex color, no image resources or animation. The artist shows no exposed propeller: the game rig must not conjure one.
-- **[Unlit racing Drones](https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029)** — Pedro B. Goulart (Pebegou); **CC BY 4.0**. Published as “a free pair of FPV racing drones for your games.” Its small aligned paint, weave and light maps are embedded; no borrowed game assets or animation source identified. The opaque adaptation uses the original body/arm paint, omits the separate translucent lens cover, and does not use emission. The camera housing remains visible.
+- **[Unlit racing Drones](https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029)** — Pedro B. Goulart (Pebegou); **CC BY 4.0**. Published as “a free pair of FPV racing drones for your games.” The two body paints and common carbon weave form the basis of the new opaque materials. The camera housing stays visible without the separate translucent lens cover. No emission or source animation.
 - **[Zephyr Delta Wing, version 3](https://app.gazebosim.org/OpenRobotics/fuel/models/Zephyr%20Delta%20Wing)** — Cole Biesemeyer and Nate Koenig (in `originals/zephyr/model.config`), published by Open Robotics; **CC0 1.0 Universal**. The actual Fuel object reports its individual license in `originals/zephyr/listing.json`. Both `wing.dae` and its `wing.png` are the versioned art files **from that same Fuel model**, not from a simulator-code repository with a different license. Only the exterior artwork and its rest transforms are used.
 
 The three Sketchfab originals come through [Allen Institute for AI's Objaverse 1.0](https://objaverse.allenai.org/objaverse-1.0/), dataset revision `d77892b9b88fbd7967754d6f022fe8fe2bec15a9`. The dataset's [database license](https://huggingface.co/datasets/allenai/objaverse/blob/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/README.md) is distinct from the individual art licenses. Each `listing.json` is the model-specific response from `https://api.sketchfab.com/v3/models/<uid>`; the retained original GLB's `asset.extras` independently names the title, identity, source URL and CC BY 4.0. No viewer extraction, purchase or login is part of the workflow. License texts: [CC BY 4.0](CC-BY-4.0.txt) and [CC0](CC0-1.0.txt). CC BY permits commercial adaptation and redistribution with attribution, retained notices, links and an indication of changes; retain this information in player credits. No endorsement, trademark permission, or service affiliation is implied.
@@ -28,16 +28,16 @@ From the repository root:
 
 ```console
 python -B tools/roster/drones_prepare.py
-python -B tools/roster/cook.py --doctor drones
+python -B tools/roster/cook.py
 python -B tools/roster/drones_inspect.py
 ```
 
-The fit uses the vendored meshoptimizer through Node, and Python with NumPy and Pillow. Geometry is **+Y up, +Z forward**, with flat identity mesh nodes in common world-rest coordinates. `rigs.json` gives exact node names, part ownership, and rest-space pivots/axes. The close silhouette is sized using a single uniform scale per airframe, not separate bounding boxes stretched onto individual parts. No source transforms or unit metadata are needed at runtime.
+The fit uses the vendored meshoptimizer through Node, and Python with NumPy and Pillow. [`drones_prepare.py`](../../../../tools/roster/drones_prepare.py) reads the pinned originals. [`drones_finish.py`](../../../../tools/roster/drones_finish.py) holds the editable cover sections, UV layouts, color, relief, finish and deterministic weathering. Geometry is **+Y up, +Z forward**, with flat identity mesh nodes in common world-rest coordinates. `rigs.json` records part ownership and rest-space pivots/axes. A single uniform scale fits each airframe. No source transforms or unit metadata are needed at runtime.
 
-- **Twin-boom scout:** fuselage, wings, booms and tail stay fixed together; the original rear propeller and hub are a disjoint mesh spinning about Z. Grey paint, black bands, and underlying normals retained. View from behind to see the pusher between the tail booms.
-- **Wildfire scout:** straight high wing, long narrow tail, V empennage. This one is intentionally a rigid glider shell. Its attitude can still follow the flight presentation; there is no baked loop or pseudo-prop in the body.
-- **Zephyr:** original wing, two elevons and pusher are four disjoint meshes. The winglet silhouettes and orange/silver chevrons survive normal camera distances. The two `control` axes along the artist's swept hinge lines both point toward +X; their opposite `side` values give differential roll. Pusher is about Z. The conversion uses polygon corner attributes rather than merging UV seams, wraps the repeated UV island back onto the same paint, and discards the author's non-renderable helper splines.
-- **FPVs:** fixed cross frame with front camera and antenna, four tri-blade rotors with their caps. The hub is not the bounding-box center of its **asymmetric** blade sweep: the four pivots are centered on the round motor shafts. Stripped the artist's staging transforms separately, not by tilting both aircraft together. Diagonal pairs have equal axes, adjacent pairs opposite axes. Use the supplied ±Y axis once, not a second sign multiplier. The body has no second layer of static blades or transparency billboards.
+- **Twin-boom scout:** the original banded finish and normal detail sit under broken paint edges and access seams. A low forward lid follows the curved upper shell. The original pusher turns between the fixed booms.
+- **Wildfire scout:** the narrow wing meets the body at a flared saddle. The outer panels taper up into charcoal caps; the lighter underside carries separate paint. The V tail is centered on a slightly fuller boom so it reads as connected at player scale. The original aircraft is a rigid glider with no exposed propeller.
+- **Zephyr:** the wing, two elevons and pusher remain disjoint. A raised center cover and khaki panel breaks replace the orange chevrons. The winglets stay fixed. Both `control` axes point toward +X and their `side` values are opposite. The small 04 and 27 markings on the survey and swept wings are fictional inventory numbers.
+- **FPVs:** fixed cross frame with front camera and antenna, four tri-blade rotors with caps. Both covers have contrasting webbing and catches. The artist's two quads share one material sheet, with separate slate and sand islands. The hub is not the bounding-box center of its **asymmetric** blade sweep. The pivots use the round shafts. Diagonal pairs have equal axes, adjacent pairs opposite axes.
 
 **Terminal/fallen contract:** all parts and paint are present in a neutral frame. The same mesh assembly can follow a falling body orientation, then show stopped blades and neutral controls on the ground. No runtime particle/transparent disc is needed to make a stopped aircraft appear solid. This library does not change collision, damage, targeting, or the aftermath rules.
 

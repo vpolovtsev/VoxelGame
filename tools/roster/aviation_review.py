@@ -29,11 +29,11 @@ def plate():
     d.text((15,10),'FIELDGLASS  /  AVIATION',font=heading,fill=white);d.text((268,13),'LOCAL RIG INSPECTION    ·    SOURCE ART, NOT AN IN-GAME CAPTURE',font=f,fill=dim)
     labels=[(15,'ROSTER / DEPICTION'),(204,'FRONT QUARTER'),(438,'FIXED AIRFRAME ONLY'),(668,'CONTROL / ROTOR PHASE'),(935,'NEAR / 720p'),(1160,'MAP / 720p')]
     for x,v in labels:d.text((x,44),v,font=small,fill=dim)
-    yaw=.68;el=.87;cam=(math.sin(yaw)*math.cos(el),math.sin(el),math.cos(yaw)*math.cos(el));names=['F-16','JAS 39 · J-10 proxy','Su-27','F-4 FGR.2','AH-64','EC665 · Z-10 proxy','Mi-24','AH-1 family']; h=132
+    yaw=.68;el=.87;cam=(math.sin(yaw)*math.cos(el),math.sin(el),math.cos(yaw)*math.cos(el));names=['F-16','Chengdu J-10','Su-27','F-4 FGR.2','AH-64','EC665 · Z-10 proxy','Mi-24','AH-1 family']; h=132
     for i,row in enumerate(rigs):
         glb=Glb(ROOT/row['asset']);lookup={p['node']:p for p in row['parts']};m=materials(glb);pieces=[(s,lookup[glb.doc['nodes'][s.node]['name']]) for _,s in surfaces(glb)];ss=[s for s,p in pieces];fixed=[s for s,p in pieces if p['joint']=='body'];st=[pose(s,p,39.,-14. if row['kind']=='Plane' else 0.) for s,p in pieces];y=65+i*h
         im.paste((39,45,47),(9,y,1265,y+128));d.text((15,y+36),row['factions'][0].upper()+'   /   '+row['kind'].upper(),font=small,fill=dim);d.text((15,y+59),names[i],font=f,fill=white)
-        d.text((15,y+83),'CLASS SUBSTITUTE' if i in (1,5) else 'FAMILY DONOR',font=small,fill=ink if i in (1,5) else dim)
+        d.text((15,y+83),'CLASS SUBSTITUTE' if i==5 else 'FAMILY DONOR',font=small,fill=ink if i==5 else dim)
         for x,parts,view,sz,scale in [(185,ss,(-1,.50,1.10),(222,119),None),(419,fixed,(1,.77,-1),(216,119),None),(645,st,(1,1.6,-.75),(219,119),None),(876,ss,cam,(238,123),720/13.7),(1120,ss,cam,(140,119),720/39.)]:
             im.paste(framed(parts,m,view,sz,scale),(x,y+(128-sz[1])//2))
     d.text((15,1126),'Column 2 omits every moving surface. Phase: 39° main rotor, 105° tail rotor or 17° paired controls with 14° bank. Near / map scale: 13.7 / 39 units high; default yaw and elevation.',font=small,fill=dim)
@@ -42,7 +42,7 @@ def plate():
 
 def motion():
     """Loop actual rig geometry at a nearby 720p camera footprint, fixed crop."""
-    rigs=json.loads((DOMAIN/'rigs.json').read_text('utf8'));labels=['F-16','JAS 39 / J-10 proxy','Su-27','F-4 FGR.2','AH-64','EC665 / Z-10 proxy','Mi-24','AH-1 family']
+    rigs=json.loads((DOMAIN/'rigs.json').read_text('utf8'));labels=['F-16','Chengdu J-10','Su-27','F-4 FGR.2','AH-64','EC665 / Z-10 proxy','Mi-24','AH-1 family']
     n=24;w,h=175,156;frames=[Image.new('RGB',(4*w,2*h+32),(40,46,49)) for _ in range(n)]
     font=ImageFont.load_default(size=13);eye=np.array([-.61,.94,.81]);eye/=np.linalg.norm(eye);right=np.cross([0,1,0],eye);right/=np.linalg.norm(right);up=np.cross(eye,right);basis=np.stack([right,-up],1);scale=720/14.
     def center(ss):

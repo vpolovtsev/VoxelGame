@@ -1,6 +1,6 @@
 void Game::Impl::resetOrder(Game& g,Unit& u,Control& c){
  if(c.escrow)g.players[u.owner].credits+=spec(Build::Mine).cost;
- c.escrow=false;c.ordered=c.focus=0;c.action=Action::Stop;c.point=u.goal=u.pos;c.path.clear();c.replan=0;c.scan=0;u.moving=false;
+ c.escrow=false;c.ordered=c.focus=0;c.action=Action::Stop;c.point=u.goal=u.pos;c.path.clear();c.pending.reset();c.replan=0;c.scan=0;u.moving=false;
  if(c.walking){
   for(auto& detour:c.walking->detours)detour.clear();
   c.walking->failures={};

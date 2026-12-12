@@ -38,7 +38,7 @@ def snapshot(parts,page,yaw,elev,phase,span,sz):
 
 
 def main():
-    rows=json.loads((SHELF/'rigs.json').read_text());widths=[188,235,235,174,145,126];h=174;x0=np.cumsum([0]+widths);out=Image.new('RGB',(sum(widths),h*len(rows)+100),(29,36,39));d=ImageDraw.Draw(out);font=ImageFont.load_default(size=15);small=ImageFont.load_default(size=13)
+    rows=json.loads((SHELF/'rigs.json').read_text());widths=[188,375,375,247,145,126];h=278;x0=np.cumsum([0]+widths);out=Image.new('RGB',(sum(widths),h*len(rows)+100),(29,36,39));d=ImageDraw.Draw(out);font=ImageFont.load_default(size=15);small=ImageFont.load_default(size=13)
     def text(x,y,s,color='#eff2f1',f=font):d.text((int(x),int(y)),s,fill=color,font=f)
     text(14,12,'FIELDGLASS   /   LICENSED DRONE EXTERIORS');text(14,37,'Cooked mesh inspection   /   local orthographic render, not a game capture', '#a2b8bf')
     for i,s in enumerate(['Role / assignment','Rest / close','Second pose / close','Stopped / underside','1080p / span 12','1080p / span 39']):text(x0[i]+10,72,s,'#c8d9dd',small)
@@ -49,11 +49,11 @@ def main():
         text(12,y+20,row['kind'].upper());text(12,y+44,path.stem,'#b8d8df',small);text(12,y+72,' / '.join(row['factions'][:2]),'#eff2f1',small)
         if len(row['factions'])>2:text(12,y+90,' / '.join(row['factions'][2:]),'#eff2f1',small)
         text(12,y+125,f'{nf:,} cooked triangles','#9aafb2',small)
-        close=4.7 if row['kind']=='FPV' else 6.35
+        close=3.2 if row['kind']=='FPV' else 4.0
         for col,span in enumerate([close,close,close*1.34,12,39],1):
             yaw,elev=.68,.87
-            if col<=2 and path.stem=='scout-twinboom':yaw,elev=2.48,.41  # see the rear pusher between the booms
-            if col==2 and len(parts)==1:yaw,elev=-.5,.45  # rigid glider, reverse quarter not a fictitious animation
+            if col==2:yaw,elev=2.48,.44  # see the rotating parts and raised skins from the rear
+            if col==2 and len(parts)==1:yaw,elev=-.45,.36  # rigid glider, reverse quarter not a fictitious animation
             if col==3:yaw,elev=-.45,-.64
             out.paste(snapshot(parts,page,yaw,elev,1.27 if col==2 else 0.,span,(widths[col]-1,h-1)),(int(x0[col]),y))
     out.save(SHELF/'camera-inspection.png',optimize=True)

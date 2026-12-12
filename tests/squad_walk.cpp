@@ -147,6 +147,52 @@ void parkedGate(Lane& lane,std::ostream& out){
     regrouped(lane.actor(),end);g.sectors.clear();lane.wall(x,x+1,0,g.world.size*8,Mat::Air);
     out<<"  A parked vehicle held all five outside the sector for 74 ticks. Removing it released the same order.\n";
 }
+void spaceportGate(std::ostream& out){
+    Lane lane;auto& g=lane.g;
+    const int x=75*8+2;
+    const V2 gate{(x+.5f)*Pitch,75.5f},port=gate+V2{5,0};
+    lane.place(gate+V2{.5f,0});
+    lane.wall(x,x+1,73*8,75*8+1,Mat::Brick);lane.wall(x,x+1,75*8+7,78*8,Mat::Brick);
+    // Restore a stopped file just as the vehicle vacates the gate. The
+    // marker, but none of the five walkers, is inside the spaceport.
+    auto& crew=lane.actor();crew.owner=1;
+    auto& walk=crew.squadState.walk;
+    for(int i=0;i<crew.members;++i){
+        auto& m=walk.members[i];m.current.pos=gate+V2{-.5f,.4f*(i-2)};m.previous=m.current;
+        walk.spread=std::max(walk.spread,len(m.current.pos-crew.pos));
+    }
+    auto keeper=std::find_if(g.units.begin(),g.units.end(),[&](const Unit& u){return u.owner==1&&u.id!=crew.id;});
+    need(keeper!=g.units.end(),"Missing relief carrier for the spaceport");
+    keeper->kind=Kind::Jammer;keeper->pos=port;keeper->y=g.world.ground(port);keeper->hp=spec(keeper->kind).hp;
+    const int team=g.players[1].team;
+    g.map.launchPad=port;g.map.satelliteWorks=port-V2{0,18};g.sectors={{port,4.8f}};
+    g.orbit.comms[team]=true;g.players[1].credits=satelliteCost(SatKind::Recon);
+    lane.tick();
+    // A moving physical holder outranks the parked but empty marker.
+    Order patrol;patrol.action=Action::Move;patrol.units={keeper->id};
+    for(int t=0;t<90&&g.orbit.phase==LaunchPhase::Idle;++t){
+        patrol.point=port+V2{0,keeper->pos.z>port.z?-2.5f:2.5f};
+        need(g.issue(1,patrol).ok,"Relief patrol lost command");lane.tick();
+    }
+    need(g.orbit.phase==LaunchPhase::Fabricating&&g.orbit.owner==1&&!keeper->moving,
+         "AI did not retain the physical holder when commissioning its shipment");
+    keeper->kind=Kind::Recon;keeper->y+=7;
+    Order hold;hold.action=Action::Stop;hold.units={crew.id};
+    need(g.issue(1,hold).ok,"Could not restore the halted file at handover");
+    lane.tick();
+    need(len(crew.pos-port)<g.sectors.front().radius&&g.sectors.front().present<0&&g.orbit.elapsed==0,
+         "A marker without a walker kept assembly running");
+    int entered=0;
+    for(int t=1;t<=95&&g.orbit.elapsed<1.f;++t){
+        lane.tick();
+        for(int i=0;i<crew.members&&!entered;++i)
+            if(len(walk.members[i].current.pos-port)<=g.sectors.front().radius)entered=t;
+        if(!entered)need(g.orbit.elapsed==0,"Assembly resumed before a physical guard arrived");
+    }
+    need(entered&&spaceportTeam(g)==team&&g.orbit.phase==LaunchPhase::Fabricating&&g.orbit.elapsed>=1.f,
+         "AI froze a trailing file at the gate instead of resuming its shipment");
+    out<<"  AI retained the moving holder, then brought a relief walker inside on tick "<<entered<<" and resumed assembly.\n";
+}
 void splitRoute(Lane& lane,std::ostream& out){
     auto& g=lane.g;lane.place({28.5f,19.5f});const int x=24*8+2,lo=18*8-2,hi=18*8+2;
     // A restored section: 0 is sealed in a small surviving cavity, 1 is
@@ -298,7 +344,7 @@ void sightBoundary(Lane& lane,std::ostream& out){
 bool squadWalk(const std::filesystem::path& path,std::ostream& out){
     try{
         {Evidence evidence(path);Lane lane;gate(lane,evidence,out);blocked(lane,evidence,out);footprint(lane,out);interrupted(lane,out);parkedGate(lane,out);splitRoute(lane,out);contact(lane,evidence,out);shelter(lane,evidence,out);walledTracer(lane,out);sightBoundary(lane,out);}
-        distantYardGate(out);return true;
+        spaceportGate(out);distantYardGate(out);return true;
     }
     catch(const std::exception& e){out<<"  Squad walk: "<<e.what()<<'\n';return false;}
 }

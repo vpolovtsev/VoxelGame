@@ -11,7 +11,7 @@ uint surfaceStock(uint m,bool roof,bool bark,bool land,bool exposed,bool wheelwa
         if(m==27 || (region==1 && (m==3 || m==6)) || (region==3 && (m==3 || m==5 || m==6)))return 15;
         if(region==2 && m==3 && !wheelway)return 13;
         if(region==2 && m==4)return 0;
-        if(region==4 && m==5)return wheelway?2u:14u;
+        if(region==4 && m==5)return wheelway?1u:14u;
     }
     return roof && m==8?11u:roof && m==12?17u:m==18?14u:m==10 && bark?8u:stock[m];
 }
@@ -44,7 +44,7 @@ bool senderPrint(uint marked,float3 hit,float3 n,float3 ray,float width,out floa
     if(any(uv<-.00001) || any(uv>1.00001))return false;
     across+=front*(dot(across,ray)/facing);down+=front*(dot(down,ray)/facing);
     float2 span=width*float2(length(across),length(down)),margin=min(.5,.5*span+.5/1024.);
-    ink=photoBase.SampleGrad(photoSampler,float3(clamp(uv,margin,1-margin),18u+stock),float2(span.x,0),float2(0,span.y)).rgb;
+    ink=photoBase.SampleGrad(photoSampler,float3(clamp(uv,margin,1-margin),PairedStocks+stock),float2(span.x,0),float2(0,span.y)).rgb;
     return true;
 }
 

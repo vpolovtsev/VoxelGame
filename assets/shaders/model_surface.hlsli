@@ -20,7 +20,19 @@ ModelPixel modelVS(Vertex v,Model m){
     float longAxis=rsqrt(min(m.inverseScale2.x,min(m.inverseScale2.y,m.inverseScale2.z)));
     r.uv=v.uv*max(.12,longAxis*1.65);r.chart=v.uv;r.ao=v.ao;r.dye=pigmentLinear(rgb24(m.rgb));r.finish=m.finish;return r;
 }
-struct ModelCoat {float3 base;float rough,metalness,relief;float4 detail;};
+struct ModelCoat {float3 base,normal,f0;float rough,metalness,ao;};
+float3 modelNormal(float3 world,float3 n,float2 gx,float2 gy,float2 bump,float normalZ){
+    // The cooked glTF maps use unit dP/dU and its handed perpendicular,
+    // not the gradients of U and V. Those differ on skewed or stretched
+    // charts. Recover the frame without dividing by a tiny UV determinant.
+    float3 dx=ddx(world),dy=ddy(world);
+    float det=gx.x*gy.y-gx.y*gy.x;
+    float3 t=(dx*gy.y-dy*gx.y)*sign(det);
+    t-=n*dot(n,t);
+    t*=rsqrt(max(1.e-24,dot(t,t))); // constant-UV swatches have no tangent
+    float3 b=cross(n,t)*sign(det*dot(n,cross(dx,dy)));
+    return normalize(n*normalZ+t*bump.x+b*bump.y);
+}
 ModelCoat modelCoat(ModelPixel input){
     const uint tile=input.finish>>16,finish=input.finish&65535u;bool glass=finish==3,rubber=finish==1,metal=finish==2,cloth=finish==4,skin=finish==5,blade=finish==7,marking=finish==6;
     float3 base=input.dye,N0=normalize(input.n);
@@ -39,7 +51,7 @@ ModelCoat modelCoat(ModelPixel input){
         }
         float4 paint=importedPaint.SampleGrad(chartSampler,coord,paintDx,paintDy);
         detail=importedDetail.SampleGrad(chartSampler,coord,paintDx,paintDy);
-        base=paint.rgb*lerp(float3(1,1,1),clamp(input.dye/pigmentLinear(.55.xxx),.30,2.),.45);
+        base=paint.rgb*lerp(float3(1,1,1),clamp(input.dye/pigmentLinear(float3(140,140,140)/255),.30,2.),.45);
         rough=paint.a;relief=1;metalness=detail.b;
         if(finish==8u){
             // Char retains the donor's relief and paint wear, not its bright livery or clearcoat.
@@ -69,6 +81,16 @@ ModelCoat modelCoat(ModelPixel input){
     }
     float damp=(windWeather.w==1?windWeather.z:0)*saturate(.44+.56*N0.y);
     rough=clamp(rough-damp*(cloth?.07:.21),.085,.98);base*=1-damp*(cloth?.21:rubber?.15:.05);
-    ModelCoat c;c.base=base;c.rough=rough;c.detail=detail;c.relief=relief;c.metalness=metalness;return c;
+    float2 bump=(detail.rg*2-1)*relief;
+    float normalZ=imported?sqrt(max(.001,1-dot(bump,bump))):1;
+    float3 n=modelNormal(input.world,N0,gx,gy,bump,normalZ);
+    // Broaden the lobe where a pixel spans changing paint normals as well
+    // as curved geometry. Both views use the footprint of their own raster.
+    float3 nx=ddx(n),ny=ddy(n);
+    ModelCoat c;c.base=base;c.normal=n;c.metalness=metalness;
+    c.rough=sqrt(saturate(rough*rough+min(.18,.38*(dot(nx,nx)+dot(ny,ny)))));
+    c.ao=lerp(.34,1,saturate(input.ao))*(imported?detail.a:lerp(.90,1,detail.a));
+    c.f0=lerp((glass?.046:skin?.027:.039).xxx,base,metalness);
+    return c;
 }
 #endif

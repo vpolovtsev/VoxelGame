@@ -14,10 +14,10 @@
     }
   },
   "outputs": {
-    "albedo.dds": {"bytes": 25166452, "sha256": "e01b727b047164c2f6dc3f9d280f7e80ed7f5edacccb9852dd117dbe30938dd1"},
-    "detail.dds": {"bytes": 25166452, "sha256": "279c80f6d1454feb0ad75bfb42f42349d14e56e55818632db1e03d8e5c5b9966"},
+    "albedo.dds": {"bytes": 34953348, "sha256": "ce45ae908f72c7762763ac6d2f58aacfe3b1b697dcf55c4a1aac9f42b679599f"},
+    "detail.dds": {"bytes": 34953348, "sha256": "a4004fe76792018b43ede4742f99424bec30841ea66843f3539c5e970f337d67"},
     "plumes.dds": {"bytes": 1398276, "sha256": "2ac81da550825c245034b0f26f7b10d9ab41c42319043867057c8af269eee1a8"},
-    "probes.bin": {"bytes": 3184, "sha256": "4c14eb6969c8d60db18646494c4d39b4acc2dc48274c325f8b3ac2ab930e670f"}
+    "probes.bin": {"bytes": 4416, "sha256": "581b59fd620eb4246981db43d5f53bf01cbbca1cf8f424e5d7a6bb518f536ed2"}
   },
   "assets": [
     {
@@ -962,6 +962,370 @@
           "bytes": 1861332,
           "publisher_md5": "792a56f0e3515174da5edd6c39eefbbf",
           "sha256": "2e6b644c4c632af5376fa59a00143e53fee81964c2912b91dc09bf5005023453"
+        }
+      }
+    },
+    {
+      "slice": 18,
+      "material": "broken sward",
+      "id": "aerial_grass_rock",
+      "license": "CC0-1.0",
+      "title": "Aerial Grass Rock",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        15000,
+        15000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/aerial_grass_rock",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.png",
+          "bytes": 6322654,
+          "publisher_md5": "c8e58b31d224fd27c5d8674ffb1c14e2",
+          "sha256": "375dcb05aaced6f690ae53016a45f9a6b780a5b66f77f0a53a90ce840b4d71bc"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_nor_dx_1k.png",
+          "bytes": 6366365,
+          "publisher_md5": "13b51574507a459e59def288e312c5b8",
+          "sha256": "40772a6b4deb6870fe82ed128aa4edfc27acff8019963993cf63226340f1905b"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_rough_1k.png",
+          "bytes": 2225970,
+          "publisher_md5": "f732623ea415e31ffc839da6bd45fc2e",
+          "sha256": "02b7f51dbd09652a5f48630ad6ea791abecb44c7f8e6c87bb4ad7a196426a4c7"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_grass_rock/aerial_grass_rock_ao_1k.png",
+          "bytes": 2346389,
+          "publisher_md5": "ba88348eb9e2b28ead02e4b303453a05",
+          "sha256": "be3c756ffaff7384adea5fdda7034cbec779658a663b2fdb662ae59163e1fc95"
+        }
+      }
+    },
+    {
+      "slice": 19,
+      "material": "worked earth",
+      "id": "dirt_aerial_03",
+      "license": "CC0-1.0",
+      "title": "Dirt Aerial 03",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/dirt_aerial_03",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        25000,
+        25000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/dirt_aerial_03",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dirt_aerial_03/dirt_aerial_03_diff_1k.png",
+          "bytes": 5782102,
+          "publisher_md5": "6c6e1122c8b334ea0ea653798c088b8c",
+          "sha256": "80dab0c47def75e159a22f94b7c567153a1400d82bafe2ce3fe34e94b58170ce"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dirt_aerial_03/dirt_aerial_03_nor_dx_1k.png",
+          "bytes": 5169294,
+          "publisher_md5": "980f89eee04a3379a9d8b019fbefa70f",
+          "sha256": "80c4fe4f4030cc5e88262f9c521419426ff8d8e58f5bd9d0e56ab0de01de63a8"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dirt_aerial_03/dirt_aerial_03_rough_1k.png",
+          "bytes": 2020680,
+          "publisher_md5": "bad32387f384371f77b0e827b990d782",
+          "sha256": "479b538a9b759194f1b8484eea418f49d61592d9271a74c5637a478f784be393"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dirt_aerial_03/dirt_aerial_03_ao_1k.png",
+          "bytes": 2081113,
+          "publisher_md5": "40b95f9e5a95d25d93786738ed7248c1",
+          "sha256": "1147190b35f18ecae37440da2935649d5f4a20986b55d0e3253834d52402f666"
+        }
+      }
+    },
+    {
+      "slice": 20,
+      "material": "stony ground",
+      "id": "aerial_ground_rock",
+      "license": "CC0-1.0",
+      "title": "Aerial Ground Rock",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/aerial_ground_rock",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        20000,
+        20000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/aerial_ground_rock",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_diff_1k.png",
+          "bytes": 6442920,
+          "publisher_md5": "4b1684adf7379010299126dffc0ef364",
+          "sha256": "f0231417cb673ddc6263b667a5fced83b9aad91d88b362f6a6e3744d0336bcc0"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_nor_dx_1k.png",
+          "bytes": 5998957,
+          "publisher_md5": "5d40d963257a64aa9f78488116e96c82",
+          "sha256": "d5ef11ed51a373b6b47bb567e7b77391125e771d2562d48bf5cf157276074882"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_rough_1k.png",
+          "bytes": 2244190,
+          "publisher_md5": "b296739d5e2d4b5772bf6cf86c9cedf1",
+          "sha256": "ade67ab394a234452115431931cf9ab79c431d2f15a9941a43c730a6a6f60e96"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_ground_rock/aerial_ground_rock_ao_1k.png",
+          "bytes": 2238738,
+          "publisher_md5": "8036a10cbf28d42524b504cffc1ec9b0",
+          "sha256": "7157bc17b10f8791811bc55e5ffec647e1e653bf6c3d7122407ef440c427ec71"
+        }
+      }
+    },
+    {
+      "slice": 21,
+      "material": "alluvial sand",
+      "id": "coast_sand_02",
+      "license": "CC0-1.0",
+      "title": "Coast Sand 02",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/coast_sand_02",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        15000,
+        15000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/coast_sand_02",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coast_sand_02/coast_sand_02_diff_1k.png",
+          "bytes": 1952808,
+          "publisher_md5": "d8071c432d42e5004efac329e9284c11",
+          "sha256": "46496b8e274f45a088295c1f3f4ba265efcbb3c0eb54669048ac28039fe5e275"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coast_sand_02/coast_sand_02_nor_dx_1k.png",
+          "bytes": 2282963,
+          "publisher_md5": "bafb8fa490546aae99978c5da6e80ca3",
+          "sha256": "4ba996c4a10525ca475517f03bb96f26aacb3889e1444a524bc2f89d07a0fd1c"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coast_sand_02/coast_sand_02_rough_1k.png",
+          "bytes": 526167,
+          "publisher_md5": "2be1e5e5fb6cb91d2d761d3f3ec3eea4",
+          "sha256": "9848466e795ca8dec81aa7a2062d6a576fb39305a2ce9e246ab51ad95070db84"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coast_sand_02/coast_sand_02_ao_1k.png",
+          "bytes": 1011135,
+          "publisher_md5": "e04226cc99145916085db32d7f4900da",
+          "sha256": "2a9e4cdde6ceba32fa400252c3ce668f9d8f45c1e3a70d6fcc747d22009490f2"
+        }
+      }
+    },
+    {
+      "slice": 22,
+      "material": "weathered pavement",
+      "id": "aerial_asphalt_01",
+      "license": "CC0-1.0",
+      "title": "Aerial Asphalt 01",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/aerial_asphalt_01",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        30000,
+        30000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/aerial_asphalt_01",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_asphalt_01/aerial_asphalt_01_diff_1k.png",
+          "bytes": 2337475,
+          "publisher_md5": "423f88cd96c687ac0e26f27d195e0bc9",
+          "sha256": "2aaa24b429b395afc4309afd431edcee52bd640265f3adb5638d0d228ff33992"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_asphalt_01/aerial_asphalt_01_nor_dx_1k.png",
+          "bytes": 1671704,
+          "publisher_md5": "1c1874d2bd2b43ca7f25d586d531fa97",
+          "sha256": "aea5813095e3bd62c178a5f5f1f463930ff970c6c2914cb75c0225d02128c92e"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_asphalt_01/aerial_asphalt_01_rough_1k.png",
+          "bytes": 525889,
+          "publisher_md5": "89c02a20c3a462014a80620cd2d5be66",
+          "sha256": "9ed62332d843291ee378bb8d1181bc58264fa417671cc116a9ef4b38b61fbe49"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_asphalt_01/aerial_asphalt_01_ao_1k.png",
+          "bytes": 640881,
+          "publisher_md5": "6d57ebb12199bb52ca88e73f6c2d5872",
+          "sha256": "cb978d67894cd5133beafbec105ddb183162a8535c7b960ccdb3c32a2bbc333e"
+        }
+      }
+    },
+    {
+      "slice": 23,
+      "material": "drift snow",
+      "id": "snow_field_aerial",
+      "license": "CC0-1.0",
+      "title": "Snow Field Aerial",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/snow_field_aerial",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        80000,
+        80000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/snow_field_aerial",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_field_aerial/snow_field_aerial_col_1k.png",
+          "bytes": 2537055,
+          "publisher_md5": "5e00a45a5d4c7e372110e09ac2e38716",
+          "sha256": "3f7e1eec109129c6e528936573e0850481e94d1a6cc6c000acd8568995b624e3"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_field_aerial/snow_field_aerial_nor_dx_1k.png",
+          "bytes": 1884649,
+          "publisher_md5": "83ce2d160d40980323c3940e6badd21a",
+          "sha256": "53eff3228f06babe430802551fb5548d467807762af624764b95890c4a499ffe"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_field_aerial/snow_field_aerial_rough_1k.png",
+          "bytes": 720887,
+          "publisher_md5": "514a282bdc0780fc754bf4c96b7b9099",
+          "sha256": "a5ac1af9adf84a3d951ea2ab4e0d1b24a4a31cbbe78c0d1fb4bd468ce5785d02"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_field_aerial/snow_field_aerial_ao_1k.png",
+          "bytes": 443810,
+          "publisher_md5": "e2f0b31703b7c3214dead98626642aa4",
+          "sha256": "022e94560bccfa5cdc939b77531168995c78fcbc9151a2d8627d5755c98fd7dc"
+        }
+      }
+    },
+    {
+      "slice": 24,
+      "material": "pasture mosaic",
+      "id": "rocky_terrain_02",
+      "license": "CC0-1.0",
+      "title": "Rocky Terrain 02",
+      "provider": "Poly Haven",
+      "creator_roles": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/rocky_terrain_02",
+      "license_evidence": "https://polyhaven.com/license",
+      "source_dimensions_mm": [
+        90000,
+        90000
+      ],
+      "max_resolution": [
+        8192,
+        8192
+      ],
+      "files_listing": "https://api.polyhaven.com/files/rocky_terrain_02",
+      "maps": {
+        "albedo": {
+          "source_map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocky_terrain_02/rocky_terrain_02_diff_1k.png",
+          "bytes": 6430863,
+          "publisher_md5": "5a5ce80bf1baf7c095142029ddd86d81",
+          "sha256": "c19fc89817d632476e5e31726005027fc575316dabad87be0ca44f4f2603e40a"
+        },
+        "normalDX": {
+          "source_map": "nor_dx",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocky_terrain_02/rocky_terrain_02_nor_dx_1k.png",
+          "bytes": 6484745,
+          "publisher_md5": "1746ce0037096bc1fda39c2b93c3701c",
+          "sha256": "a9958b4b9826454338030ad84e2970e45d0162eb96905d5e215fbd2fc0af82a5"
+        },
+        "roughness": {
+          "source_map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocky_terrain_02/rocky_terrain_02_rough_1k.png",
+          "bytes": 1728412,
+          "publisher_md5": "569ae5962c6de9c3d023a9bcd760292e",
+          "sha256": "3c6b585ebb4f7da57f45e8e43d2d35a59cfbfc301a00d10631e8e97a899e852d"
+        },
+        "occlusion": {
+          "source_map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/rocky_terrain_02/rocky_terrain_02_ao_1k.png",
+          "bytes": 1289485,
+          "publisher_md5": "6fc16ce24d3a0099049cb78af8740e40",
+          "sha256": "6a70e56ebabc84ea9aaec2d4daf9314d365b7acbe41df16c8a9644dc739231cc"
         }
       }
     }

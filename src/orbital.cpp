@@ -1,20 +1,39 @@
 #include "game.hpp"
 #include "orbital.hpp"
+#include "freight_pose.hpp"
 
 namespace vf {
 namespace {
-constexpr float bayStandoff = 4.8f;
 constexpr float carrierSpeed = 1.45f;
 
-V2 loadingBay(const MapInfo& m) {
-    return m.launchPad + norm(m.satelliteWorks - m.launchPad) * bayStandoff;
+// Cargo is the fixed hoist reference during Loading. Only the receiving
+// carriage slides across the road; its bearing stays aligned with the pad.
+struct FreightLeg {
+    V2 origin, goal, axis;
+    FreightEnvelope body;
+    bool siding=false;
+
+    V2 position(float progress) const {
+        if(siding)return goal+V2{axis.z,-axis.x}*freight::sidingOffset(progress);
+        return progress>=1.f?goal:origin+(goal-origin)*progress;
+    }
+    V2 current(const Orbital& o) const {return siding?position(o.elapsed/o.duration):o.cargo;}
+};
+
+FreightLeg freightLeg(const MapInfo& m,LaunchPhase phase) {
+    V2 axis=norm(m.launchPad-m.satelliteWorks),bay=m.launchPad-axis*freight::BayStandoff;
+    if(phase==LaunchPhase::Transferring)return {m.satelliteWorks,bay,axis,FreightDolly};
+    if(phase==LaunchPhase::Loading)return {bay,bay,axis,FreightLauncher,true};
+    return {bay,m.launchPad,axis,FreightLauncher};
 }
 
 struct RoadBox { V2 center, along, across, half; };
 
 RoadBox sweptDeck(V2 from, V2 to, V2 along, FreightEnvelope body) {
-    return {(from+to)*.5f + along*((body.front-body.rear)*.5f), along, {along.z,-along.x},
-            {body.halfWidth,(dot(to-from,along)+body.front+body.rear)*.5f}};
+    V2 across{along.z,-along.x}, travel=to-from;
+    return {(from+to)*.5f + along*((body.front-body.rear)*.5f), along, across,
+            {body.halfWidth+.5f*std::abs(dot(travel,across)),
+             .5f*(body.front+body.rear+std::abs(dot(travel,along)))}};
 }
 
 float projection(const RoadBox& b, V2 axis) {
@@ -104,13 +123,12 @@ bool clearDeck(const World& w,const RoadBox& box,float bodyHeight,const Game* af
 struct RepairArea { RoadBox next, work; float height; };
 RepairArea stalledRoad(const Game& g) {
     const auto& o=g.orbit;
-    bool rollout=o.phase==LaunchPhase::Rollout;
-    auto body=rollout?FreightLauncher:FreightDolly;
-    V2 axis=norm(g.map.launchPad-g.map.satelliteWorks);
-    float remaining=std::max(0.f,dot((rollout?g.map.launchPad:loadingBay(g.map))-o.cargo,axis));
-    auto sweep=[&](float distance){return sweptDeck(o.cargo,o.cargo+axis*std::min(distance,remaining),axis,body);};
-    return {sweep((rollout?bayStandoff/o.duration:carrierSpeed)*SimulationStep),
-            sweep(body.rear+body.front),body.height};
+    const auto leg=freightLeg(g.map,o.phase);
+    V2 from=leg.current(o), end=leg.goal;
+    const float reach=leg.body.rear+leg.body.front;
+    if(!leg.siding && dot(end-from,leg.axis)>reach)end=from+leg.axis*reach;
+    auto sweep=[&](V2 to){return sweptDeck(from,to,leg.axis,leg.body);};
+    return {sweep(leg.position((o.elapsed+SimulationStep)/o.duration)),sweep(end),leg.body.height};
 }
 bool repairUseful(const Game& g,const RepairArea& area) {
     return !clearDeck(g.world,area.next,area.height) && clearDeck(g.world,area.next,area.height,&g);
@@ -153,26 +171,27 @@ void teamCue(Game& g, Cue cue, V2 where) {
 // The road is surveyed between the two anchors, not a general-purpose path.
 // Check the swept freight footprint against the *current* voxels. Do not count
 // blocked time toward arrival, including when a long step reaches a barricade.
-void driveFreight(Game& g, V2 from, V2 to, float until) {
+void driveFreight(Game& g, float until) {
     auto& o = g.orbit;
-    V2 leg = to - from;
-    float distance=len(leg);
-    V2 axis=leg*(1.f/distance);
-    const auto body=o.phase==LaunchPhase::Rollout ? FreightLauncher : FreightDolly;
-    float start = o.elapsed;
-    int samples = std::max(1, int(std::ceil((until-start) / o.duration * distance / (2*Pitch))));
-    for (int i = 1; i <= samples; ++i) {
-        float t = i == samples ? until : start + (until-start) * (float(i)/samples);
-        V2 next = t == o.duration ? to : from + leg * (t/o.duration);
-        if (!clearDeck(g.world, sweptDeck(o.cargo,next,axis,body), body.height)) {
+    const auto leg=freightLeg(g.map,o.phase);
+    V2 from=leg.current(o);
+    const float start=o.elapsed;
+    // Use the same stride as a repair's dry run, even on a long step.
+    // The deck is stationary throughout the initial hoist.
+    const float stationaryUntil=leg.siding?o.duration*freight::SidingStart:0.f;
+    while(o.elapsed<until) {
+        float t=std::min(until,std::max(o.elapsed+SimulationStep,stationaryUntil));
+        V2 next=leg.position(t/o.duration);
+        if (!clearDeck(g.world, sweptDeck(from,next,leg.axis,leg.body), leg.body.height)) {
             o.laneBlocked = true;
             return;
         }
-        o.cargo = next;
+        from=next;
+        if(!leg.siding)o.cargo=next;
         o.elapsed = t;
     }
-    if (int(o.elapsed * 2) != int(start * 2))
-        g.world.track(o.cargo, std::atan2(leg.x, leg.z), true);
+    if (!leg.siding && int(o.elapsed * 2) != int(start * 2))
+        g.world.track(o.cargo, std::atan2(leg.axis.x, leg.axis.z), true);
 }
 }
 
@@ -216,22 +235,19 @@ bool obstructsFreightLane(const Game& g, Build kind, V2 site, float yaw) {
     V2 works=g.map.satelliteWorks, pad=g.map.launchPad, delta=pad-works;
     V2 half=spec(kind).half;
     // Nearly all AI construction is around distant bases, not at either apron.
-    float reach=half.x+half.z+FreightLauncher.front+FreightLauncher.halfWidth+1.97f+4*Pitch;
+    float reach=half.x+half.z+FreightLauncher.front+FreightLauncher.halfWidth+freight::SidingDistance+4*Pitch;
     if(site.x<std::min(works.x,pad.x)-reach || site.x>std::max(works.x,pad.x)+reach ||
        site.z<std::min(works.z,pad.z)-reach || site.z>std::max(works.z,pad.z)+reach)return false;
     V2 axis=norm(delta);
     if(dot(axis,axis)<.5f) return false; // no operational road in a facility-free scenario
-    V2 bay=pad-axis*bayStandoff, forward{std::sin(yaw),std::cos(yaw)};
+    V2 bay=pad-axis*freight::BayStandoff, forward{std::sin(yaw),std::cos(yaw)};
     const V2 gap{2*Pitch,2*Pitch};
     RoadBox plot{site,forward,{forward.z,-forward.x},half+gap};
     if(touches(plot,sweptDeck(works,bay,axis,FreightDolly)) ||
        touches(plot,sweptDeck(bay,pad,axis,FreightLauncher))) return true;
     // The loading carriage docks from the side before joining the pad road.
-    RoadBox pocket=sweptDeck(bay,bay,axis,FreightLauncher);
-    constexpr float siding=1.97f;
-    pocket.center=pocket.center+pocket.across*(siding*.5f);
-    pocket.half.x+=siding*.5f;
-    return touches(plot,pocket);
+    V2 berth=bay+V2{axis.z,-axis.x}*freight::SidingDistance;
+    return touches(plot,sweptDeck(berth,bay,axis,FreightLauncher));
 }
 
 void resetOrbit(Game& g) {
@@ -262,7 +278,8 @@ Reply orderOrbit(Game& g, int player, OrbitOrder order) {
     if (order == OrbitOrder::Dispatch) {
         if (o.phase != LaunchPhase::AwaitingTransfer || g.players[o.owner].team != commander.team)
             return {false, "No completed allied satellite awaiting dispatch"};
-        enter(o, LaunchPhase::Transferring, len(loadingBay(g.map)-o.cargo) / carrierSpeed);
+        const auto leg=freightLeg(g.map,LaunchPhase::Transferring);
+        enter(o, LaunchPhase::Transferring, len(leg.goal-o.cargo) / carrierSpeed);
         teamCue(g, Cue::Order, o.cargo);
         return {true, "Freight dispatched to rocket loading bay"};
     }
@@ -318,10 +335,8 @@ void stepOrbit(Game& g, float dt) {
         if (o.phase == LaunchPhase::AwaitingTransfer) return;
         float remaining = o.duration-o.elapsed;
         float until = dt >= remaining ? o.duration : o.elapsed+dt;
-        if (o.phase == LaunchPhase::Transferring)
-            driveFreight(g, g.map.satelliteWorks, loadingBay(g.map), until);
-        else if (o.phase == LaunchPhase::Rollout)
-            driveFreight(g, loadingBay(g.map), g.map.launchPad, until);
+        if (o.phase==LaunchPhase::Transferring || o.phase==LaunchPhase::Loading || o.phase==LaunchPhase::Rollout)
+            driveFreight(g,until);
         else
             o.elapsed = until;
         if (o.laneBlocked || o.elapsed < o.duration) return;

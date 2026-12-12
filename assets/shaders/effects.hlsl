@@ -249,8 +249,8 @@ Soft effectVS(Emitter e,uint id:SV_VertexID) {
 float4 opticalCloud(float2 q,float4 info){
     uint a=(uint)info.x,b=min(a+1,(a|7u));
     float2 uv=clamp(.5*q+.5,.002,.998);
-    float4 first=photoDetail.SampleLevel(photoSampler,float3((float2(a&3u,a>>2)+uv)*.25,18),info.y);
-    float4 next=photoDetail.SampleLevel(photoSampler,float3((float2(b&3u,b>>2)+uv)*.25,18),info.y);
+    float4 first=photoDetail.SampleLevel(photoSampler,float3((float2(a&3u,a>>2)+uv)*.25,PairedStocks),info.y);
+    float4 next=photoDetail.SampleLevel(photoSampler,float3((float2(b&3u,b>>2)+uv)*.25,PairedStocks),info.y);
     float4 cloud=lerp(first,next,frac(info.x));
     // Interpolate normal/exposure with their optical mass, not with the
     // arbitrary shading of empty space at the other frame or mip.

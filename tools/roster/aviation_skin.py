@@ -14,17 +14,17 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt
 from aviation_geometry import DOMAIN, GLB, Model
 
-TARGETS=('falcon','gripen','phantom','tiger')
+TARGETS=('falcon','chengdu','phantom','tiger')
 R=1024
 # Artwork coordinates in the fitted donor, x mirrored about its spine. The paths
 # follow the visible skin at a few large panel transitions, not a technical plan.
 WINGS={
  'falcon':([( .30,-.12),(.66,-.31),(1.02,-.55)],[(.32,-.49),(.66,-.53),(1.01,-.59)],(.52,.77),(.49,-.36)),
- 'gripen':([(.19,.055),(.52,-.28),(.78,-.54)],[(.18,-.69),(.50,-.74),(.74,-.78)],(.36,.62),(.34,-.46)),
+ 'chengdu':([(.14,.081),(.4,-.246),(.738,-.662)],[(.17,-.675),(.45,-.68),(.736,-.686)],(.345,.567),(.272,-.43)),
  'phantom':([(.21,.35),(.44,.10),(.76,-.27)],[(.19,-.31),(.52,-.38),(.80,-.48)],(.35,.58),(.35,-.19)),
 }
-BODY_SEAMS={'falcon':[-.94,-.46,.06,.76], 'gripen':[-1.02,-.50,.18,.97], 'phantom':[-1.05,-.45,.16,1.08], 'tiger':[-1.01,-.75,-.30,.13,.88]}
-CANOPIES={'falcon':(.17,.68,.36,.507,.076,[.21,.87]), 'gripen':(.238,.884,.281,.389,.074,[.15,.79]), 'phantom':(.307,1.043,.234,.423,.094,[.11,.46,.79]),'tiger':(.327,.807,.309,.60,.115,[.09,.48,.89])}
+BODY_SEAMS={'falcon':[-.94,-.46,.06,.76], 'chengdu':[-1.085,-.72,-.36,.105,.407,1.036], 'phantom':[-1.05,-.45,.16,1.08], 'tiger':[-1.01,-.75,-.30,.13,.88]}
+CANOPIES={'falcon':(.17,.68,.36,.507,.076,[.21,.87]), 'chengdu':(.447,.916,.273,.393,.066,[.026,.695]), 'phantom':(.307,1.043,.234,.423,.094,[.11,.46,.79]),'tiger':(.327,.807,.309,.60,.115,[.09,.48,.89])}
 
 
 def base_data(model):
@@ -67,12 +67,23 @@ def style(air,name,node,p,n,col,rough,metal):
         if name=='Canopy' and air=='phantom':sel&=v>.15
         crown=np.clip(1-ax/half,0,1);bar=np.maximum.reduce([soft(t+.034*(1-crown)-f,.019 if air!='tiger' else .034) for f in frames]);gasket=soft(v-.15,.054)*smooth(.05,.50,ax/half)
         # Curved grey-blue glass and a broad, soft horizon reflection rather than a light spot.
-        pal={'falcon':((61,58,54),(139,136,120)), 'gripen':((35,57,68),(110,143,151)), 'phantom':((43,66,68),(114,147,138)), 'tiger':((35,56,56),(111,139,130))}[air]
+        pal={'falcon':((61,58,54),(139,136,120)), 'chengdu':((22,39,50),(104,139,152)), 'phantom':((43,66,68),(114,147,138)), 'tiger':((35,56,56),(111,139,130))}[air]
         refl=.23+.50*crown+.24*soft(v-.58-.09*np.cos(4*t),.17)
         glass=np.array(pal[0])+(np.array(pal[1])-pal[0])*refl[:,None]
         if air=='falcon':glass+=np.array([22,11,-6])*(.4+.6*t[:,None])
-        frame=np.clip(np.maximum(bar,gasket),0,1);metal_frame={'falcon':[81,85,85],'gripen':[112,131,137],'phantom':[115,115,88],'tiger':[58,62,51]}[air]
+        frame=np.clip(np.maximum(bar,gasket),0,1);metal_frame={'falcon':[81,85,85],'chengdu':[90,101,109],'phantom':[115,115,88],'tiger':[58,62,51]}[air]
         glass=glass*(1-frame[:,None])+np.array(metal_frame)*frame[:,None];col[sel]=glass[sel];rough[sel]=.23+.43*frame[sel];metal[sel]=.13+.04*frame[sel]
+    if air=='chengdu' and name=='Trim':
+        # Tint only the rear metal strip, leaving the raised glass frames intact.
+        strip=smooth(1.08,1.16,-z)
+        rim=soft(z+1.26,.009)
+        col*=1-(.48*strip)[:,None]
+        col+=np.array([6.,12.,17.])*strip[:,None]+39*rim[:,None]
+        metal=np.maximum(metal,.55*strip)
+        rough=rough*(1-strip)+(.54+.07*pigment-.16*rim)*strip
+    if air=='chengdu' and name=='Lining':
+        # Occluded recess fading back to the open lip.
+        col*=.24+.64*smooth(.54,.713,z[:,None])
     if air in WINGS:
         skin=(name in {'Grey','LightGrey','Airframe','Radome','Fin','Main_Body','Wing_Tips','Tail','IntakePanels'})
         if skin:
@@ -88,16 +99,34 @@ def style(air,name,node,p,n,col,rough,metal):
             spine,bolt=hatch(x,z,0.,-.34,.049,.103);join=np.maximum(join,spine*upper);bolts=np.maximum(bolts,bolt*upper)
             if name in ('Tail','Fin') or (air=='falcon' and name=='LightGrey'):
                 # A short fin skin break and the trailing plate, restricted to the real vertical fin.
-                top={'falcon':.52,'gripen':.37,'phantom':.42}[air];fm=(ax<.08)*smooth(top,top+.04,y)
+                top={'falcon':.52,'chengdu':.36,'phantom':.42}[air];fm=(ax<.08)*smooth(top,top+.04,y)
                 finline=line(y,z,(top+.025,-1.06),(top+.20,-1.15),.007)+line(y,z,(top+.12,-1.20),(top+.12,-.78),.006)
                 mark=np.maximum(mark,np.clip(finline,0,1)*fm)
             if node.startswith(('Stabilator','Canard')):
-                breaks={'falcon':((.27,-1.01),(.61,-1.21)),'phantom':((.09,-.96),(.38,-1.22)),'gripen':((.19,.49),(.47,.24))}
+                breaks={'falcon':((.27,-1.01),(.61,-1.21)),'phantom':((.09,-.96),(.38,-1.22)),'chengdu':((.12,.492),(.344,.18))}
                 a,b=breaks[air];mark=np.maximum(mark,.74*line(ax,z,a,b,.0065))
-            if air=='gripen' and name in ('Airframe','Fin','Radome'):
-                # Muted two-tone grey field following the cropped delta; no spurious insignia.
-                field=smooth(-.12,.13,np.cos(4.0*z+2.6*x)+.62*np.sin(8*x-4*z)+.28*np.cos(9*z)-.05)
-                col*=1-(.09*field*upper)[:,None];col+=np.array([-3,1,3])*field[:,None]
+            if air=='chengdu':
+                # A pearl-grey field that keeps the original dark nose and side paint.
+                # Broad, swept slate panels and clipped tips are legible near map scale.
+                pearl=smooth(95.,130.,col[:,1])
+                col+=np.array([29.,26.,22.])*pearl[:,None]
+                sweep=ax+.31*z-.014*pigment
+                band=smooth(.21,.222,sweep)*(1-smooth(.38,.397,sweep))
+                field=np.maximum(band*.42,smooth(.638,.654,ax)) * smooth(.14,.23,ax)*upper
+                cap=smooth(.541,.554,y-.23*(z+1.08))
+                slate=np.maximum(field,cap)
+                col-=np.array([52.,45.,36.])*slate[:,None]
+                # Straw pinstripe on the fin and a narrow tape return on each tip.
+                stripe=soft(y-.23*(z+1.08)-.578,.010)*smooth(.44,.49,y)
+                tape=soft(ax-.689,.012)*upper
+                accent=.88*np.maximum(stripe,tape)
+                col+= (np.array([211.,178.,117.])-col)*accent[:,None]
+                rough=np.clip(rough+.083*field-.048*accent,0,1)
+                # Keep the side joins off the fin and moving patches. A seal is
+                # a fine paint break on this pale skin, not a black contour.
+                if node!='Body':join.fill(0)
+                else:join*=1-smooth(.29,.39,y)
+                join*=.62;mark*=.74
             if air=='phantom' and name in ('Main_Body','Wing_Tips','IntakePanels','Tail'):
                 # Earth/olive areas cross the existing ochre finish, leaving source lettering/details intact.
                 field=smooth(-.18,.17,np.sin(5*z+3.3*x)+.60*np.sin(8.7*x-2.7*z)+.36*np.cos(7*z+4*x)+.20)

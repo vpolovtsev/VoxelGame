@@ -45,12 +45,13 @@ class App {
     View v;
     bool ready = false, quitting = false, soundReady = false, captureOk = false,
          focused = false, leftDown = false, middleDown = false, hudReady = false;
-    bool orbitDrag = false, fullscreen = false;
+    bool orbitDrag = false, chartDrag = false, fullscreen = false;
     LONG_PTR windowedStyle = 0;
     WINDOWPLACEMENT windowedPlacement{sizeof(WINDOWPLACEMENT)};
     float zoomLimit = 0;
     bool key[256]{};
     Pixel lastPan{};
+    RECT dragBounds{};
     std::array<std::vector<Id>, 9> groups;
     std::array<Id, 9> groupBuildings{};
     float fpsDuration = 0, previewTime = 0;
@@ -66,6 +67,7 @@ class App {
     void start();
     void resetCamera(bool preview = false);
     void center(V2);
+    void focusSelection(float dt);
     void pan(float right, float up);
     void clampCamera();
     void refitZoomLimit();
@@ -73,6 +75,7 @@ class App {
     void toggleFullscreen();
     void cycleSampling();
     void notify(std::string);
+    void releaseDrag();
     void cancel();
     void send(Action, Id target = 0);
     void train(Kind);

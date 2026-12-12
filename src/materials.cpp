@@ -18,10 +18,12 @@ namespace vf {
 namespace {
 using Microsoft::WRL::ComPtr;
 using View = ID3D11ShaderResourceView;
-constexpr UINT width = 1024, levels = 11, layers = 18, count = levels * layers;
+constexpr UINT width = 1024, levels = 11, layers = 25, count = levels * layers;
 constexpr const char* names[layers] = {"turf", "earth", "sand", "rock", "asphalt", "concrete", "brick",
                                       "boards", "bark", "metal", "snow", "roof", "meadow", "forest duff",
-                                      "dry grass", "river gravel", "plaster", "corrugated iron"};
+                                      "dry grass", "river gravel", "plaster", "corrugated iron", "broken sward",
+                                      "worked earth", "stony ground", "alluvial sand", "weathered pavement",
+                                      "drift snow", "pasture mosaic"};
 constexpr const wchar_t* paths[] = {L"assets/materials/albedo.dds", L"assets/materials/detail.dds"};
 constexpr const char* labels[] = {"albedo.dds", "detail.dds"};
 constexpr DXGI_FORMAT formats[] = {DXGI_FORMAT_BC7_UNORM_SRGB, DXGI_FORMAT_BC7_UNORM};
@@ -32,7 +34,7 @@ constexpr UINT sliceBytes() {
     return size;
 }
 using Header = std::array<uint32_t, 37>; // DDS magic + 124-byte DDS_HEADER + 20-byte DDS_HEADER_DXT10
-// Layer 18 carries wreck sheetwork in albedo and plumes in detail. Only
+// The first unpaired layer carries wreck sheetwork in albedo and plumes in detail. Only
 // albedo needs the four printed sheets: no blank normal maps or extra binding.
 constexpr UINT printLayers = 4, uploadCount = count + (1 + printLayers) * levels;
 constexpr UINT cloudProbes = 8 * 5, printBase = count + cloudProbes + levels;

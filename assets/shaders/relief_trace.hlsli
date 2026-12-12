@@ -10,7 +10,7 @@ bool reliefRoot(float3 o,float3 d,float lo,float hi,int2 halfCell,out Contact hi
     hit=(Contact)0;int2 fine=halfCell>>1,patch=(halfCell-1)>>1;
     surveyed=!columnKnown(fine>>3);
     uint4 taps=uint4(landAt(patch,surveyed),landAt(patch+int2(1,0),surveyed),landAt(patch+int2(0,1),surveyed),landAt(patch+1,surveyed));
-    LandPatch l;l.height=(taps&65535u)/1024.;l.mat=(taps>>16)&127u;l.f=0;
+    LandPatch l;l.height=(taps&65535u)/1024.;l.mat=(taps>>16)&127u;l.traffic=(taps&LandTraffic)>>16;l.f=0;
     if(!gentlePatch(l))return false;
     float3 p=mad(d,lo,o);float2 f=saturate(p.xz*8-.5-patch),df=d.xz*((hi-lo)*8);
     float crossTerm=l.height.x-l.height.y-l.height.z+l.height.w;

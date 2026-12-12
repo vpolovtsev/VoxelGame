@@ -76,12 +76,22 @@ void World::Impl::detect(World&w){
  if(check.empty())return;
  int n=wide(w);std::sort(check.begin(),check.end());check.erase(std::unique(check.begin(),check.end()),check.end());
  std::unordered_map<uint64_t,uint32_t> visited;std::vector<uint64_t> frontier;uint32_t group=0;
- for(const auto& f:falls)for(auto c:f.cells)visited.emplace(key(w,c.x,c.y,c.z),0);
+ // Group zero occupies space but cannot carry a load. An edited cell may
+ // already have been replaced since the fragment last moved.
+ for(const auto& f:falls)for(const auto& c:f.cells)if(w.get(c.x,c.y,c.z)==c.m)visited.emplace(key(w,c.x,c.y,c.z),0);
  auto decode=[n](uint64_t v){return GrainSite{int(v%n),int(v/n/n),int(v/n%n)};};
  for(uint64_t seed:check){auto [x,y,z]=decode(seed);if(y<col(w,x,z).base||!cohesive(w.get(x,y,z))||visited.count(seed))continue;
   ++group;frontier.clear();frontier.push_back(seed);visited.emplace(seed,group);bool anchored=false;
   for(size_t i=0;i<frontier.size()&&!anchored;++i){auto [sx,sy,sz]=decode(frontier[i]);
-   for(auto& d:adjacent){int nx=sx+d[0],ny=sy+d[1],nz=sz+d[2];if(!valid(w,nx,ny,nz)||!cohesive(w.get(nx,ny,nz)))continue;if(ny<col(w,nx,nz).base){anchored=true;break;}auto k=key(w,nx,ny,nz);auto r=visited.emplace(k,group);if(r.second)frontier.push_back(k);else if(r.first->second!=group){anchored=true;break;}}}
+   for(auto& d:adjacent){
+    int nx=sx+d[0],ny=sy+d[1],nz=sz+d[2];if(!valid(w,nx,ny,nz)||!cohesive(w.get(nx,ny,nz)))continue;
+    auto k=key(w,nx,ny,nz);auto [mark,fresh]=visited.try_emplace(k,group);
+    // Even a fragment flush with the bed can still break up on the next drop.
+    if(!fresh&&(mark->second==0||mark->second==group))continue;
+    if(!fresh||ny<col(w,nx,nz).base){anchored=true;break;}
+    frontier.push_back(k);
+   }
+  }
   if(!anchored){Falling f;f.seed=mix(uint32_t(seed)^uint32_t(seed>>32));f.cells.reserve(frontier.size());for(auto v:frontier){auto [sx,sy,sz]=decode(v);f.cells.push_back({sx,sy,sz,w.get(sx,sy,sz)});}falls.push_back(std::move(f));}}
  check.clear();
 }
@@ -90,7 +100,14 @@ void World::Impl::drop(World&w,float dt){
  for(size_t i=0;i<falls.size();){auto& f=falls[i];f.speed+=8.4f*dt;f.fraction+=f.speed*dt*8;int travel=int(f.fraction);if(!travel){++i;continue;}f.fraction-=travel;
   auto& cells=f.cells;cells.erase(std::remove_if(cells.begin(),cells.end(),[&](auto g){return w.get(g.x,g.y,g.z)!=g.m;}),cells.end());
   for(auto g:cells)w.set(g.x,g.y,g.z,Mat::Air);
-  int path=travel;for(auto g:cells){path=std::min(path,g.y);for(int d=1;d<=path;++d)if(w.get(g.x,g.y-d,g.z)!=Mat::Air){path=d-1;break;}if(!path)break;}
+  int path=travel;
+  for(const auto& g:cells){
+   // Moving writes suppress normal neighbor checks. Revisit loads left
+   // above the cleared section, including debris that landed on it in flight.
+   if(g.y+1<col(w,g.x,g.z).top)enqueue(w,g.x,g.y+1,g.z);
+   path=std::min(path,g.y);
+   for(int d=1;d<=path;++d)if(w.get(g.x,g.y-d,g.z)!=Mat::Air){path=d-1;break;}
+  }
   if(!cells.empty()&&path==travel){
    for(auto& g:cells){g.y-=path;w.set(g.x,g.y,g.z,g.m);}++i;continue;
   }

@@ -97,8 +97,10 @@ struct WalkingRoute {
  uint64_t idleRevision=0;float idleYaw=0,idleCover=0;int idleCount=-1;bool idleHold=false;
  unsigned count=0,head=0,serial=1,nextSearch=0;
 };
+struct RouteSearch;
 struct Control {
  Action action=Action::Stop;Id ordered=0,focus=0;V2 point{},navGoal{};float reload=0,scan=0,replan=0,exposure=0,orbit=0;bool escrow=false;std::vector<V2> path;
+ std::unique_ptr<RouteSearch> pending;
  Wheelpaths wheelpaths{};
  std::unique_ptr<WalkingRoute> walking;
  bool holdMembers=false;
@@ -108,6 +110,36 @@ struct Contact {V3 point{};float radius=0;bool lane=false;};
 struct Flight {V3 velocity{},aim{},offset{};const WeaponSpec* weapon=nullptr;Id target=0;float gravity=0,drag=0,life=0,speed=0,salvo=1,verticalScale=OperationalMetersPerUnit;bool mines=false;V2 drop{};bool launchFrame=true;};
 struct SearchNode {float f,g;int cell;bool operator<(const SearchNode& b)const{return f!=b.f?f>b.f:cell>b.cell;}};
 struct NavCell {uint32_t search=0;float g=0;int parent=-1;};
+// Only a stalled order needs to keep a frontier between ticks. Store its
+// visited cells in sparse pages, not another theater grid per controller.
+struct RouteSearch {
+ static constexpr int side=16;
+ struct Page {std::array<NavCell,side*side> cells;unsigned watched=0;};
+ struct Watch {V2 center;uint64_t revision;};
+ std::vector<Watch> regions;
+ std::vector<std::unique_ptr<Page>> pages;
+ std::vector<SearchNode> open;
+ V2 from;int end,bank,closest;uint32_t tag;uint64_t epoch;
+ // Watch the same eight-cell neighborhoods as the shared edge cache.
+ // A cut beside an already closed node can change the best route, but a
+ // build on the other side of the theater must not starve this search.
+ bool stale(const World& w,uint64_t current){
+  if(current==epoch)return false;
+  for(const auto& r:regions)if(w.walkRevision(r.center)!=r.revision)return true;
+  epoch=current;return false;
+ }
+ NavCell& node(int k,const World& w){
+  const int n=w.size,x=k%n,z=k/n;
+  auto& page=pages[x/side+(z/side)*((n+side-1)/side)];
+  if(!page)page=std::make_unique<Page>();
+  unsigned bit=1u<<(((x>>3)&1)+2*((z>>3)&1));
+  if(!(page->watched&bit)){
+   const V2 center{(x&~7)+4.f,(z&~7)+4.f};
+   regions.push_back({center,w.walkRevision(center)});page->watched|=bit;
+  }
+  return page->cells[x%side+(z%side)*side];
+ }
+};
 }
 const UnitSpec& spec(Kind k){return roster[int(k)];}
 const BuildSpec& spec(Build b){return fabric[int(b)];}
@@ -118,6 +150,7 @@ struct Game::Impl {
  std::vector<const Unit*> walkNeighbours; // swept crowd candidates; reused across sections
  std::vector<NavCell> localWalk; // lazily allocated only for doors missed by the coarse graph
  struct NavRegion {uint64_t epoch=0,local=0,reset=0;};std::vector<NavRegion> navRegions;uint64_t navReset=1;
+ unsigned routeFrame=0;int routeSlice=0;
  uint32_t random(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
  float noise(){return float(random()>>8)*(1.f/16777216);}
  Unit* unit(Game& g,Id id){return const_cast<Unit*>(g.unit(id));} Building* building(Game& g,Id id){return const_cast<Building*>(g.building(id));}
@@ -129,7 +162,7 @@ struct Game::Impl {
  Building& erect(Game&,int,Build,V2,float,bool);Unit* spawn(Game&,const Building&,Kind);bool exit(Game&,const Building&,Kind,Deployment&);
  void resetOrder(Game&,Unit&,Control&);void intel(Game&);bool signal(const Game&,const Unit&)const;
  bool swept(const Game&,V2,V2,bool,bool crushWire=false)const;void route(Game&,Unit&,Control&,V2);void drive(Game&,Unit&,Control&,V2,bool);
- void findRoute(Game&,Kind,V2 from,V2& goal,std::vector<V2>&);
+ void findRoute(Game&,Kind,V2 from,V2& goal,std::vector<V2>&,Control* order=nullptr);
  bool finePassage(const Game&,V2 from,V2 goal,std::vector<V2>&);
  void prepareMembers(const Game&,Unit&,Control&,const std::array<V2,SquadWalk::Capacity>* stations=nullptr);
  void walkMembers(Game&,Unit&,Control&);
@@ -191,7 +224,7 @@ bool Game::Impl::space(const Game& g,Build k,V2 p,float yaw)const {
   else{
    float t=o.duration>0?sat(o.elapsed/o.duration):0;V2 deck=o.cargo;
    if(o.phase==LaunchPhase::Loading){
-    deck=deck+side*(1.97f*(1-freight::ease(.79f,1,t)));
+    deck=deck+side*freight::sidingOffset(t);
     V2 dolly=o.cargo-axis*(2.65f*freight::ease(.36f,.78f,t));if(intersects(dolly,FreightDolly))return false;
    }
    if(intersects(deck,FreightLauncher))return false;
@@ -243,9 +276,11 @@ void Game::applyBriefing(const Config& draft){
 }
 void Game::step(float dt){
  if(players.empty()||status!=Status::Running||!(dt>0)||!std::isfinite(dt))return;
+ // Subtract the period at accumulator precision. Repeatedly subtracting
+ // .1f costs a whole update by the eighth second of exact 125 ms frames.
  impl->remainder+=dt;
- while(impl->remainder+1.e-7>=tick&&status==Status::Running){
-  impl->remainder-=tick;
+ while(impl->remainder+1.e-7>=SimulationPeriod&&status==Status::Running){
+  impl->remainder-=SimulationPeriod;
   for(size_t i=0;i<units.size();++i){auto& u=units[i];u.previous=snapshot(u);if(squad(u.kind))impl->prepareMembers(*this,u,impl->controls[i]);}
   impl->advance(*this);
  }

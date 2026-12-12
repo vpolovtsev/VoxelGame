@@ -67,6 +67,32 @@ bool testWorld(std::ostream& out){
   w.step(.2f,{});auto n=w.cast({{36.5f*Pitch,5,40.5f*Pitch},{0,-1,0}},4);
   check(n.hit&&n.material==Mat::Brick&&n.point.y<29*Pitch&&n.point.y>2.75f,"detached panel remains ray-visible in flight after the last support is cut");
   w.step(1.7f,{});check(!boxCount(w,33,28,36,47,31,45,Mat::Brick)&&boxCount(w,30,16,34,51,28,49,Mat::Rubble)>0,"detached section leaves independently editable solid rubble");}
+ for(int level:{28,16}){
+  World w;plain(w,6,Mat::Rock);
+  auto post=[&](int x,int top,Mat m){for(int y=16;y<top;++y)w.set(x,y,24,m);};
+  post(22,level+1,Mat::Wood); // a second support for the left brick only
+  for(int x:{23,25}){post(x,level,Mat::Wood);w.set(x,level,24,Mat::Brick);}
+  post(24,level+2,Mat::Wood);w.set(24,level+2,24,Mat::Glass);
+  post(24,level+2,Mat::Air);w.step(.2f,{});
+  check(w.get(24,level,24)==Mat::Glass&&w.get(23,level,24)==Mat::Brick&&w.get(25,level,24)==Mat::Brick,
+        "the falling pane passes between two independently supported bricks");
+  for(int x:{23,25}){post(x,level,Mat::Air);w.set(x,15,24,Mat::Air);}
+  w.step(1.f,{});
+  check(w.get(23,level,24)==Mat::Brick,"a passing fragment does not hide the surviving side support");
+  check(w.get(25,level,24)==Mat::Air&&w.get(25,15,24)==Mat::Rubble,
+        level==16?"a pane about to shatter on the bed cannot anchor a neighbor":"a passing pane cannot hold up a detached brick");
+ }
+ {World w;plain(w,6,Mat::Rock);
+  for(int y=16;y<28;++y)w.set(24,y,24,Mat::Wood);
+  for(int x=23;x<=25;++x)for(int z=23;z<=25;++z)w.set(x,28,z,Mat::Concrete);
+  for(int y=16;y<=31;++y)w.set(27,y,24,Mat::Wood);
+  for(int x=25;x<27;++x)w.set(x,31,24,Mat::Wood);
+  w.set(24,31,24,Mat::Brick);w.set(25,31,24,Mat::Air);w.step(.2f,{});
+  check(w.get(24,29,24)==Mat::Brick&&w.get(24,28,24)==Mat::Concrete,"a falling brick reaches the center of the supported slab");
+  for(int y=16;y<28;++y)w.set(24,y,24,Mat::Air);
+  w.step(1.5f,{});
+  check(w.get(24,28,24)==Mat::Air&&w.get(24,29,24)==Mat::Air&&boxCount(w,23,16,23,26,18,26,Mat::Rubble)==10,
+        "a slab released at vertical contact carries all its debris down without leaving a floating grain");}
  {World w;plain(w,12);V2 center{6,6};check(w.canPlace(Build::Barracks,center,.52f)&&!w.canPlace(Build::HQ,{.4f,.4f},.52f),"rotated footprint fits only inside the map");auto s=w.stamp(Build::Barracks,center,.52f,1);check(s.solids>0&&close(w.integrity(s),1.f)&&!w.canPlace(Build::Mine,center,0),"construction fabric blocks overlapping placement");
   int x=(s.x0+s.x1)/2,z=(s.z0+s.z1)/2,y=int(std::round(w.height({(x+.5f)*Pitch,(z+.5f)*Pitch})/Pitch))-1;
   V3 roofCell{(x+.5f)*Pitch,(y+.5f)*Pitch,(z+.5f)*Pitch};

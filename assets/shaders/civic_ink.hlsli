@@ -37,7 +37,7 @@ float4 wreckColour(float3 p,float3 n,Footprint f,uint family,bool sheet){
         if(w[axis]<=0)continue;
         float3 a=axis==0?along:across,b=axis==1?along:float3(0,-1,0);
         float3 u=(turn.x*a-turn.y*b)*(3.25/1.72),v=(turn.y*a+turn.x*b)*(3.25/1.72);
-        float3 uv=float3(float2(dot(p,u),dot(p,v))+offset,18);
+        float3 uv=float3(float2(dot(p,u),dot(p,v))+offset,PairedStocks);
         float2 gx=float2(dot(f.dx,u),dot(f.dx,v)),gy=float2(dot(f.dy,u),dot(f.dy,v));
         float3 c=photoBase.SampleGrad(photoSampler,uv,gx,gy).rgb;
         float stock=0;
@@ -187,7 +187,7 @@ void civicPrint(inout SurfaceResponse r,ShellShape s,float3 p,float3 n,Footprint
     // The shared sampler wraps for masonry. Keep its tap span inside the
     // sheet at the trim; keep the *original* derivatives for the mip choice.
     float2 radius=min(.5,.5*(abs(gx)+abs(gy))+.5/1024.);
-    float3 ink=photoBase.SampleGrad(photoSampler,float3(clamp(uv,radius,1-radius),18u+stock),gx,gy).rgb;
+    float3 ink=photoBase.SampleGrad(photoSampler,float3(clamp(uv,radius,1-radius),PairedStocks+stock),gx,gy).rgb;
     float2 border=min(uv,1-uv);
     float edge=1-smoothstep(0,.014,min(border.x,border.y));
     float mottling=noise2(uv*float2(6,9)+float2(stock*13,stock*3));

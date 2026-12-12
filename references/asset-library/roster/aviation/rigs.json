@@ -89,9 +89,9 @@
     "factions": [
       "China"
     ],
-    "asset": "references/asset-library/roster/aviation/gripen.glb",
-    "credit": "aviation-gripen",
-    "depiction": "J-10 slot: JAS 39 Gripen class proxy, not a Chengdu model. Single engine, forward canards, delta wing; fictional blue-grey finish.",
+    "asset": "references/asset-library/roster/aviation/chengdu.glb",
+    "credit": "aviation-chengdu",
+    "depiction": "J-10 family game exterior from mgg8’s Chengdu J-10 artwork, with a fictional pearl-grey and slate finish. Not a verified subvariant or livery.",
     "parts": [
       {
         "node": "Body",
@@ -101,9 +101,9 @@
         "node": "CanardL",
         "joint": "control",
         "pivot": [
-          -0.16370966,
-          0.25085318,
-          0.32814518
+          -0.09482281,
+          0.23094731,
+          0.40304409
         ],
         "axis": [
           1,
@@ -116,9 +116,9 @@
         "node": "CanardR",
         "joint": "control",
         "pivot": [
-          0.16560843,
-          0.25085318,
-          0.32814518
+          0.09482281,
+          0.23094731,
+          0.40304409
         ],
         "axis": [
           1,
@@ -129,14 +129,14 @@
       }
     ],
     "noseCue": [
-      4.41e-05,
-      0.2257726,
+      0.0,
+      0.1805218,
       1.335
     ],
     "wingCue": [
-      0.5639274,
-      0.1421867,
-      -0.160209
+      0.4572105,
+      0.0813,
+      -0.274992
     ]
   },
   {

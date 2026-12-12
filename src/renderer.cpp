@@ -53,11 +53,11 @@ struct F4 {float x,y,z,w;};
 F4 pack(V3 v,float w){return {v.x,v.y,v.z,w};}
 struct VisionCB {uint32_t width,viewerBit;float invRasterWidth,roadMask;};
 struct FieldOptics {F4 dome[5],air;};
-FieldOptics fieldOptics(const SolarLight& solar,float cloud){
+FieldOptics fieldOptics(const SolarLight& solar,float cloud,float day){
  // Cosine-convolved RGB moments of the two shipped weather.fgs probes.
  // Basis: 1, up, sun azimuth, P2(up), up * sun azimuth. Mix and expose
  // once per view, not once per pixel or per indirect-light sender.
- const float clear=.64f*(1-cloud),overcast=.84f*cloud;
+ const float clear=(.64f-.26f*day)*(1-cloud),overcast=.84f*cloud;
  auto spectral=[&](V3 v,float w){return F4{v.x*solar.sky.x,v.y*solar.sky.y,v.z*solar.sky.z,w};};
  auto moment=[&](V3 a,V3 b){return spectral(a*clear+b*overcast,0);};
  return {{moment({.5057f,.5829f,.8191f},{.5095f,.4973f,.4832f}),
@@ -70,9 +70,8 @@ FieldOptics fieldOptics(const SolarLight& solar,float cloud){
 struct FrameCB {F4 cameraCenter,right,up,back,solarKey,solarSky,sun,wind,bounds,lRight,lUp,lCenter;VisionCB fog;ActivityLights activity{};FieldOptics optics;};
 struct HistoryCB {F4 lattice,center,right,up,back;HistoryTiles rejected{};F4 lamps[8]{};}; // prior parity projection and local provenance changes
 struct GridCB {int x,z;UINT columns;float spacing;UINT level;float transition,pad[2];};
-struct CoverGrid {int32_t x,z;uint32_t columns,rows;};
-constexpr float CoverSpacing=.46f;
-static_assert(sizeof(CoverGrid)==16);
+struct CoverGrid {int32_t x,z;uint32_t columns,rows,stride;float pitch,pad[2];};
+static_assert(sizeof(CoverGrid)==32);
 struct Instance {F4 a,b,c;V3 invScale2;UINT color,finish;};
 struct MeshBatch {UINT first=0,count=0,cursor=0;};
 struct SelectionRing {F4 foot;float relief;};
@@ -510,11 +509,14 @@ struct Renderer::Impl {
   float maxZ=side*(std::max(0.f,light.x)+std::max(0.f,light.z))+96*light.y+5;
   center=center+light*(.5f*(maxZ+minZ)-dot(center,light));
   const float cloud=sat(g.air.intensity);
+  // At full daylight put more of the incident light in the solar disc
+  // and less in the diffuse hemisphere. Keep the overcast and moon keys.
+  const float day=sat((solar.sky.y-.29f)/.71f);
   return {pack(c.center,c.span),pack(c.right(),ar),pack(c.up(),float(sceneHeight)),pack(c.back(),t),
-          pack(solar.key,solar.intensifier),pack(solar.sky,activeSampling==-2?2.f:3.f),
+          pack(solar.key*(1.f+.35f*day*(1-cloud)),solar.intensifier),pack(solar.sky,activeSampling==-2?2.f:3.f),
           pack(light,v.shadows?1.f:0.f),{g.air.wind.x,g.air.wind.z,cloud,float(g.air.weather)},
           {side,float(occupiedHeight),float(g.config.biome),g.air.temperature},pack(right,extent),pack(up,parts.empty()&&!paperCount?0.f:1.f/(maxZ-minZ)),pack(center,c.span/height),
-          {uint32_t(g.world.size+2)/3,v.screen==Screen::Setup?0u:1u<<g.players[0].team,1.f/sceneWidth,roadRefs.logical?1.f:0.f},{},fieldOptics(solar,cloud)};
+          {uint32_t(g.world.size+2)/3,v.screen==Screen::Setup?0u:1u<<g.players[0].team,1.f/sceneWidth,roadRefs.logical?1.f:0.f},{},fieldOptics(solar,cloud,day)};
  }
  void models(const Game& g,const View& v,float t,const Footprint& visible,V3 light,bool reflected){
   parts.clear();int myTeam=g.players.empty()?0:g.players[0].team;
@@ -625,12 +627,18 @@ struct Renderer::Impl {
  void groundCover(const Footprint& visible,const Game& g,const View& v,SRV* const (&scene)[Slots],ID3D11SamplerState* const* samplers){
   if(v.camera.span/height>.15f)return;
   V2 lo,hi;if(!visible.fieldPrism(float(g.world.size),float(WorldHeight),lo,hi))return;
-  const int x=int(std::floor(lo.x/CoverSpacing)),z=int(std::floor(lo.z/CoverSpacing));
-  CoverGrid grid{x,z,UINT(int(std::ceil(hi.x/CoverSpacing))-x),UINT(int(std::ceil(hi.z/CoverSpacing))-z)};
+  // A nested set of roots: 1 per patch at command scale, up to 16 at
+  // inspection scale. Only dispatch the fine grid while the view is small.
+  const float pixel=v.camera.span/height;
+  const UINT stride=v.camera.span<12 && pixel<.009f?1:v.camera.span<30 && pixel<.024f?2:4;
+  constexpr float pitch=.46f;
+  const UINT side=4/stride;
+  const int x=int(std::floor(lo.x/pitch)),z=int(std::floor(lo.z/pitch));
+  CoverGrid grid{x,z,side*UINT(int(std::ceil(hi.x/pitch))-x),side*UINT(int(std::ceil(hi.z/pitch))-z),stride,pitch,{}};
   const UINT need=grid.columns*grid.rows;
   if(need>coverCapacity){
-   const UINT full=UINT(std::ceil(g.world.size/CoverSpacing));
-   const UINT capacity=std::min(full*full,std::max(need,coverCapacity+coverCapacity/2));
+   const UINT edge=side*UINT(std::ceil(g.world.size/pitch));
+   const UINT capacity=std::min(edge*edge,std::max(need,coverCapacity+coverCapacity/2));
    coverRead.Reset();coverAppend.Reset();D3D11_BUFFER_DESC d{};d.StructureByteStride=3*sizeof(F4);d.ByteWidth=bytes(capacity,d.StructureByteStride);
    d.BindFlags=D3D11_BIND_UNORDERED_ACCESS|D3D11_BIND_SHADER_RESOURCE;d.MiscFlags=D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
    ComPtr<Buffer> stream;check(dev->CreateBuffer(&d,nullptr,&stream),"Allocate ground-cover append stream");

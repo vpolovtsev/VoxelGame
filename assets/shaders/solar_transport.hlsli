@@ -35,7 +35,7 @@ LocalIrradiance localIrradiance(float3 p,float3 normal,bool surveyed){
             incidence*=caster.mat==0?1:caster.mat==11?.32:0;
             if(!historic)incidence*=modelLight(start);
         }
-        float3 albedo=pigment(h.mat);albedo*=albedo; // diffuse mean in linear light
+        float3 albedo=pigmentLinear(pigment(h.mat));
         result.bounced+=w*albedo*(diffuseSky(h.n)+keyIrradiance()*incidence);
     }
     return result;

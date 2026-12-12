@@ -8,7 +8,7 @@ struct Growth {float4 rootHeight;float4 colorPhase;float4 exposure;};
 AppendStructuredBuffer<Growth> newGrowth:register(u0);
 StructuredBuffer<Growth> growth:register(t11);
 Buffer<float> surveySnow:register(t24);
-cbuffer CoverGrid:register(b2){int2 gridOrigin;uint2 gridExtent;}
+cbuffer CoverGrid:register(b2){int2 gridOrigin;uint2 gridExtent;uint gridStride;float patchPitch;}
 uint groundWord(int2 cell,bool surveyOnly){
     int size=(int)bounds.x*8;cell=clamp(cell,0,size-1);
     uint id=cell.x+cell.y*size,value=0;
@@ -20,11 +20,21 @@ float altitude(uint sky){return float(sky&65535)/1024;}
 [numthreads(8,8,1)]
 void coverCS(uint3 tid:SV_DispatchThreadID){
     if(any(tid.xy>=gridExtent))return;
-    int2 cell=gridOrigin+int2(tid.xy);
+    int2 cell=gridOrigin*4+int2(tid.xy*gridStride);
+    uint variant=(cell.x|cell.y)&3;
+    float weight=1;
+    if(variant&1u)weight=(1-smoothstep(.004,.009,lightCenter.w))*(1-smoothstep(7,12,centerSpan.w));
+    else if(variant)weight=(1-smoothstep(.010,.024,lightCenter.w))*(1-smoothstep(15,30,centerSpan.w));
+    if(weight<=0)return;
     uint seed=scramble(asuint(cell.x)*9511261u ^ asuint(cell.y)*32000857u);
     float3 r=float3(random1(seed),random1(seed+3),random1(seed+7));
-    float2 xz=(cell+.06+.88*r.xy)*.46;
+    float2 xz=((cell>>2)+.01+.98*r.xy)*patchPitch;
     if(any(xz<0)||any(xz>=bounds.x))return;
+    // The camera has no roll. Reject off-width roots before any map read,
+    // particularly the many candidates under the full-height prism at zoom.
+    float2 clipXY;
+    clipXY.x=abs(dot(xz-centerSpan.xz,cameraRight.xz))-.5*centerSpan.w*cameraRight.w;
+    if(clipXY.x>1.1)return;
     int2 coarseCell=(int2)xz;bool surveyed=!columnKnown(coarseCell);
     int2 owner=(int2)(xz*8);uint raw=groundWord(owner,surveyed),m=landMat(raw);
     if(raw&LandTraffic)return; // cart ruts and desert wheelways share mineral caps with planted land
@@ -39,20 +49,22 @@ void coverCS(uint3 tid:SV_DispatchThreadID){
     float hi=max(max(heights.x,heights.y),max(heights.z,heights.w)),lo=min(min(heights.x,heights.y),min(heights.z,heights.w));
     if(hi-lo>.30)return;
     float3 root=float3(xz.x,lerp(lerp(heights.x,heights.y,fr.x),lerp(heights.z,heights.w,fr.x),fr.y),xz.y);
-    float2 clipXY=abs(project(root).xy)-1,ndc=2/(centerSpan.w*float2(cameraRight.w,1));
-    if(any(clipXY>ndc*float2(1.1,4.2)))return; // largest clump incl. wind and bank
+    clipXY.y=abs(dot(root-centerSpan.xyz,cameraUp.xyz))-.5*centerSpan.w;
+    if(clipXY.y>4.2)return; // largest clump incl. wind and bank
     float3 samplePos=root+float3(0,.17,0);uint above=materialAtScene(samplePos,surveyed);if(above!=0)return;
     int tile=coarseCell.x+coarseCell.y*(int)bounds.x;
     Skin coat=(Skin)0;if(surveyed)coat.deposit.y=surveySnow[tile];else coat=skins[tile];
     float region=noise2(xz*.21+3),thicket=noise2(xz*.48+16);
-    float patch=smoothstep(.36,.79,thicket*.58+region*.42);
-    float density=arid?lerp(.018,.51,patch):woodland?lerp(.08,.88,patch):tundra?lerp(.07,.48,patch):lerp(.17,.85,patch);
+    float patch=smoothstep(.28,.74,thicket*.58+region*.42);
+    float density=arid?lerp(.012,.43,patch):woodland?lerp(.10,.83,patch):tundra?lerp(.06,.45,patch):lerp(.24,.93,patch);
     if(stubble)density*=.53;
     float nativeArea=lightCenter.w;
     density*=1-smoothstep(.074,.15,nativeArea);
     density*=1-saturate(coat.tread.x*2+coat.tread.w*.60+coat.deposit.w*4+coat.deposit.y*1.8);
     if(r.z>density)return;
-    float size=arid?lerp(.08,.25,patch):woodland?lerp(.075,.30,patch):tundra?lerp(.055,.16,patch):farm?lerp(.035,.22,patch):lerp(.03,.115,patch);
+    // Fine grass fills in between established plants, not twelve extra
+    // full-size yuccas. Stagger emergence without moving a single root.
+    float size=arid?lerp(.08,.25,patch):woodland?lerp(.075,.30,patch):tundra?lerp(.055,.16,patch):farm?lerp(.042,.171,patch):lerp(.035,.114,patch);
     // Species form local populations, not a uniform confetti mix. The entire
     // stand uses the same 72-vertex indirect instance budget as a grass tuft.
     float pick=random1(seed+53);uint form=0; // grass, seed heads, rosette, fallen leaves, arid spear
@@ -61,13 +73,17 @@ void coverCS(uint3 tid:SV_DispatchThreadID){
     else if(woodland&&earth&&pick<.62-.29*region){form=3;size=lerp(.042,.102,thicket);}
     else if(pick<(woodland?.69:tundra?.44:.32)*(.48+.64*thicket)){form=2;size*=woodland?1.13:.91;}
     else if(pick>.91-.18*patch)form=1;
+    if(variant){
+        size*=lerp(.48,.86,random1(seed+94))*smoothstep(0,.42,weight-.58*random1(seed+17));
+        if(!arid && form==2 && pick>.10)form=0;
+    }
     size*=lerp(.53,1.17,random1(seed+31))*(1-.7*coat.tread.x);
     if(size<.025)return;
     float2 slope=8*float2(lerp(heights.y-heights.x,heights.w-heights.z,fr.y),lerp(heights.z-heights.x,heights.w-heights.y,fr.x));
     // The root can be off screen while a wind-bent blade crosses the edge.
     // Orthographic extents include the sideways reach translated up the bank.
     float reach=.01+2.55*size,rise=.012+1.29*size;
-    if(any(clipXY>ndc*float2(reach,reach*length(cameraUp.xz)+abs(cameraUp.y)*(rise+length(slope)*reach))))return;
+    if(any(clipXY>float2(reach,reach*length(cameraUp.xz)+abs(cameraUp.y)*(rise+length(slope)*reach))))return;
     float illum=1;
     [branch] if(sun.w!=0){float3 start=root+float3(0,.20,0);Contact hit=smoothTraceWorld(start,sun.xyz,sunRayReach(start),surveyed);
         if(hit.mat!=0)illum=hit.mat==11?.36:.12;
@@ -75,9 +91,10 @@ void coverCS(uint3 tid:SV_DispatchThreadID){
     uint photo=form==3?13u:arid||stubble?14u:12u;
     float3 pigment=photoBase.SampleLevel(photoSampler,float3(xz*.88,photo),3.8).rgb;
     float val=clamp(dot(pigment,float3(.2126,.7152,.0722))+.065,.065,.38);
-    float3 green=lerp(float3(.34,.68,.24),float3(.63,.80,.31),region);
+    float3 green=lerp(float3(.32,.52,.19),float3(.58,.75,.30),region);
     float3 dry=lerp(float3(.88,.64,.33),float3(.80,.75,.39),thicket);
-    float3 color=val*(arid?dry:lerp(green,dry,saturate((farm?.38:.17)*(1-thicket))));
+    float dryShare=woodland?.12:tundra?.57:farm?.29:.56;
+    float3 color=val*(arid?dry:lerp(green,dry,saturate(dryShare+.54*(.5-thicket))));
     if(form==2)color*=float3(.79,.96,.87);
     if(form==3)color=lerp(float3(.073,.047,.024),float3(.21,.126,.054),r.y)*(.76+.75*val);
     if(stubble)color=val*float3(1.22,.86,.45);
@@ -131,7 +148,7 @@ Stem coverVS(uint vertex:SV_VertexID,uint id:SV_InstanceID){
         y-=h*(shed?.07:.12)*abs(v.x);vein=mid*(1-abs(v.x));
     }
     float3 p=g.rootHeight.xyz+float3(local.x,y+dot(grade,local),local.y);
-    float orient=.45+.55*abs(dot(lean,sun.xz));float3 diffuse=pigment*lerp(.85,1.17,frac(seed*15.43))*(.61+.37*t+.11*vein)*(.90+.12*orient);
+    float orient=.45+.55*abs(dot(lean,sun.xz));float3 diffuse=pigment*lerp(.82,1.18,frac(seed*15.43))*(.42+.65*t+.14*vein)*(.87+.16*orient);
     diffuse+=keyIrradiance()*float3(.030,.039,.017)*t*t*g.exposure.x*(form==3?.16:.68);
     float3 encoded=displayColor(fieldRadiance(diffuse,p));
     Stem o;o.sv=project(p);o.color=lerp(surveyMist(encoded,.39),encoded,g.exposure.y);return o;

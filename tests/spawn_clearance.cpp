@@ -113,8 +113,29 @@ void pocket(std::ostream& out){
  const Unit& support=g.units.back();require(support.kind==Kind::AntiTank&&support.pos.x<site.x,"Crew did not use the alternate exit");inspect(g,support,true);inspect(g,support,false);
  out<<"  Four paid-ready ticks held on the displaced fifth member; one open five-person formation after vacating. Three-person crew used the alternate gate after the vehicle and unfinished plot cleared.\n";
 }
+
+// The closest clear spot outside a barracks is not necessarily a useful
+// departure. Both the anchor and the people must leave for a distant rally.
+void rallyDeparture(std::ostream& out){
+ Game g;Config cfg;cfg.biome=Biome::Desert;cfg.climate=Climate::Clear;cfg.faction=Faction::Russia;
+ g.start(cfg);
+ auto& b=barracks(g);const V2 start=b.pos;
+ Order order;order.action=Action::Rally;order.building=b.id;order.point=g.map.launchPad+V2{-.01f,-2.08f};
+ require(g.issue(0,order).ok,"Could not set distant rally");
+ order.action=Action::Train;order.kind=Kind::AntiTank;
+ require(g.issue(0,order).ok&&g.issue(0,order).ok,"Could not queue consecutive crews");
+ for(int i=0;i<220;++i)g.step(SimulationStep);
+ int crews=0;
+ for(const auto& u:g.units)if(!u.owner&&u.kind==Kind::AntiTank){
+  ++crews;float nearest=len(u.pos-start);
+  for(int i=0;i<u.members;++i)nearest=std::min(nearest,len(u.squadState.walk.members[i].current.pos-start));
+  out<<"  Rally departure #"<<u.id<<" at "<<u.pos.x<<','<<u.pos.z<<", nearest to barracks "<<nearest<<'\n';
+  require(nearest>6,"A paid formation did not clear its starting yard on a distant rally");
+ }
+ require(crews==2,"Expected both queued formations in the field");
+}
 }
 bool spawnClearance(std::ostream& out){
- try{pocket(out);starts(out);return true;}catch(const std::exception& e){out<<"  Spawn clearance: "<<e.what()<<'\n';return false;}
+ try{rallyDeparture(out);pocket(out);starts(out);return true;}catch(const std::exception& e){out<<"  Spawn clearance: "<<e.what()<<'\n';return false;}
 }
 }

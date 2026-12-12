@@ -153,11 +153,12 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
         s.base=lerp(s.base,(.073+1.24*grain)*float3(1.09,1,.84),dust);
         s.rough=lerp(s.rough,.91,dust);
     }
+    [branch] if(m<=7 || m==9 || m==27)landscapeStock(s,m,p,n,f,macro,var,region);
     if(m==7){
         // Oxidized, dusty binder lightens diffusely; recently worn aggregate
         // is darker and smoother. No added lane lines or repeating tar snakes.
         float chalk=smoothstep(.23,.78,.59*macro+.41*var);
-        s.base*=lerp(float3(.53,.57,.62),float3(1.20,1.15,1.08),chalk);
+        s.base*=lerp(float3(.56,.59,.63),float3(1.07,1.04,1.00),chalk);
         s.rough=lerp(clamp(.77*s.rough,.45,.70),.89,chalk);s.bump*=1.12;
         if(n.y>.68)repairedPavement(s,p,f,macro,var);
     }else if(m==9 && n.y>.68){
@@ -179,18 +180,11 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
     }else if(region==1 && m==5){
         windRipples(s,p,n,f,macro,var);
     }else if(region==4 && m>=3 && m<=6){
-        // Along the parish's field strips, combine long irregular changes in
-        // soil moisture and cutting direction, not evenly spaced UI-like rows.
-        float2 field=float2(p.x+.29*p.z,p.z-.29*p.x);
-        // Broad mower passes bend with the headland. Integrate the alternating
-        // tipped heads instead of magnifying them into stripes at survey zoom.
-        float across=field.y+.84*sin(field.x*.057)+.30*(var-.5);
-        float aa=abs(f.dx.z-.29*f.dx.x)+abs(f.dy.z-.29*f.dy.x);
-        float lay=cos(across*2.31)*(1-smoothstep(.42,1.35,aa));
-        float swath=noise2(float2(.063*field.x,.48*across));
-        float vigor=smoothstep(.19,.82,.47*swath+.31*macro+.22*var+.055*lay);
+        // Parcels turn independently. The real surface carries each plough
+        // direction; a second global stripe pattern would cross the beds.
+        float vigor=smoothstep(.14,.86,.64*macro+.36*var);
         if(m==4){
-            s.base*=lerp(float3(.59,.76,.67),float3(1.16,1.09,.92),vigor);
+            s.base*=lerp(float3(.74,.84,.74),float3(1.14,1.04,.94),vigor);
             s.rough=clamp(s.rough+.10*vigor-.04,.57,.99);
         }else if(m==5){
             s.base*=lerp(float3(.61,.54,.43),float3(1.07,1.02,.86),vigor);
@@ -198,10 +192,10 @@ void landFinish(inout SurfaceResponse s,uint m,float3 p,float3 n,Footprint f,flo
         }else{
             // The raised flank of a turned clay bed dries first. Read its
             // direction from the real normal, not a second set of furrows.
-            float rake=dot(n.xz,float2(-.279,.960));
+            float rake=length(n.xz);
             float clod=smoothstep(.036,.115,dot(s.base,float3(.21,.72,.07))+.13*rake);
             s.base*=lerp(float3(.69,.66,.58),float3(1.23,1.12,.98),.50*vigor+.50*clod);
-            if(m==6)s.base*=float3(1.21,.87,.74);
+            if(m==6)s.base*=float3(1.08,.96,.91);
             s.rough=clamp(s.rough+.12*clod,.49,.98);s.bump*=1.22;
         }
     }
@@ -261,20 +255,6 @@ SurfaceResponse fabric(uint m,float3 p,float3 n,Footprint f,float macro,float va
     else if(!f.land && n.y<.48 && (m==8 || m==9 || m==24))facadeFinish(s,m,p,n,f,macro,var);
     else if(m==25)s.metal=.36;
     if(m==13)glassBacking(s,p,n,f,macro);
-    if(f.land)landFinish(s,m,p,n,f,macro,var,region);
-    else if(m==9 && n.y>.72){
-        float3 u=float3(f.right.x,0,f.right.y),v=float3(-f.right.y,0,f.right.x);
-        float cast=max(joint(3.25*dot(p,u),3.32,.023,3.25*(abs(dot(f.dx,u))+abs(dot(f.dy,u)))),
-                       joint(3.25*dot(p,v),2.81,.020,3.25*(abs(dot(f.dx,v))+abs(dot(f.dy,v)))));
-        s.base*=.85+.25*var-.37*cast;s.rough=clamp(s.rough-.11*macro+.08*cast,.49,.98);
-    }
-    if(m==14){
-        float t=cameraBack.w;float2 u=normalize(float2(.83,.55)+windWeather.xy*.13),v=float2(u.y,-u.x);
-        float2 w=.038*u*cos(dot(p.xz,u)*7.9-t*1.1+macro*3.1)+.018*v*cos(dot(p.xz,v)*12.2+t*.82);
-        s.base=lerp(float3(.018,.054,.050),float3(.035,.084,.073),macro);s.rough=.115+.07*windWeather.z;s.bump=float3(w.x,0,w.y);s.ao=1;
-    }
-    if(m==15){s.base=lerp(float3(.052,.115,.119),float3(.23,.32,.31),saturate(value*.6+var*.26));s.rough=.15+.22*s.rough;s.bump*=.20;}
-    if(m==16){s.base=lerp(float3(.015,.012,.010),float3(.046,.041,.034),saturate(2*value));s.rough=max(s.rough,.78);}
     if(m==27 && f.land && !f.exposed){
         // Compacted service tracks and private drives use a screened mineral
         // bed. Dust fills the gaps, not the faces of individual stones.
@@ -293,6 +273,20 @@ SurfaceResponse fabric(uint m,float3 p,float3 n,Footprint f,float macro,float va
         s.base=lerp(binder*float3(.98,.98,1),grain,exposed*(.39+.16*var))*(.85+.25*macro);
         s.rough=.57+.38*s.rough;s.metal=0;
     }
+    if(f.land)landFinish(s,m,p,n,f,macro,var,region);
+    else if(m==9 && n.y>.72){
+        float3 u=float3(f.right.x,0,f.right.y),v=float3(-f.right.y,0,f.right.x);
+        float cast=max(joint(3.25*dot(p,u),3.32,.023,3.25*(abs(dot(f.dx,u))+abs(dot(f.dy,u)))),
+                       joint(3.25*dot(p,v),2.81,.020,3.25*(abs(dot(f.dx,v))+abs(dot(f.dy,v)))));
+        s.base*=.85+.25*var-.37*cast;s.rough=clamp(s.rough-.11*macro+.08*cast,.49,.98);
+    }
+    if(m==14){
+        float t=cameraBack.w;float2 u=normalize(float2(.83,.55)+windWeather.xy*.13),v=float2(u.y,-u.x);
+        float2 w=.038*u*cos(dot(p.xz,u)*7.9-t*1.1+macro*3.1)+.018*v*cos(dot(p.xz,v)*12.2+t*.82);
+        s.base=lerp(float3(.018,.054,.050),float3(.035,.084,.073),macro);s.rough=.115+.07*windWeather.z;s.bump=float3(w.x,0,w.y);s.ao=1;
+    }
+    if(m==15){s.base=lerp(float3(.052,.115,.119),float3(.23,.32,.31),saturate(value*.6+var*.26));s.rough=.15+.22*s.rough;s.bump*=.20;}
+    if(m==16){s.base=lerp(float3(.015,.012,.010),float3(.046,.041,.034),saturate(2*value));s.rough=max(s.rough,.78);}
     if(m>=19 && m<=22){
         s.base=enamelStock(m)*(.78+.48*saturate(value));s.rough=max(.54,s.rough);s.metal=.08;
     }
@@ -321,7 +315,8 @@ SurfaceResponse coverResponse(Cover c,float3 p,float3 n,Footprint f,float macro,
         float w=extractWeight(c,id);
         if(w<=.001)continue;
         f.exposed=f.land && (c.exposed || (id&FreshStock)!=0);
-        SurfaceResponse s=fabric(id&~FreshStock,p,n,f,macro,var,roof,bark,stemAxis);
+        f.wheelway=(id&RoadStock)!=0;
+        SurfaceResponse s=fabric(id&127u,p,n,f,macro,var,roof,bark,stemAxis);
         outp=mixResponse(outp,s,w/(sum+w));sum+=w;
     }
     return outp;
@@ -395,6 +390,13 @@ Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float 
         rainSkin(p.xz,f,windWeather.z*(m==14?1:c.pool),r);
     float exposure=.45+.64*var+.24*(1-macro);float drift=lerp(.18,.58,exposure);
     if(isGround && bounds.z==3)drift+=.28*dot(n.xz,float2(.82,.57));
+    SurfaceResponse bank=(SurfaceResponse)0;
+    [branch] if(isGround && m!=14 && snow>.025){
+        bank=fieldPhoto(23,p.xz,n,f);
+        // Windbreaks and exposed gravel from the 80 m scan control where
+        // the simulated deposit first takes hold, never its actual depth.
+        drift+=.58*(.27-luminanceOf(bank.base))*smoothstep(.025,.17,snow);
+    }
     float snowMask=(m==14?0:smoothstep(0,.46,snow-drift*(1-.47*snow)))*catchment;
     // Classify the underlying coat BEFORE snow dilutes its metal fraction.
     // Only the uncovered area can return an image; snow itself is diffuse.
@@ -404,6 +406,13 @@ Condition weatherSurface(float3 p,float3 n,uint m,Footprint f,float macro,float 
         SurfaceResponse frost=photograph(10,p,n,f,macro,var,true,false);
         frost.base=lerp(frost.base,dot(frost.base,float3(.21,.72,.07)).xxx,.62)*float3(.93,.965,1)*lerp(.82,.96,windWeather.z);
         frost.bump*=.47;frost.rough=clamp(frost.rough,.57,.95);frost.ao=lerp(.76,1,frost.ao);
+        if(isGround){
+            float cover=smoothstep(.025,.17,snow);
+            frost.base*=1+cover*.88*(luminanceOf(bank.base)-.27);
+            frost.bump+=cover*bank.bump;
+            frost.rough=lerp(frost.rough,bank.rough,.37*cover);
+            frost.ao*=lerp(1,bank.ao,.55*cover);
+        }
         float lobe=sqrt(lerp(r.rough*r.rough,frost.rough*frost.rough,snowMask));
         r=mixResponse(r,frost,snowMask);r.rough=lobe;
     }

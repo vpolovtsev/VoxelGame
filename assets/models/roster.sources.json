@@ -1,14 +1,14 @@
 {
   "format": "FGR2",
-  "sha256": "e493b0a29bac87b87c8cfc5c0db25013a23e415db3b0c1b5f1a226e761c807aa",
+  "sha256": "831e6bb03ee3e66fa39b130d8e311e442842083a51bef4007a9d4665ffc4d9cc",
   "resources": {
     "rigs": 28,
     "mounts": 352,
     "ranges": 323,
-    "vertices": 310661,
-    "indices": 678987,
+    "vertices": 313497,
+    "indices": 693462,
     "material_pages": 24,
-    "bytes": 56694914
+    "bytes": 56769240
   },
   "recipe": "python -B tools/roster/cook.py",
   "changes": "Preserved prepared exterior scenes and material charts; packed, quantized and budgeted each articulated node. Kept the painted sides of creases facing out after fitting each rigid part to game proportions. Separated the painted tank roof stations from their turret skins. Fitted faction marking sockets to the exposed cooked vehicle skin. The Russian tank and NATO helicopter use editable Blender workshop exteriors.",
@@ -207,146 +207,146 @@
     {
       "kind": "Recon",
       "faction": "NATO",
-      "depiction": "Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe.",
+      "depiction": "Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.",
       "credits": [
         "drones/twinboom"
       ],
       "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
       "rig": 19,
       "parts": 2,
-      "rest_triangles": 928
+      "rest_triangles": 1092
     },
     {
       "kind": "Recon",
       "faction": "China",
-      "depiction": "Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller.",
+      "depiction": "Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.",
       "credits": [
         "drones/wildfire"
       ],
       "asset": "references/asset-library/roster/drones/scout-vtail.glb",
       "rig": 20,
       "parts": 1,
-      "rest_triangles": 900
+      "rest_triangles": 2280
     },
     {
       "kind": "Recon",
       "faction": "Russia",
-      "depiction": "Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller.",
+      "depiction": "Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller.",
       "credits": [
         "drones/wildfire"
       ],
       "asset": "references/asset-library/roster/drones/scout-vtail.glb",
       "rig": 20,
       "parts": 1,
-      "rest_triangles": 900
+      "rest_triangles": 2280
     },
     {
       "kind": "Recon",
       "faction": "Iran",
-      "depiction": "Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe.",
+      "depiction": "Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe.",
       "credits": [
         "drones/twinboom"
       ],
       "asset": "references/asset-library/roster/drones/scout-twinboom.glb",
       "rig": 19,
       "parts": 2,
-      "rest_triangles": 928
+      "rest_triangles": 1092
     },
     {
       "kind": "Loiter",
       "faction": "NATO",
-      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
       "rig": 21,
       "parts": 4,
-      "rest_triangles": 476
+      "rest_triangles": 640
     },
     {
       "kind": "Loiter",
       "faction": "China",
-      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
       "rig": 21,
       "parts": 4,
-      "rest_triangles": 476
+      "rest_triangles": 640
     },
     {
       "kind": "Loiter",
       "faction": "Russia",
-      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
       "rig": 21,
       "parts": 4,
-      "rest_triangles": 476
+      "rest_triangles": 640
     },
     {
       "kind": "Loiter",
       "faction": "Iran",
-      "depiction": "Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica.",
+      "depiction": "Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model.",
       "credits": [
         "drones/zephyr"
       ],
       "asset": "references/asset-library/roster/drones/loiter-delta.glb",
       "rig": 21,
       "parts": 4,
-      "rest_triangles": 476
+      "rest_triangles": 640
     },
     {
       "kind": "FPV",
       "faction": "NATO",
-      "depiction": "Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "depiction": "Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-violet.glb",
       "rig": 22,
       "parts": 5,
-      "rest_triangles": 1965
+      "rest_triangles": 3636
     },
     {
       "kind": "FPV",
       "faction": "China",
-      "depiction": "Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "depiction": "Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-ember.glb",
       "rig": 23,
       "parts": 5,
-      "rest_triangles": 1972
+      "rest_triangles": 3636
     },
     {
       "kind": "FPV",
       "faction": "Russia",
-      "depiction": "Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "depiction": "Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-violet.glb",
       "rig": 22,
       "parts": 5,
-      "rest_triangles": 1965
+      "rest_triangles": 3636
     },
     {
       "kind": "FPV",
       "faction": "Iran",
-      "depiction": "Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture.",
+      "depiction": "Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model.",
       "credits": [
         "drones/racing-duo"
       ],
       "asset": "references/asset-library/roster/drones/fpv-ember.glb",
       "rig": 23,
       "parts": 5,
-      "rest_triangles": 1972
+      "rest_triangles": 3636
     },
     {
       "kind": "Plane",
@@ -363,14 +363,14 @@
     {
       "kind": "Plane",
       "faction": "China",
-      "depiction": "J-10 slot: JAS 39 Gripen class proxy, not a Chengdu model. Single engine, forward canards, delta wing; fictional blue-grey finish.",
+      "depiction": "J-10 family game exterior from mgg8’s Chengdu J-10 artwork, with a fictional pearl-grey and slate finish. Not a verified subvariant or livery.",
       "credits": [
-        "aviation/aviation-gripen"
+        "aviation/aviation-chengdu"
       ],
-      "asset": "references/asset-library/roster/aviation/gripen.glb",
+      "asset": "references/asset-library/roster/aviation/chengdu.glb",
       "rig": 12,
       "parts": 3,
-      "rest_triangles": 17930
+      "rest_triangles": 17712
     },
     {
       "kind": "Plane",
@@ -520,6 +520,23 @@
         "references/asset-library/roster/aviation/originals/apache.json": "9b858eac1611b63a1bd8081866f56c583768b7229518913a6dc9029715ba5d78"
       }
     },
+    "aviation/aviation-chengdu": {
+      "title": "Chengdu J-10 — 65357",
+      "author": "mgg8",
+      "source": "https://sketchfab.com/3d-models/chengdu-j-10-65357-6060d4d53f2c4e80abdf4059b912db3a",
+      "license": "Creative Commons Zero v1.0 Universal (CC0-1.0)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "original": "references/asset-library/roster/aviation/originals/chengdu.glb",
+      "original_sha256": "e447107c6e5877e336b2810ae88f9b5fa8329586b32486abba21ac8fb1159cc2",
+      "retrieval": "https://airmuseums.co.uk/models/aircraft/chengdu-j-10.glb",
+      "creator_profile": "https://sketchfab.com/mgg8",
+      "attribution": "Aviation Gazetteer: https://airmuseums.co.uk/hangar/chengdu-j-10 (public GLB download). The artist describes the original as a procedural Blender model created with AI assistance.",
+      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Kept the artist’s exterior, raised glazing frames and painted surfaces. Separated both foreplanes for the paired game animation. Omitted static display extras, interior and lettering. Rejoined paint seams, simplified the mesh and adapted the projected maps, glazing and trim for a fictional game livery. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
+      "embedded_notice": {},
+      "supporting_files_sha256": {
+        "references/asset-library/roster/aviation/originals/chengdu.json": "13d1153cbade52ff460fa995fcf89b3d3248d696af01b6600084be55d116d12c"
+      }
+    },
     "aviation/aviation-cobra": {
       "title": "Bell AH1 Cobra",
       "author": "Shreyash",
@@ -584,28 +601,6 @@
       },
       "supporting_files_sha256": {
         "references/asset-library/roster/aviation/originals/flanker.json": "d169c87afdee29ede88094e8cb8ef3f6affa8a5e85cfd2704ff67c9872e127da"
-      }
-    },
-    "aviation/aviation-gripen": {
-      "title": "JAS 39 Gripen",
-      "author": "Emanuelb",
-      "source": "https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab",
-      "license": "CC BY 4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Detached the two complete modeled foreplanes. Added local slate, steel and canopy material swatches to the source’s untextured neutral finish. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.",
-      "original": "references/asset-library/roster/aviation/originals/gripen.glb",
-      "original_sha256": "24984ca45f6d02b525f3a82955820a2bee783b2375a7a76ee5db0202c61c3e23",
-      "retrieval": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-151/d0bd590a518643fd9780ac067737b7ab.glb",
-      "creator_profile": "https://sketchfab.com/Emanuelb",
-      "attribution": "Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.",
-      "embedded_notice": {
-        "author": "Emanuelb (https://sketchfab.com/Emanuelb)",
-        "source": "https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab",
-        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-        "title": "JAS 39 Gripen"
-      },
-      "supporting_files_sha256": {
-        "references/asset-library/roster/aviation/originals/gripen.json": "a4deb0f708efab3eeac4bf0e2ec796445f55fd053f7aed42e673a4c3a7db7fac"
       }
     },
     "aviation/aviation-hind": {
@@ -680,7 +675,7 @@
       "source": "https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Separated the two authored sport liveries from their staged scene, recovered neutral fit, retained the painted body and carbon UV charts in opaque PBR, omitted the transparent camera cover and subpixel hardware, reduced geometry and isolated four independently spinning propellers. No original animation distributed.",
+      "changes": "Separated the two staged racing quads, recovered neutral fit and isolated four spinning propellers each. Retained the camera and frame, restored the small rear join, omitted the translucent cover and subpixel hardware, simplified surfaces and corrected crease normals. Reworked the artist's paint and carbon weave as opaque PBR with worn slate and sand finishes, distinct modeled upper covers and webbing detail. No original animation distributed.",
       "original": "references/asset-library/roster/drones/originals/racing-duo/original.glb",
       "original_sha256": "167783758199e232b4a6ef9c5fb559a8bcc8fb1d27a51744b0bb0ab48c890d12",
       "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-049/8dad3a7b70e14b8eac8db34e96006029.glb",
@@ -701,7 +696,7 @@
       "source": "https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Scaled and recentered for game presentation; retained the artist's twin-boom exterior, separate pusher, UVs and original base/normal/metallic-roughness maps, reduced map resolution. No original animation distributed.",
+      "changes": "Scaled and recentered the twin-boom exterior and separate rear propeller, corrected crease normals, fitted a raised forward lid and added weathered panel breaks over the artist's banded slate paint. Repacked the original paint, normal and material maps. No original animation distributed.",
       "original": "references/asset-library/roster/drones/originals/twinboom/original.glb",
       "original_sha256": "5b3656cc3350a05fb5ad7efafce6adcf4aae43dc2419d9690de6d9bbd4027f00",
       "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-087/5ab5afa6881646c082aa0171353316e8.glb",
@@ -722,7 +717,7 @@
       "source": "https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "changes": "Simplified and oriented the civilian survey shell and V tail; original uniform vertex pigment carried into the PBR base color. No exposed propeller in the artwork; no moving geometry invented. No maps or authored animations in the original.",
+      "changes": "Removed duplicate internal faces, centered the V tail, broadened the boom, shaped the outer wing tips and fitted a molded dorsal cover to the civilian survey shell. Replaced the plain vertex pigment with new UVs, sage and charcoal paint, a fictional survey stencil, panel seals, wear and PBR maps. No exposed propeller or animation in the source; no moving geometry added.",
       "original": "references/asset-library/roster/drones/originals/wildfire/original.glb",
       "original_sha256": "9b93d4c77423e471a6e149f7942c954956c704cc2b6a7b5e3b1a290c240e24fa",
       "distribution": "https://huggingface.co/datasets/allenai/objaverse/resolve/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/glbs/000-066/0de76ed4ae1b4bc7a2e34cc9309c5c64.glb",
@@ -743,7 +738,7 @@
       "source": "https://app.gazebosim.org/OpenRobotics/fuel/models/Zephyr%20Delta%20Wing",
       "license": "Creative Commons Zero v1.0 Universal (CC0-1.0)",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "changes": "Converted the original exterior COLLADA mesh and accompanying wing paint to glTF; triangulated surfaces, retained separate author-positioned elevons and pusher propeller, folded repeated UV islands into the same map, oriented and scaled for presentation. No simulation data or animations used.",
+      "changes": "Triangulated, oriented and scaled the civilian flying-wing exterior from COLLADA. Fitted a molded center cover and replaced the sport livery with original weathered khaki panels, a fictional survey stencil, edge tape and material relief. Preserved separate author-positioned elevons and rear propeller. No simulation data or animations used.",
       "original": "references/asset-library/roster/drones/originals/zephyr/wing.dae",
       "original_sha256": "14775bcd5dd2b610a128e73d35979f5434d94cc923dd7955e8ea1be3d92aadf1",
       "distribution": "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Zephyr%20Delta%20Wing/3/files/meshes/wing.dae",
@@ -1088,10 +1083,10 @@
     "references/asset-library/roster/ground/rigs/komodo-signal.glb": "37a251bd0a5775df756702f7298ccd28ba0310b0cd4e73904a3d71e9a68fd525",
     "references/asset-library/roster/ground/rigs/ural-signal.glb": "4a52b472474c5477e7341b69f7e12be1250f3b397fdc6fd5cf01719adceb6e8c",
     "references/asset-library/roster/ground/rigs/gaz-signal.glb": "a7f45c70a690f3dbc67d539e318f271d618254cd9877d6ff18428045f2e38903",
-    "references/asset-library/roster/aviation/rigs.json": "ebc91dea5bf600e9c3b227734b262d493b9945fe8bf5e9b3b464abf432c43342",
-    "references/asset-library/roster/aviation/sources.json": "c1b9082f35689107655309d7fa69a0fbf47df42c812d63ffd39816a7b1374760",
+    "references/asset-library/roster/aviation/rigs.json": "2cf3f413391b16fec9c0e2a43e1b99a1f8cc65d74997b940c6f4e592f3c128b5",
+    "references/asset-library/roster/aviation/sources.json": "9c36d6d5adc1dcd6130ab46cbedbbae5e04bdf4dd54dbad70570323604a69403",
     "references/asset-library/roster/aviation/falcon.glb": "59d4e287019534a460532d0cff0650a6ba9e2353c0ae752ff98f52e0c4c7661f",
-    "references/asset-library/roster/aviation/gripen.glb": "5b57aced54c62e38a409fa86d6e1ee1e583c6ddd5a14545519ff3d74242f94c7",
+    "references/asset-library/roster/aviation/chengdu.glb": "6546c10afe66480ac14533c730a04ca0687a53eaf7924a2b11b067f640262263",
     "references/asset-library/roster/aviation/flanker.glb": "b410fa36e5886ed9ff3ce6567a6f296cf6de9b369eaa3b93242a9da3883ce42a",
     "references/asset-library/roster/aviation/phantom.glb": "f4669b347a667c791df5fcb0b7c9fbdb545e2902f57c47cf64988e58aaaaed1d",
     "references/asset-library/roster/aviation/apache.glb": "dc2ab4f5472100102962e6c413a2cc264328b6cb6e8a593010430cdace063b9c",
@@ -1100,13 +1095,13 @@
     "references/asset-library/roster/aviation/tiger.glb": "57929bed9f5e38456daa91a345b6176c6e4e8614bb5d1e98515b524073fc42ff",
     "references/asset-library/roster/aviation/hind.glb": "18120cd21b81d11087568b44428f2f4ac7ce8e5ba6bb438d461688f67eb3d3f7",
     "references/asset-library/roster/aviation/cobra.glb": "662d058cb929617a88c14828d52da677f1ec9c5b137e719773f9e529f69ce15a",
-    "references/asset-library/roster/drones/rigs.json": "7643039690b8be9f5415928c2eae596a9779e40f6138a1b5dd6ad4d2b8971fdf",
-    "references/asset-library/roster/drones/sources.json": "f11c1681f1df000380c2e1e35573cdd75bcba0f5265bbddd52a3ff90ce4d3490",
-    "references/asset-library/roster/drones/scout-twinboom.glb": "ba0c625779b12f42c84881adf7ad247062a9792d35f5bfbb88da67501d6ce5bf",
-    "references/asset-library/roster/drones/scout-vtail.glb": "fdf511dc44b17463dcb6cb1503845f9fecb5e50f3cfdea1af68433de6b2e26ea",
-    "references/asset-library/roster/drones/loiter-delta.glb": "2d6f3ac046fca346455fa67ef26da0786dcb17ee9c5311b552d1117a4984ea9a",
-    "references/asset-library/roster/drones/fpv-violet.glb": "2902e36d25f93eab8739058783514b09c795316885b8bafe4d0689fae0939e35",
-    "references/asset-library/roster/drones/fpv-ember.glb": "ea3e75c8c59ff31cd439736306e80cd26b9d9384998374df6a3ef7a6ed21e0cb",
+    "references/asset-library/roster/drones/rigs.json": "43b86b8128761bf8aae5081cd64519dd4e0492d2bd9a1e4a8e4cdcd0373ad696",
+    "references/asset-library/roster/drones/sources.json": "7d8d737747e2888eb742d1fbe0d06b0fc315c8d4cfdd8ea8c8e4ea222d487fff",
+    "references/asset-library/roster/drones/scout-twinboom.glb": "503374877a08481851d2469e70a20c4eba1db874a4ae656bfef63210f7574789",
+    "references/asset-library/roster/drones/scout-vtail.glb": "52a4b486bf5d6a7bbd18b97256cc61764ab80bebc1e4da99d8da316e73548c47",
+    "references/asset-library/roster/drones/loiter-delta.glb": "a1c74dddc5a3d4d894c9b33e2a2b10cfcba37eb6decd4b26ee20a03b5988de91",
+    "references/asset-library/roster/drones/fpv-violet.glb": "93c0936c76998ce87a6866b21453addf4ca4f2ec12fe9dd9a9a8a372294624b7",
+    "references/asset-library/roster/drones/fpv-ember.glb": "807f1aba84d0c2ee3e41d97ba443481ce01a5092bca3ee9b2e533a57ca543117",
     "references/asset-library/roster/infantry/rigs.json": "0979cd3c7bdd50627fda8b237e071dcc3ada1b38f8c3f9703d121255f64d3a35",
     "references/asset-library/roster/infantry/sources.json": "93d5dae8517bba3ce5a62106a5899d2eadf8f8fe471d956a620fa95d0af2e2ae",
     "references/asset-library/roster/infantry/nato-field.glb": "e60e6211d57a989d6390029bf86af05ba0c2ba5b7ed5e0a4df161d66a83f2fba",

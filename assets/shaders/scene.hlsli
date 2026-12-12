@@ -30,6 +30,8 @@ Buffer<uint> intel : register(t4);
 Buffer<uint> surveyDirectory : register(t5);
 Texture2DArray<float4> photoBase : register(t6);
 Texture2DArray<float4> photoDetail : register(t7);
+// First unpaired slice: wreck pigment / optical clouds. Prints follow in albedo only.
+static const uint PairedStocks=25u;
 Buffer<uint> liveLand : register(t8);
 Buffer<uint> surveyLand : register(t9);
 SamplerComparisonState shadowSampler : register(s0);
@@ -77,7 +79,11 @@ float modelLight(float3 p) {
     if(lightUp.w==0)return 1;
     float3 q=sunProject(p).xyz;
     float2 uv=q.xy*float2(.5,-.5)+.5;
-    return modelShadow.SampleCmpLevelZero(shadowSampler,uv,q.z-.045*lightUp.w);
+    // At inspection zoom a fixed .045-unit offset can clear an entire
+    // boot sole. Track the PCF footprint, with a floor for D16 rounding.
+    uint w,h;modelShadow.GetDimensions(w,h);
+    float bias=max(1./65535.,min(.045,1.6*lightRight.w/w)*lightUp.w);
+    return modelShadow.SampleCmpLevelZero(shadowSampler,uv,q.z-bias);
 }
 uint scramble(uint x) { x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; return x^(x>>16); }
 float random1(uint x) { return (scramble(x)>>8)*(1.0/16777216.0); }
@@ -124,11 +130,15 @@ float3 surveyMist(float3 color,float haze){
 }
 float3 pigmentLinear(float3 c){return c<=.04045?c/12.92:pow((c+.055)/1.055,2.4);}
 // Only for scene radiance written to the UNORM world target (read later as
-// sRGB). A unit-slope toe preserves occlusion and night signal. Roll off the
-// peak, not the channels independently: bright paint and glints keep hue.
+// sRGB). Increase daylight separation around middle grey before the shoulder.
+// One luminance gain preserves hue; the peak rolls off without clipping a
+// single channel. The night intensifier still sees the original linear toe.
 float3 displayColor(float3 c){
-    c=max(0,c);float peak=max(c.r,max(c.g,c.b)),excess=max(0,peak-.5);
-    c*=1-excess*excess/(max(.5,peak)*(.5+excess));
+    c=max(0,c);
+    float y=dot(c,float3(.2126,.7152,.0722));
+    c*=1+daylight()*(.48-.14/(.21+y));
+    float excess=max(0,max(c.r,max(c.g,c.b))-.5);
+    c*=(.25+excess)/(.25+excess+excess*excess);
     return c<=.0031308?12.92*c:1.055*pow(c,1/2.4)-.055;
 }
 float3 fieldRadiance(float3 c,float3 p){
@@ -137,7 +147,10 @@ float3 fieldRadiance(float3 c,float3 p){
     // Limit the veil at theater scale so a distant silhouette stays readable.
     float path=max(0,1.3*centerSpan.w-dot(p-centerSpan.xyz,cameraBack.xyz));
     float tau=path*airLight.w;
-    return lerp(c,airLight.rgb,tau/(1+4*tau));
+    // Clear daytime air scatters less skylight than the rain-filled dome.
+    // Preserve the path gradient and the separate survey/visibility mask.
+    float veil=(1-.34*daylight()*(1-windWeather.z))*tau/(1+4*tau);
+    return lerp(c,airLight.rgb,veil);
 }
 float2 quadCorner(uint id) {
     static const float2 corners[6]={float2(-1,-1),float2(1,-1),float2(-1,1),float2(-1,1),float2(1,-1),float2(1,1)};

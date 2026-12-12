@@ -6,7 +6,6 @@
 namespace fgcheck {
 namespace {
 Pixel rounded(Pixel p){return {std::round(p.x),std::round(p.y)};}
-void key(HWND w,unsigned k){SendMessageW(w,WM_KEYDOWN,k,0);SendMessageW(w,WM_KEYUP,k,0);}
 void wheel(Driver& d,int steps){
     const auto& v=d.app.view();POINT p{v.width/2,v.height/2};
     require(ClientToScreen(d.app.window(),&p)!=0,"Cannot address zoom gesture");
@@ -65,6 +64,44 @@ Pixel destination(Driver& d,const Unit& u){
     }
     require(high>-1e8f,"No unobstructed outdoor destination in the player view");return best;
 }
+// Repeat the actual obstruction after the film, with the formation stopped.
+// A canceled hold must leave that view alone; a fresh hold must clear it.
+void trackingRoof(Driver& d,Id id,float obstructedYaw,std::ostream& out) {
+    const auto& g=d.app.match();const auto& v=d.app.view();const HWND window=d.app.window();
+    auto space=[&](UINT message,LPARAM flags=0){SendMessageW(window,message,VK_SPACE,flags);};
+    d.button(UiCmd::Resume);d.press(VK_F3);d.press(VK_SPACE);
+    orbit(d,std::round(std::remainder(obstructedYaw-v.camera.yaw,2*Pi)/.0075f));
+    const int members=g.unit(id)->members;
+    auto sight=[&]{return sightline(d,*g.unit(id));};
+    const auto roof=sight();
+    require((roof.blocked|roof.visible)==(1u<<members)-1 && roof.count()*2<members,
+            "Could not return to the obstructed street view with the whole formation in frame");
+    const auto low=v.camera;
+    auto interrupted=[&](const char* why){
+        space(WM_KEYDOWN,1L<<30); // queued repeat, not a second physical press
+        d.draw(.125f);space(WM_KEYUP);
+        require(v.camera.elevation==low.elevation && v.camera.yaw==low.yaw && sight().count()*2<members,why);
+    };
+    space(WM_KEYDOWN);space(WM_SYSKEYUP);
+    interrupted("A system-key release left the camera tracking");
+    space(WM_KEYDOWN);SendMessageW(window,WM_KILLFOCUS,0,0);SendMessageW(window,WM_SETFOCUS,0,0);
+    interrupted("Focus loss let a repeated Space restart tracking");
+    space(WM_KEYDOWN);d.press('P');d.press('P');
+    interrupted("Resume restored an interrupted camera gesture");
+    SendMessageW(window,WM_KEYDOWN,VK_CONTROL,0);d.press('1');SendMessageW(window,WM_KEYUP,VK_CONTROL,0);
+    space(WM_KEYDOWN);d.press('9');require(v.selected.empty(),"Empty group did not clear the selection");
+    d.press('1');require(v.selected.size()==1&&v.selected.front()==id,"Lost the stored street formation");
+    interrupted("Tracking crossed from an old selection into a recalled group");
+    d.capture(L"06-roof-before-hold.bmp");
+    space(WM_KEYDOWN);
+    for(int i=0;i<10;++i)d.app.advance(.125f);
+    space(WM_KEYUP);d.capture(L"07-held-tracking.bmp");
+    const auto open=sight();
+    require(v.camera.yaw==low.yaw && open.count()*2>members && (open.visible&roof.blocked),
+            "Holding Space failed to reveal the formation above the roof at the player's bearing");
+    out<<"  Inspection hold: "<<roof.count()<<" -> "<<open.count()<<" exposed members without changing bearing; "
+           "release, focus loss, pause and group changes all canceled follow.\n";
+}
 }
 
 bool fieldWalk(const fs::path& output,std::ostream& out){
@@ -91,16 +128,21 @@ bool fieldWalk(const fs::path& output,std::ostream& out){
     std::ofstream trace(d.dir/"people.csv");trace.exceptions(std::ios::badbit|std::ios::failbit);
     trace<<"frame,simulation_s,member,x,y,z,travel,cover\n"<<std::fixed<<std::setprecision(4);
     constexpr int count=216;constexpr float dt=1.f/24.f;const float before=g.time;
-    int reframed=-1;unsigned blocked=0;float previousYaw=v.camera.yaw,outTurn=0,backTurn=0;
+    int reframed=-1;unsigned blocked=0;float previousYaw=v.camera.yaw,outTurn=0,backTurn=0,obstructedYaw=0;
+    SendMessageW(d.app.window(),WM_KEYDOWN,VK_SPACE,0); // one hold, not a synthetic tap before every frame
     for(int n=0;n<count;++n){
-        key(d.app.window(),VK_SPACE);if(n==104)SendMessageW(d.app.window(),WM_KEYDOWN,'E',0);
-        if(n==118)SendMessageW(d.app.window(),WM_KEYUP,'E',0);
+        if(n==104)SendMessageW(d.app.window(),WM_KEYDOWN,'E',0);
+        if(n==118){
+            SendMessageW(d.app.window(),WM_KEYUP,'E',0);
+            SendMessageW(d.app.window(),WM_KEYUP,VK_SPACE,0);
+        }
         // Keep the foreground roof in the film, then demonstrate a real
         // player orbit back into a useful sightline rather than filming it.
         const float delta=std::remainder(v.camera.yaw-previousYaw,2*Pi);previousYaw=v.camera.yaw;
         if(n>104&&n<=132)outTurn+=delta;
         if(n>132&&reframed<0)backTurn+=delta;
         if(n==132){
+            obstructedYaw=v.camera.yaw;
             blocked=sightline(d,*g.unit(id)).blocked;
             require(blocked&&std::abs(outTurn)>.15f,"Outward orbit did not put physical scenery between the camera and a person");
             SendMessageW(d.app.window(),WM_KEYDOWN,'Q',0);
@@ -116,6 +158,16 @@ bool fieldWalk(const fs::path& output,std::ostream& out){
         d.app.frame(dt,false,shot);if(chars)require(d.app.captured(),"Could not read a film frame");
         if(n==48 || n==118)d.capture(n==48?L"03-first-strides.bmp":L"04-turning-camera.bmp");
         const Unit* u=g.unit(id);require(u&&u->members==members&&v.screen==Screen::Battle,"Lost the player formation during inspection");
+        if(n<118){
+            V3 group{};
+            for(int i=0;i<members;++i){
+                const auto m=g.memberPose(*u,i);
+                group=group+V3{m.pos.x,m.y+.33f-.075f*m.cover,m.pos.z};
+            }
+            const auto px=v.camera.project(group*(1.f/members),v.width,v.height);
+            require(std::hypot(px.x-v.width*.5f,px.y-v.height*.5f)<1.f,
+                    "Held camera lagged the displayed formation or followed its invisible anchor");
+        }
         for(int i=0;i<members;++i){const auto m=g.memberPose(*u,i);
             trace<<n<<','<<g.presentationTime()<<','<<i<<','<<m.pos.x<<','<<m.y<<','<<m.pos.z<<','<<m.travelPhase<<','<<m.cover<<'\n';}
     }
@@ -132,6 +184,7 @@ bool fieldWalk(const fs::path& output,std::ostream& out){
     out<<"  Real inspection orbit: "<<initialFeet<<" exposed soles at the HQ roofline, "<<visibleFeet<<" in the open; after foreground occlusion, a player return orbit recovered the section at film frame "<<reframed<<".\n";
     out<<"  Fresh 1v1 "<<g.map.title<<" seed "<<g.config.seed<<" / "<<label(g.config.faction)<<", "<<d.app.adapter()<<". Player click on a visible person, RMB to ("<<goal.x<<','<<goal.z<<"), zoom, orbit, select again, stop, pause. "
        <<members<<" members moved at least "<<least<<" scene units; picked a visible person "<<px<<" client pixels from anchor at inspection zoom. "<<count<<" presentations at 24/s and 0.5x ("<<g.time-before<<" simulated seconds).\n";
+    trackingRoof(d,id,obstructedYaw,out);
     return true;
 }
 }

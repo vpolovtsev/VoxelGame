@@ -8,12 +8,15 @@ On **64-bit Windows 10 or 11**, install the Visual Studio **Desktop development 
 
 From the cloned folder, double-click **Play.cmd** to build and launch. Use **Build.cmd** to rebuild after editing. If the tools are not found, run `Build.cmd` from an x64 Visual Studio developer prompt in the project root. The build uses the included assets and downloads nothing. Intermediates and temporary build files stay under `build\`; to run the built game directly, keep `build\bin\Fieldglass.exe` beside its `assets` folder.
 
+For a quick simulation or asset check, run **`Build.cmd check`**. This reuses the same C++ objects, skips the world shader build and runs up to four non-window checks at once. A second argument filters names, for example `Build.cmd check gait-study`. Use the normal **`Build.cmd`** before playing, capturing or running graphics checks. It rebuilds changed shaders at full quality.
+
 **Version control:** Make a Git commit for each verified change and push it to the [project repository](https://github.com/vpolovtsev/VoxelGame). Keep the implementation, required offline assets, credits and relevant checks together; do not commit local builds, tool caches or raw capture folders.
 
 ## Preview
 
 ![Fieldglass game window: the command house is selected in Alderbrook Parish, with the field chart and construction orders visible.](preview/headquarters.png)
 
+- **Terrain:** [Old and new field views](preview/terrain-pairs.jpg) use the same map seed and cameras. The [photographic palette](references/field-realism/terrain-plates.jpg) shows the seven wide-area scans behind the fine grass, gravel, asphalt and field surfaces. [Sources and licenses](assets/materials/CREDITS.txt).
 - **In play:** [Squad on the street (MP4)](preview/squad-on-the-street.mp4) follows a selected squad after a Move order in a fresh 1v1. The player camera orbits as the formation walks.
 - **Animation study:** [Six-second gait comparison (split-screen MP4)](preview/gait-side-by-side.mp4) shows the same order and tracking camera on a controlled street, previous build on the left and current build on the right. Both recordings use the default 0.5× match speed.
 - **Street detail:** [Native 4K city frontage](preview/printworks-4k.jpg) shows an installed advertisement inside allied vision. Saturday Market, North Quay Ferry, Mill Lane Cycle Service and the Ochre Cup are [original designs](references/printshop/CREDITS.md), printed on destructible stock rather than overlaid on the camera.
@@ -24,7 +27,7 @@ From the cloned folder, double-click **Play.cmd** to build and launch. Use **Bui
 
 Choose a region, seed, force, match size, weather and deployment light at the briefing, then deploy. Team and free-for-all fields use **800, 920, 1,040, 1,160 and 1,280 units per side**, respectively, for two through ten players. That is five times the former distance across and 25 times the playable area. Units, streets, buildings and capture circles have not been scaled up. Hold territory for streaming income. Train reinforcements, construct production sites and fieldworks, and eliminate hostile headquarters.
 
-Scroll all the way out for a centered overview of the playable field. It stays fitted while you rotate or resize the window. Click the field chart to jump to a distant district; **H** returns to headquarters. Changing faction, weather or deployment time in the briefing does not rebuild the terrain.
+Scroll all the way out for a centered overview of the playable field. It stays fitted while you rotate or resize the window. Click the field chart to jump to a district, or drag across it to pan. **H** restores the headquarters view and tactical zoom. The briefing previews the starting yard and includes display settings. Changing faction, weather or deployment time does not rebuild the terrain.
 
 | Input | Action |
 |---|---|
@@ -39,8 +42,8 @@ Scroll all the way out for a centered overview of the playable field. It stays f
 | T / B, then click | Dig a trench / construct a bunker. Either can hold a sector after construction. |
 | L | Center on the spaceport and open its operations desk. |
 | Ctrl + 1–9 / 1–9 | Store / recall a control group |
-| Space; H | Center on selected units at their current height (including aircraft); select and center headquarters |
-| Esc; P; F1; F2 | Cancel targeting or pause; pause/resume; field manual; switch audio bank |
+| Space; H | Tap to frame the selection, hold to follow a moving group; select and center headquarters |
+| Esc; P; F1; F2 | Cancel targeting or pause; pause/resume; open the field manual (pauses play); switch audio bank |
 
 Use the command panel to train squads, upgrade weapons and radios, place structures and obstacles, or dispatch a mine drop from an eligible platform. Order a reconnaissance drone ahead to extend local vision. A disrupted formation has to act locally until it regains a link. Fire, wind, precipitation and the condition of the surface affect subsequent engagements. To inspect a model, select it, press **Space**, scroll the wheel in, and orbit with **Ctrl + middle drag**. Scroll back out for the tactical view.
 
@@ -62,12 +65,12 @@ The full field photography study (`captures\field-realism\index.html` on the dev
 
 Construction is physical: the foundation is placed first, machinery and scaffolding work as the structure rises, and only completed fabric can stop a shot. Excavated trenches deepen in stages. Destroying an unfinished site stops construction; surviving material stays in the field. Vehicle losses leave darkened hulls, and infantry losses leave non-graphic uniformed bodies. Recent remains persist independently of selection and targeting.
 
-Playable vehicles, aircraft, drones and infantry draw on licensed artist models. The model is not always the exact named variant: for example, the NATO tank uses [Artem Goyko’s M1 Abrams](https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and the Chinese fighter uses a Gripen exterior for the J-10 slot. The [roster credits](assets/models/roster.CREDITS.txt) identify each depiction, artist, changes and license. Geometry and textures for the 19 text-generated baseline parts were created with Meshy; the [atlas credits](assets/models/atlas.CREDITS.txt) give their attribution and terms, separately from the Abrams model. Asset terms apply to the identified works, not to the repository as a whole. No account or network connection is needed to play or build.
+Playable vehicles, aircraft, drones and infantry draw on licensed artist models. Some depict a class rather than an exact variant. The Chinese fighter now uses a J-10 exterior from Aviation Gazetteer (a CC0 Blender work made with AI assistance), instead of a Gripen. The five [small-aircraft exteriors](references/asset-library/roster/drones/PROVENANCE.md) are adaptations of survey, glider and racing designs. The [roster credits](assets/models/roster.CREDITS.txt) identify each depiction, artist, changes and license, including [Artem Goyko’s M1 Abrams](https://sketchfab.com/3d-models/m1-abrams-2577a4eccbc74b2da6dba5bfd09b7511) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Geometry and textures for the 19 text-generated baseline parts were created with Meshy; the [atlas credits](assets/models/atlas.CREDITS.txt) give their attribution and terms. Asset terms apply to the identified works, not to the repository as a whole. No account or network connection is needed to play or build.
 The [exterior workshop](references/asset-library/roster/WORKSHOP.md) includes the editable Blender scenes and GLBs for the finished Russian tank and NATO helicopter, the artist licenses, and instructions to re-export either model without Meshy.
 
-Select any visible member to command its squad. People have their own paths, strides and footing; they gather beside surviving cover, file around obstructions and rejoin an order in the open. At inspection zoom the selection rings follow the individual people. **Space** frames the group, not the empty command point.
+Select any visible member to command its squad. People have their own paths, strides and footing; they gather beside surviving cover, file around obstructions and rejoin an order in the open. At inspection zoom the selection rings follow the individual people. Hold **Space** to follow the group's visible members rather than its command point. The camera can lift over a blocking roof without changing bearing. Release Space or pan to leave tracking.
 
-Loaded walkers keep a supporting boot on the ground as the next one passes. A fitted helicopter's main disc can incline about its mast independently of the cabin, and a tracked vehicle's two sides travel different distances around a bend. The [loaded-walk study](references/gait-study/CREDITS.txt) and [vehicle footage](references/motion/CREDITS.md) are observational references, not motion capture.
+Loaded walkers roll from heel to toe, transfer weight onto the supporting leg and shorten a stride on a sudden stop. Shoulders and packs settle behind the hips. A fitted helicopter's main disc can incline about its mast independently of the cabin, and a tracked vehicle's two sides travel different distances around a bend. The [loaded-walk study](references/gait-study/CREDITS.txt) and [vehicle footage](references/motion/CREDITS.md) are observational references, not motion capture.
 
 Tanks have a separate machine-gun mount for visible enemy infantry. It can turn and fire a short burst while the main turret stays on another target. A wall blocks it; losing sight of a squad does not grant a shot through cover.
 

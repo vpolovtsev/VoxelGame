@@ -148,12 +148,15 @@ void signatureSweep(Field& r){
         int owner=k==Kind::Tank?1:0;auto saved=r.g.players[owner].faction;
         if(k==Kind::Tank)r.g.players[owner].faction=Faction::NATO; // studio art follows the faction, not player slot zero
         auto& staged=r.place(id,k,owner,p,spec(k).airborne?4.4f:0);
+        const float stagedY=staged.y;
         if(k==Kind::Tank){staged.yaw=-.63f;staged.turret-=.47f;}
         auto* weapon=groundWeaponSpec(k,r.g.players[owner].faction,false);
         float reach=weapon?std::min(4.f,weaponRangeWorld(*weapon)*.80f):3.f;
         auto order=r.issue(owner,id,Action::FireGround,p+V2{reach,0});r.step();
         if(!weapon){
             need(!order.ok&&r.actor(id).firedAt<0&&!r.at(FxKind::Flash,p)&&!r.at(FxKind::Burst,p),"unarmed vehicle produced a gun cue");
+            if(k==Kind::Recon)need(!r.actor(id).moving&&std::abs(r.actor(id).y-stagedY)<.001f,
+                                   "a stopped scout climbed out of its restored hover over open ground");
         }else{
             need(order.ok,"valid ground-fire rejected");const auto* fx=r.from(first[i],id);
             need(fx!=nullptr,std::string(labels[i])+" missing its event at release");V3 at=fx->pos;

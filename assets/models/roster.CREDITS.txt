@@ -19,20 +19,20 @@ NATO Artillery: Belgian Lys memorial tracked howitzer scan; tracked box-turret c
 China Artillery: 2S19 Msta-S tracked howitzer with olive finish; class proxy for PLZ-05, not a Chinese vehicle model. [ground/msta]
 Russia Artillery: 2S19 Msta-S exterior. [ground/msta]
 Iran Artillery: Belgian Lys memorial tracked howitzer scan with muted ochre paint; class proxy for Raad-2, not an Iranian scan. Restored rolling gear from the T-90 art. [ground/lys, ground/t90]
-NATO Recon: Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe. [drones/twinboom]
-China Recon: Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller. [drones/wildfire]
-Russia Recon: Amadaraju's civilian wildfire-survey aircraft exterior; V-tail class proxy, not a Chinese or Russian service model. The source depicts no exposed propeller. [drones/wildfire]
-Iran Recon: Shivansh Singh's IAI-inspired twin-boom scout UAV artwork; class proxy, not a specific NATO or Iranian airframe. [drones/twinboom]
-NATO Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
-China Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
-Russia Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
-Iran Loiter: Zephyr civilian RC flying wing; common fixed-wing class proxy, not a Switchblade 600, CH-901, Lancet-3 or Meraj-521 replica. [drones/zephyr]
-NATO FPV: Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
-China FPV: Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
-Russia FPV: Pedro B. Goulart's civilian FPV racing quad, violet factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
-Iran FPV: Pedro B. Goulart's civilian FPV racing quad, ember factory artwork; shared sport-class proxy, no attachments or claim of national manufacture. [drones/racing-duo]
+NATO Recon: Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe. [drones/twinboom]
+China Recon: Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller. [drones/wildfire]
+Russia Recon: Amadaraju's civilian wildfire survey glider with a fitted dorsal cover, faded sage skin and charcoal tips. Shared V-tail stand-in; the source depicts no exposed propeller. [drones/wildfire]
+Iran Recon: Shivansh Singh's twin-boom artwork with a weathered slate finish and black wing bands. Shared visual stand-in, not a national airframe. [drones/twinboom]
+NATO Loiter: Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model. [drones/zephyr]
+China Loiter: Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model. [drones/zephyr]
+Russia Loiter: Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model. [drones/zephyr]
+Iran Loiter: Open Robotics' civilian Zephyr flying wing with a molded center cover and worn khaki paneling. Shared visual stand-in, not a replica of any national model. [drones/zephyr]
+NATO FPV: Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model. [drones/racing-duo]
+China FPV: Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model. [drones/racing-duo]
+Russia FPV: Pedro B. Goulart's civilian quad in slate with a tapered rear cover and worn webbing. Shared visual stand-in, not a national model. [drones/racing-duo]
+Iran FPV: Pedro B. Goulart's civilian quad in sand with a clipped front cover and worn webbing. Shared visual stand-in, not a national model. [drones/racing-duo]
 NATO Plane: F-16 family; single-fin Falcon with the donor’s grey, amber and yellow-accented finish. [aviation/aviation-falcon]
-China Plane: J-10 slot: JAS 39 Gripen class proxy, not a Chengdu model. Single engine, forward canards, delta wing; fictional blue-grey finish. [aviation/aviation-gripen]
+China Plane: J-10 family game exterior from mgg8’s Chengdu J-10 artwork, with a fictional pearl-grey and slate finish. Not a verified subvariant or livery. [aviation/aviation-chengdu]
 Russia Plane: Su-27 Flanker family; one airframe extracted from the artist’s formation, retaining its twin fins and twin nacelles. [aviation/aviation-flanker]
 Iran Plane: F-4 slot: British FGR.2 Phantom II family donor, not an Iranian F-4E. Fictional earth-tone repaint; downturned tailplanes retained. [aviation/aviation-phantom]
 NATO Heli: AH-64 Apache family, four main blades, tandem cabin and tail wheel; artist’s olive exterior. [aviation/aviation-apache]
@@ -50,6 +50,12 @@ CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Separated the authored main-rotor and tail-rotor assemblies. Converted the diffuse/specular material to rough PBR and made the transparent canopy an opaque shaded exterior; hidden cabin interior omitted. Lightened blade finish and painted muted tip bands on the existing surfaces for map-scale rotor visibility. Lifted the original olive paint while retaining its normal and occlusion maps. Fitted physical gaskets to the original tandem glazing, graded the panes, and added vent banks and side steps to the fixed cabin shell.
 Original author: Araon (https://sketchfab.com/araon)
 Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
+
+[aviation/aviation-chengdu] Chengdu J-10 — 65357 — mgg8
+https://sketchfab.com/3d-models/chengdu-j-10-65357-6060d4d53f2c4e80abdf4059b912db3a
+Creative Commons Zero v1.0 Universal (CC0-1.0): https://creativecommons.org/publicdomain/zero/1.0/
+Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Kept the artist’s exterior, raised glazing frames and painted surfaces. Separated both foreplanes for the paired game animation. Omitted static display extras, interior and lettering. Rejoined paint seams, simplified the mesh and adapted the projected maps, glazing and trim for a fictional game livery. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.
+Aviation Gazetteer: https://airmuseums.co.uk/hangar/chengdu-j-10 (public GLB download). The artist describes the original as a procedural Blender model created with AI assistance.
 
 [aviation/aviation-cobra] Bell AH1 Cobra — Shreyash
 https://sketchfab.com/3d-models/bell-ah1-cobra-ee0cee657d8b4ba8a9cd32e48159f367
@@ -70,13 +76,6 @@ https://sketchfab.com/3d-models/sukhoi-su-27-flanker-1ad34bf074b041ddb7416d011ab
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Selected the central neutral aircraft, removed the four other formation aircraft and underwing accessories. Isolated both rear horizontal control surfaces at their roots, recolored the original camouflage in slate-blue shades and collapsed fine geometry.
 Original author: Astral (https://sketchfab.com/Astral_27)
-Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
-
-[aviation/aviation-gripen] JAS 39 Gripen — Emanuelb
-https://sketchfab.com/3d-models/jas-39-gripen-d0bd590a518643fd9780ac067737b7ab
-CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-Changes: Flattened source scene transforms, oriented +Z forward, set uniform game-scale proportions and ground origin; optimized and resampled embedded maps for RTS display. Detached the two complete modeled foreplanes. Added local slate, steel and canopy material swatches to the source’s untextured neutral finish. Baked panel breaks, local pigment and roughness variation and canopy frames/reflections on a new paint chart. Sampled existing PBR inputs through their original UVs; retained those coordinates as TEXCOORD_1.
-Original author: Emanuelb (https://sketchfab.com/Emanuelb)
 Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objaverse.allenai.org/objaverse-1.0/); database ODC-By 1.0. The artwork retains its individual CC BY 4.0 license.
 
 [aviation/aviation-hind] Mi-24 Hind — Duane's Mind
@@ -103,25 +102,25 @@ Original distributed via Allen Institute for AI, Objaverse 1.0 (https://objavers
 [drones/racing-duo] Unlit racing Drones — Pedro B. Goulart (Pebegou)
 https://sketchfab.com/3d-models/unlit-racing-drones-8dad3a7b70e14b8eac8db34e96006029
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-Changes: Separated the two authored sport liveries from their staged scene, recovered neutral fit, retained the painted body and carbon UV charts in opaque PBR, omitted the transparent camera cover and subpixel hardware, reduced geometry and isolated four independently spinning propellers. No original animation distributed.
+Changes: Separated the two staged racing quads, recovered neutral fit and isolated four spinning propellers each. Retained the camera and frame, restored the small rear join, omitted the translucent cover and subpixel hardware, simplified surfaces and corrected crease normals. Reworked the artist's paint and carbon weave as opaque PBR with worn slate and sand finishes, distinct modeled upper covers and webbing detail. No original animation distributed.
 Original author: Pebegou (https://sketchfab.com/Pebegou)
 
 [drones/twinboom] UAV Low Poly — Shivansh Singh (credited in the original GLB as DoobiDooba)
 https://sketchfab.com/3d-models/uav-low-poly-5ab5afa6881646c082aa0171353316e8
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-Changes: Scaled and recentered for game presentation; retained the artist's twin-boom exterior, separate pusher, UVs and original base/normal/metallic-roughness maps, reduced map resolution. No original animation distributed.
+Changes: Scaled and recentered the twin-boom exterior and separate rear propeller, corrected crease normals, fitted a raised forward lid and added weathered panel breaks over the artist's banded slate paint. Repacked the original paint, normal and material maps. No original animation distributed.
 Original author: DoobiDooba (https://sketchfab.com/DoobiDooba)
 
 [drones/wildfire] Automated Wildfire Detecting Drone Model — amadaraju
 https://sketchfab.com/3d-models/automated-wildfire-detecting-drone-model-0de76ed4ae1b4bc7a2e34cc9309c5c64
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-Changes: Simplified and oriented the civilian survey shell and V tail; original uniform vertex pigment carried into the PBR base color. No exposed propeller in the artwork; no moving geometry invented. No maps or authored animations in the original.
+Changes: Removed duplicate internal faces, centered the V tail, broadened the boom, shaped the outer wing tips and fitted a molded dorsal cover to the civilian survey shell. Replaced the plain vertex pigment with new UVs, sage and charcoal paint, a fictional survey stencil, panel seals, wear and PBR maps. No exposed propeller or animation in the source; no moving geometry added.
 Original author: amadaraju (https://sketchfab.com/amadaraju)
 
 [drones/zephyr] Zephyr Delta Wing (version 3) — Cole Biesemeyer and Nate Koenig, published by Open Robotics
 https://app.gazebosim.org/OpenRobotics/fuel/models/Zephyr%20Delta%20Wing
 Creative Commons Zero v1.0 Universal (CC0-1.0): https://creativecommons.org/publicdomain/zero/1.0/
-Changes: Converted the original exterior COLLADA mesh and accompanying wing paint to glTF; triangulated surfaces, retained separate author-positioned elevons and pusher propeller, folded repeated UV islands into the same map, oriented and scaled for presentation. No simulation data or animations used.
+Changes: Triangulated, oriented and scaled the civilian flying-wing exterior from COLLADA. Fitted a molded center cover and replaced the sport livery with original weathered khaki panels, a fictional survey stencil, edge tape and material relief. Preserved separate author-positioned elevons and rear propeller. No simulation data or animations used.
 
 [ground/dish] Old Scifi satellite dish — CGKnuenz
 https://sketchfab.com/3d-models/old-scifi-satellite-dish-f01a91e9773e4622b25c4d27903e85c6

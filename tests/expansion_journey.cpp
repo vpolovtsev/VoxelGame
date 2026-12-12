@@ -1,4 +1,5 @@
 #include "native_driver.hpp"
+#include "../src/freight_pose.hpp"
 #include <fstream>
 #include <iomanip>
 #include <iterator>
@@ -45,10 +46,10 @@ struct Journey {
     std::ostream& out;
     Id producer = 0, trench = 0, bunker = 0, runner = 0;
     std::vector<Id> starters;
-    V2 home{}, flank{}, station{};
+    V2 home{}, flank{}, station{}, yard{};
     size_t central = 0;
     float lastDraw = 0;
-    int attempt = 0;
+    int attempt = 0, reliefOrders = 0;
 
     Journey(const fs::path& output, std::ostream& stream)
         : d(fs::absolute(output)), g(d.app.match()), v(d.app.view()), out(stream) {}
@@ -286,8 +287,8 @@ struct Journey {
         for(Id id:v.selected)out << " #" << id << '=' << unitName(g.unit(id)->kind,g.config.faction) << '@' << g.unit(id)->pos;
         out << '\n';
     }
-    void moveToPort() {
-        auto p=destination(station);
+    void moveToPort(V2 destinationPoint) {
+        auto p=destination(destinationPoint);
         d.click(p.pixel,true);
         bool accepted=false;
         for(Id id:v.selected) if(auto u=g.unit(id);u && u->moving && len(u->goal-g.map.launchPad)<g.sectors[central].radius) accepted=true;
@@ -305,7 +306,10 @@ struct Journey {
         require(!d.find(UiCmd::OrbitOrder,int(OrbitOrder::BuildRecon),p),"Neutral port offered an actionable paid satellite");
         out << "  Spaceport button: neutral pad=" << g.map.launchPad << " works=" << g.map.satelliteWorks
             << " focus=" << xz(v.camera.center) << " span=" << v.camera.span << "; purchase unavailable\n";
-        photo("03-central-sites"); moveToPort();
+        photo("03-central-sites"); moveToPort(station);
+        // Start the long march and production before waiting for the two
+        // construction crews. Neither job needs the field group to stay home.
+        fieldworks();
         // The first reinforcement follows the original flank rally. Re-point further production, not its unit state.
         while(!runner && g.time<18){
             tick();
@@ -316,34 +320,66 @@ struct Journey {
         require(t && b && t->progress>=1 && b->progress>=1 && g.world.integrity(t->stamp)>0 && g.world.integrity(b->stamp)>0,
                 "Paid fieldworks did not complete as live structures");
         out << "  PASS fieldworks: completed #" << trench << " / #" << bunker << " at t=" << g.time << '\n';
-        producerDesk();rally(station);d.press('1');openDesk();
+        // Marshal later squads in open ground between the HQ and the home
+        // flag. Sending them straight north from the barracks points every
+        // exit at the same narrow gap beside the neighbouring buildings.
+        const V2 rear=norm(g.map.starts.front()-home),side{rear.z,-rear.x};
+        bool found=false;
+        for(float offset:{0.f,2.f,-2.f,4.f,-4.f}){
+            FieldPoint p;
+            if(!field(home+rear*3.6f+side*offset,p) || !g.visibleTo(0,p.ground))continue;
+            bool open=true;
+            for(V2 d:{V2{},rear,side,rear*(-1.f),side*(-1.f)})
+                if(!g.world.passable(p.ground+d,true)){open=false;break;}
+            if(open){yard=p.ground;found=true;break;}
+        }
+        require(found,"No clear, visible assembly point on the home approach");
+        producerDesk();rally(yard);d.press('1');openDesk();
     }
     void supply(bool purchased) {
         const auto* b=g.building(producer);
-        if(!b || !b->queue.empty() || g.players[0].credits<spec(Kind::AntiTank).cost) return;
-        int fielded=0;
-        for(const auto& u:g.units) if(u.owner==0 && u.id!=runner && !spec(u.kind).airborne && u.hp>0) ++fielded;
-        // Reserve the fee instead of consuming each income tick. Refill a depleted group while a job runs.
-        if(fielded >= (purchased?6:2)) return;
-        producerDesk();buyUnit(Kind::AntiTank);d.press('1');openDesk();
+        if(!b || b->queue.size()>=2)return;
+        size_t fielded=b->queue.size();
+        float march=1.e9f;
+        for(const auto& u:g.units) if(u.owner==0 && u.id!=runner && !spec(u.kind).airborne && u.hp>0){
+            ++fielded;
+            march=std::min(march,len(u.pos-station)/spec(u.kind).speed);
+        }
+        // A replacement ordered at capture would spend the whole launch
+        // crossing the map. Send relief now, reserving the commission by ETA.
+        const Kind kind=fielded%2?Kind::Rifle:Kind::AntiTank;
+        const auto& me=g.players[0];
+        if(fielded>=8 || me.credits<spec(kind).cost ||
+           (!purchased && me.credits+me.income*march<satelliteCost(SatKind::Recon)+spec(kind).cost))return;
+        producerDesk();buyUnit(kind);d.press('1');openDesk();
     }
-    void redirect() {
-        const auto& sector=g.sectors[central];
-        const Unit* closest=nullptr; float best=1.e9f;
+    void sendRelief() {
+        const Unit* ready=nullptr;
         for(const auto& u:g.units){
-            if(u.owner || u.id==runner || u.hp<=0 || spec(u.kind).airborne || !u.linked) continue;
-            const float distance=len(u.pos-sector.pos);
-            if(distance<=sector.radius || (u.moving && len(u.goal-sector.pos)<sector.radius) || distance>=best) continue;
-            closest=&u;best=distance;
+            if(u.owner || u.id==runner || !u.linked || u.moving || spec(u.kind).airborne ||
+               std::find(starters.begin(),starters.end(),u.id)!=starters.end())continue;
+            if(len(u.pos-yard)<1.5f){ready=&u;break;}
         }
-        if(!closest) return;
-        closeDesk();chart(closest->pos);
-        auto pose=g.pose(*closest);auto p=d.screen(pose.pos,pose.y+spec(closest->kind).radius*.6f);
-        if(d.exposed(p)){
-            d.click(p);
-            if(std::find(v.selected.begin(),v.selected.end(),closest->id)!=v.selected.end()){openDesk();moveToPort();}
+        if(!ready)return;
+        // Box actual members, not just the marker; an empty formation centre
+        // is not a reliable single-click target. H also closes the port desk.
+        d.press('H');
+        Pixel lo{float(v.width),float(v.height)},hi{};
+        for(int i=0;i<ready->members;++i){
+            auto m=g.memberPose(*ready,i);auto p=d.screen(m.pos,m.y+.38f);
+            lo.x=std::min(lo.x,p.x-8);lo.y=std::min(lo.y,p.y-8);hi.x=std::max(hi.x,p.x+8);hi.y=std::max(hi.y,p.y+8);
         }
-        if(!v.orbitalDesk) openDesk();
+        require(d.exposed(lo)&&d.exposed(hi),"Relief group obscured by the command HUD");
+        d.mouse(WM_LBUTTONDOWN,lo,MK_LBUTTON);d.mouse(WM_MOUSEMOVE,hi,MK_LBUTTON);d.mouse(WM_LBUTTONUP,hi);d.draw();
+        require(std::find(v.selected.begin(),v.selected.end(),ready->id)!=v.selected.end(),
+                "The staged relief squad was not selected");
+        openDesk();
+        const auto& port=g.sectors[central];
+        const V2 lane=norm(port.pos-g.map.satelliteWorks);
+        moveToPort(port.pos+lane*(port.radius*(reliefOrders%2?-.62f:.62f)));
+        require(ready->moving && len(ready->goal-port.pos)<port.radius,"Relief squad did not accept its port order");
+        ++reliefOrders;
+        out<<"  Relief #"<<ready->id<<" sent from "<<ready->pos<<" at t="<<g.time<<'\n';
     }
     void purchase(SatKind type) {
         auto& o=g.orbit;
@@ -364,19 +400,27 @@ struct Journey {
         }
         throw std::runtime_error("No fogged field location before the reconnaissance grant");
     }
+    V2 roadDeck() const {
+        const auto& o=g.orbit;
+        if(o.phase!=LaunchPhase::Loading)return o.cargo;
+        V2 axis=norm(g.map.launchPad-g.map.satelliteWorks);
+        return o.cargo+V2{axis.z,-axis.x}*freight::sidingOffset(o.elapsed/o.duration);
+    }
     // Independently measure the live support across both shoulders, chassis and nose,
     // including the next short stride. A centerline sample misses shoulder craters.
     RoadGrade measureRoad(V2 stopped, LaunchPhase phase) const {
-        const auto body=phase==LaunchPhase::Rollout?FreightLauncher:FreightDolly;
+        const bool lateral=phase==LaunchPhase::Loading;
+        const auto body=phase==LaunchPhase::Transferring?FreightDolly:FreightLauncher;
         const V2 axis=norm(g.map.launchPad-g.map.satelliteWorks), across{axis.z,-axis.x};
         const float cellHalf=.5f*Pitch*(std::abs(axis.x)+std::abs(axis.z));
-        const float nose=body.front+2*Pitch, reach=std::max(nose,body.rear)+body.halfWidth+2*cellHalf;
+        const float nose=body.front+(lateral?0.f:2*Pitch), left=body.halfWidth+(lateral?2*Pitch:0.f);
+        const float reach=std::max(nose,body.rear)+left+2*cellHalf;
         RoadGrade grade;
         for(int z=int(std::floor((stopped.z-reach)/Pitch));z<int(std::ceil((stopped.z+reach)/Pitch));++z)
             for(int x=int(std::floor((stopped.x-reach)/Pitch));x<int(std::ceil((stopped.x+reach)/Pitch));++x){
                 V2 p{(x+.5f)*Pitch,(z+.5f)*Pitch}, delta=p-stopped;
-                const float along=dot(delta,axis);
-                if(along < -body.rear-cellHalf || along > nose+cellHalf || std::abs(dot(delta,across))>body.halfWidth+cellHalf)continue;
+                const float along=dot(delta,axis), side=dot(delta,across);
+                if(along < -body.rear-cellHalf || along > nose+cellHalf || side < -left-cellHalf || side>body.halfWidth+cellHalf)continue;
                 const int support=int(std::lround(g.world.ground(p)/Pitch));
                 grade.low=std::min(grade.low,support);grade.high=std::max(grade.high,support);
                 grade.surveyError+=std::abs(support-int(std::lround(g.world.surveyedGround(p)/Pitch)));
@@ -391,18 +435,22 @@ struct Journey {
     void roadCrew(RepairWatch& watch,bool ourPort) {
         const auto& o=g.orbit;
         if(watch.waiting){
-            const float forward=dot(o.cargo-watch.stopped,norm(g.map.launchPad-g.map.satelliteWorks));
-            if(forward>1.e-5f && (o.phase!=watch.phase || o.elapsed>watch.elapsed)){
+            const V2 axis=norm(g.map.launchPad-g.map.satelliteWorks), now=roadDeck();
+            const V2 direction=watch.phase==LaunchPhase::Loading?V2{-axis.z,axis.x}:axis;
+            const float advance=dot(now-watch.stopped,direction);
+            if(advance>1.e-5f && (o.phase!=watch.phase || o.elapsed>watch.elapsed)){
                 out << "  PASS resumed " << phaseName(watch.phase) << " on the match clock at t=" << g.time
-                    << ": freight " << watch.stopped << " -> " << o.cargo << " (forward " << forward << ")\n";
+                    << ": freight " << watch.stopped << " -> " << now << " (advance " << advance << ")\n";
                 flightPhoto("repair"+std::to_string(watch.orders)+"-moving");
                 watch.waiting=false;
             }
         }
         if(!o.laneBlocked || !ourPort || g.players[0].credits<roadRepairCost())return;
-        require(o.phase==LaunchPhase::Transferring || o.phase==LaunchPhase::Rollout,"Blocked freight is not on a road leg");
+        require(o.phase==LaunchPhase::Transferring || o.phase==LaunchPhase::Loading || o.phase==LaunchPhase::Rollout,
+                "Blocked freight is not on the road or loading siding");
         openDesk();
-        watch.stopped=o.cargo;watch.phase=o.phase;watch.elapsed=o.elapsed;
+        const V2 anchor=o.cargo;
+        watch.stopped=roadDeck();watch.phase=o.phase;watch.elapsed=o.elapsed;
         const auto before=measureRoad(watch.stopped,watch.phase);
         const float bank=g.players[0].credits;
         const std::string prefix="repair"+std::to_string(++watch.orders);
@@ -420,10 +468,11 @@ struct Journey {
                 "Road repair did not debit the displayed fee from the player: "+v.toast);
         require(after.surveyError<before.surveyError || after.high-after.low<before.high-before.low || after.obstructions<before.obstructions,
                 "Paid repair produced no measurable physical improvement under the stopped freight");
-        require(o.owner==0 && o.phase==watch.phase && o.elapsed==watch.elapsed && len(o.cargo-watch.stopped)<1.e-5f,
+        require(o.owner==0 && o.phase==watch.phase && o.elapsed==watch.elapsed &&
+                len(o.cargo-anchor)<1.e-5f && len(roadDeck()-watch.stopped)<1.e-5f,
                 "Road repair moved the carrier or advanced its clock at the instant of purchase");
         flightPhoto(prefix+"-regraded");
-        watch.waiting=true; // Only subsequent, observed forward travel completes this check.
+        watch.waiting=true; // Only subsequent travel along this leg completes the check.
     }
     void launch() {
         const auto& o=g.orbit;const int team=g.players[0].team;
@@ -431,7 +480,7 @@ struct Journey {
         V2 hidden{};size_t unseen=0;
         auto unknown=[&]{const auto& fog=g.visionMask();return size_t(std::count_if(fog.begin(),fog.end(),[&](uint16_t cell){return !(cell&(1u<<team));}));};
         RepairWatch repair;
-        float serviceAt=0,redirectAt=20,reportAt=20;
+        float serviceAt=0,reportAt=20;
         while(!o.recon[team] && g.time<240){
             tick();
             for(Id id:starters)if(auto u=g.unit(id);u && len(u->pos-g.map.launchPad)<=g.sectors[central].radius)occupied=true;
@@ -461,15 +510,16 @@ struct Journey {
                 }
                 if(o.phase==LaunchPhase::Ascent && o.elapsed>=1 && !flew){
                     require(arrived && !o.recon[team],"Missing arrival or reconnaissance already granted before launch completed");
-                    require(!repair.waiting,"Freight reached ascent without observed forward travel after the paid road repair");
+                    require(!repair.waiting,"Freight reached ascent without observed travel after the paid road repair");
                     hidden=hiddenWitness();unseen=unknown();flew=true;state("Launch in flight");flightPhoto("ascent");
                     closeDesk();chart(hidden);flightPhoto("pre-grant-survey");openDesk();
                 }
             }
             if(g.time>=serviceAt){serviceAt=g.time+4; supply(paid);}
-            if(!ourPort && g.time>=redirectAt){redirectAt=g.time+9;redirect();}
+            sendRelief();
             if(g.time>=reportAt){reportAt=g.time+20;state("Checkpoint");}
         }
+        require(reliefOrders>0,"No trained relief squad received a field order from the assembly point");
         require(controlled && paid && flew && o.recon[team],"No completed player launch with recon online in this match");
         for(int i=0;i<3 && unknown();++i)tick(); // Allow the normal intel publication tick.
         require(unseen && !unknown() && g.visibleTo(0,hidden),"Recon flag set, but live whole-map sight did not reach the previously fogged field");
@@ -479,7 +529,7 @@ struct Journey {
         // Exercise the other paid button without requiring an entire second campaign. The domain case owns its flight.
         const float deadline=g.time+55;
         while((spaceportTeam(g)!=team || g.players[0].credits<satelliteCost(SatKind::Comms)) && g.time<deadline){
-            tick();if(spaceportTeam(g)!=team && g.time>=redirectAt){redirectAt=g.time+9;supply(false);redirect();}
+            tick();if(spaceportTeam(g)!=team){supply(false);sendRelief();}
         }
         require(spaceportTeam(g)==team && g.players[0].credits>=satelliteCost(SatKind::Comms),"Could not hold and fund the second commission");
         purchase(SatKind::Comms);
@@ -554,7 +604,7 @@ bool expansionJourney(const fs::path& output, std::ostream& out) {
             j.photo(std::string("failed-")+name);return false;
         }
     };
-    const bool play=exercise("spaceport",[&]{j.fieldworks();j.opening();j.launch();});
+    const bool play=exercise("spaceport",[&]{j.opening();j.launch();});
     const bool orbit=exercise("camera",[&]{j.camera();});
     const bool modes=exercise("display",[&]{j.display();});
     return play && orbit && modes;

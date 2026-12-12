@@ -3,6 +3,9 @@
 
 namespace vf::freight {
 inline float ease(float a,float b,float t){float u=sat((t-a)/(b-a));return u*u*(3-2*u);}
+inline constexpr float BayStandoff=4.8f;
+inline constexpr float SidingDistance=1.97f, SidingStart=.79f;
+inline float sidingOffset(float progress){return SidingDistance*(1-ease(SidingStart,1,progress));}
 inline float raised(float countdown){return ease(.035f,.53f,countdown);}
 inline V3 hoist(V3 pickup,V3 seat,float progress){
     V3 high=pickup+V3{0,2.30f*ease(.15f,.35f,progress),0};
@@ -34,7 +37,7 @@ inline Volume volume(const Game& g,V2 cargo,float progress){
     float rise=phase==LaunchPhase::Countdown?raised(progress):0;
     float pitch=.105f+(Pi*.5f-.105f)*rise,cs=std::cos(pitch),sn=std::sin(pitch);
     V3 spine=along*cs+up*sn,normal=up*cs-along*sn;
-    V2 launcher=phase==LaunchPhase::Loading?cargo+side*(1.97f*(1-ease(.79f,1,progress))):cargo;
+    V2 launcher=phase==LaunchPhase::Loading?cargo+side*sidingOffset(progress):cargo;
     V3 foot=ground(launcher)+up*(1.59f-.68f*rise)-along*(1.43f*(1-rise));
     if(phase==LaunchPhase::Loading && progress<.76f){
         auto p=hoist(ground(cargo)+up*1.07f-along*.22f,foot+spine*3.47f,progress);
